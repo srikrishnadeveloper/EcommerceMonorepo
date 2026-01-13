@@ -1,0 +1,680 @@
+const User = require('../models/User');
+const jwt = require('jsonwebtoken');
+const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
+const { sendEmail } = require('../utils/email');
+
+// Store pending registrations temporarily (email -> { otp, otpExpires, verified })
+const pendingVerifications = new Map();
+
+// Clean up expired verifications every 5 minutes
+setInterval(() => {
+  const now = Date.now();
+  for (const [email, data] of pendingVerifications.entries()) {
+    if (data.otpExpires < now) {
+      pendingVerifications.delete(email);
+    }
+  }
+}, 5 * 60 * 1000);
+
+// @desc    Send OTP for email verification (before registration)
+// @route   POST /api/auth/send-otp
+// @access  Public
+const sendOTP = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide an email address'
+      });
+    }
+
+    // Check if user already exists
+    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    if (existingUser) {
+      return res.status(400).json({
+        success: false,
+        message: 'User with this email already exists. Please login instead.'
+      });
+    }
+
+    // Generate 6-digit OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otpExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
+
+    // Store hashed OTP
+    const hashedOTP = crypto
+      .createHash('sha256')
+      .update(otp)
+      .digest('hex');
+
+    // Store in pending verifications
+    pendingVerifications.set(email.toLowerCase(), {
+      otp: hashedOTP,
+      otpExpires,
+      verified: false
+    });
+
+    // Email content
+    const message = `Your verification code is: ${otp}\n\nThis code will expire in 10 minutes.\n\nIf you didn't request this code, please ignore this email.`;
+    
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="text-align: center; margin-bottom: 30px;">
+          <h1 style="color: #000; margin: 0; font-size: 24px;">Email Verification</h1>
+        </div>
+        
+        <p style="color: #333; font-size: 16px; line-height: 1.5;">
+          Welcome! Please use the verification code below to complete your registration:
+        </p>
+        
+        <div style="text-align: center; margin: 30px 0;">
+          <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px 40px; border-radius: 10px; display: inline-block;">
+            <span style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #fff;">${otp}</span>
+          </div>
+        </div>
+        
+        <p style="color: #666; font-size: 14px; text-align: center;">
+          This code will expire in <strong>10 minutes</strong>.
+        </p>
+        
+        <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
+        
+        <p style="color: #999; font-size: 12px; text-align: center;">
+          If you didn't request this verification code, please ignore this email.
+        </p>
+      </div>
+    `;
+
+    // Send email
+    const emailResult = await sendEmail({
+      email,
+      subject: 'Your Verification Code - TechCart',
+      message,
+      html
+    });
+
+    if (!emailResult.success) {
+      pendingVerifications.delete(email.toLowerCase());
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to send verification email. Please try again.'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Verification code sent to your email'
+    });
+  } catch (error) {
+    console.error('Send OTP error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server Error',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
+// @desc    Verify OTP
+// @route   POST /api/auth/verify-otp
+// @access  Public
+const verifyOTP = async (req, res) => {
+  try {
+    const { email, otp } = req.body;
+
+    if (!email || !otp) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide email and OTP'
+      });
+    }
+
+    const pending = pendingVerifications.get(email.toLowerCase());
+
+    if (!pending) {
+      return res.status(400).json({
+        success: false,
+        message: 'No verification pending for this email. Please request a new code.'
+      });
+    }
+
+    if (pending.otpExpires < Date.now()) {
+      pendingVerifications.delete(email.toLowerCase());
+      return res.status(400).json({
+        success: false,
+        message: 'Verification code has expired. Please request a new code.'
+      });
+    }
+
+    // Verify OTP
+    const hashedOTP = crypto
+      .createHash('sha256')
+      .update(otp)
+      .digest('hex');
+
+    if (pending.otp !== hashedOTP) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid verification code. Please try again.'
+      });
+    }
+
+    // Mark as verified
+    pending.verified = true;
+    pendingVerifications.set(email.toLowerCase(), pending);
+
+    res.status(200).json({
+      success: true,
+      message: 'Email verified successfully. You can now complete your registration.'
+    });
+  } catch (error) {
+    console.error('Verify OTP error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server Error',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
+// @desc    Resend OTP
+// @route   POST /api/auth/resend-otp
+// @access  Public
+const resendOTP = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide an email address'
+      });
+    }
+
+    // Check if user already exists
+    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    if (existingUser) {
+      return res.status(400).json({
+        success: false,
+        message: 'User with this email already exists.'
+      });
+    }
+
+    // Generate new OTP
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otpExpires = Date.now() + 10 * 60 * 1000;
+
+    const hashedOTP = crypto
+      .createHash('sha256')
+      .update(otp)
+      .digest('hex');
+
+    pendingVerifications.set(email.toLowerCase(), {
+      otp: hashedOTP,
+      otpExpires,
+      verified: false
+    });
+
+    // Email content
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+        <div style="text-align: center; margin-bottom: 30px;">
+          <h1 style="color: #000; margin: 0; font-size: 24px;">Email Verification</h1>
+        </div>
+        
+        <p style="color: #333; font-size: 16px; line-height: 1.5;">
+          Here is your new verification code:
+        </p>
+        
+        <div style="text-align: center; margin: 30px 0;">
+          <div style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); padding: 20px 40px; border-radius: 10px; display: inline-block;">
+            <span style="font-size: 32px; font-weight: bold; letter-spacing: 8px; color: #fff;">${otp}</span>
+          </div>
+        </div>
+        
+        <p style="color: #666; font-size: 14px; text-align: center;">
+          This code will expire in <strong>10 minutes</strong>.
+        </p>
+      </div>
+    `;
+
+    const emailResult = await sendEmail({
+      email,
+      subject: 'Your New Verification Code - TechCart',
+      message: `Your new verification code is: ${otp}`,
+      html
+    });
+
+    if (!emailResult.success) {
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to send verification email. Please try again.'
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'New verification code sent to your email'
+    });
+  } catch (error) {
+    console.error('Resend OTP error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server Error'
+    });
+  }
+};
+
+// @desc    Sign up user
+// @route   POST /api/auth/signup
+// @access  Public
+const signup = async (req, res) => {
+  try {
+    const { name, email, password, passwordConfirm } = req.body;
+
+    // Basic input validations for clearer client feedback
+    if (!name || !email || !password || !passwordConfirm) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide name, email, password, and passwordConfirm'
+      });
+    }
+
+    if (typeof password !== 'string' || password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 8 characters long'
+      });
+    }
+
+    if (password !== passwordConfirm) {
+      return res.status(400).json({
+        success: false,
+        message: 'Passwords do not match'
+      });
+    }
+
+    // Check if user already exists
+    const existingUser = await User.findOne({ email: email.toLowerCase() });
+    if (existingUser) {
+      return res.status(400).json({
+        success: false,
+        message: 'User with this email already exists'
+      });
+    }
+
+    // Check if email was verified via OTP
+    const pending = pendingVerifications.get(email.toLowerCase());
+    if (!pending || !pending.verified) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please verify your email first before completing registration'
+      });
+    }
+
+    // Create new user with verified email
+    const user = await User.create({
+      name,
+      email: email.toLowerCase(),
+      password,
+      passwordConfirm,
+      emailVerified: true,
+      emailVerifiedAt: new Date()
+    });
+
+    // Clean up pending verification
+    pendingVerifications.delete(email.toLowerCase());
+
+    // Generate JWT token
+    const token = jwt.sign(
+      { id: user._id },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRES_IN }
+    );
+
+    // Remove password from output
+    user.password = undefined;
+
+    res.status(201).json({
+      success: true,
+      token,
+      data: user
+    });
+  } catch (error) {
+    console.error('Signup error:', error);
+    // Handle common validation errors explicitly
+    if (error && error.name === 'ValidationError') {
+      const messages = Object.values(error.errors || {}).map((e) => e.message);
+      return res.status(400).json({ success: false, message: messages.join('. ') || 'Invalid input' });
+    }
+    if (error && error.code === 11000) {
+      return res.status(400).json({ success: false, message: 'Duplicate field value. Please use another value.' });
+    }
+    return res.status(500).json({
+      success: false,
+      message: 'Server Error',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
+// @desc    Login user
+// @route   POST /api/auth/login
+// @access  Public
+const login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    // Check if email and password exist
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide email and password'
+      });
+    }
+
+    // Check if user exists && password is correct
+    const user = await User.findOne({ email }).select('+password');
+    if (!user || !(await user.correctPassword(password, user.password))) {
+      return res.status(401).json({
+        success: false,
+        message: 'Incorrect email or password'
+      });
+    }
+
+    // Generate JWT token
+    const token = jwt.sign(
+      { id: user._id },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRES_IN }
+    );
+
+    // Remove password from output
+    user.password = undefined;
+
+    res.status(200).json({
+      success: true,
+      token,
+      data: user
+    });
+  } catch (error) {
+    console.error('Login error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server Error',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
+// @desc    Forgot password
+// @route   POST /api/auth/forgotPassword
+// @access  Public
+const forgotPassword = async (req, res) => {
+  try {
+    const { email } = req.body;
+
+    // Get user based on email
+    const user = await User.findOne({ email });
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'There is no user with this email address'
+      });
+    }
+
+    // Generate random reset token
+    const resetToken = user.createPasswordResetToken();
+    await user.save({ validateBeforeSave: false });
+
+    // Create reset URL - use frontend URL for the reset page
+    const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5177';
+    const resetUrl = `${frontendUrl}/reset-password/${resetToken}`;
+
+    // Email content
+    const message = `You requested a password reset. Click the link below to reset your password:\n\n${resetUrl}\n\nThis link will expire in 10 minutes.\n\nIf you didn't request this, please ignore this email.`;
+    
+    const html = `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+        <h2 style="color: #333;">Password Reset Request</h2>
+        <p>You requested a password reset for your account.</p>
+        <p>Click the button below to reset your password:</p>
+        <div style="text-align: center; margin: 30px 0;">
+          <a href="${resetUrl}" 
+             style="background-color: #000; color: #fff; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;">
+            Reset Password
+          </a>
+        </div>
+        <p style="color: #666; font-size: 14px;">This link will expire in 10 minutes.</p>
+        <p style="color: #666; font-size: 14px;">If you didn't request this, please ignore this email.</p>
+        <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
+        <p style="color: #999; font-size: 12px;">If the button doesn't work, copy and paste this link into your browser:</p>
+        <p style="color: #999; font-size: 12px; word-break: break-all;">${resetUrl}</p>
+      </div>
+    `;
+
+    try {
+      // Send email
+      const emailResult = await sendEmail({
+        email: user.email,
+        subject: 'Password Reset Request (Valid for 10 minutes)',
+        message,
+        html
+      });
+
+      if (!emailResult.success) {
+        // If email fails, clear the reset token
+        user.passwordResetToken = undefined;
+        user.passwordResetExpires = undefined;
+        await user.save({ validateBeforeSave: false });
+
+        return res.status(500).json({
+          success: false,
+          message: 'Failed to send password reset email. Please try again later.'
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        message: 'Password reset link sent to your email'
+      });
+    } catch (emailError) {
+      // If email fails, clear the reset token
+      user.passwordResetToken = undefined;
+      user.passwordResetExpires = undefined;
+      await user.save({ validateBeforeSave: false });
+
+      console.error('Email sending error:', emailError);
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to send password reset email. Please try again later.'
+      });
+    }
+  } catch (error) {
+    console.error('Forgot password error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server Error',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
+// @desc    Reset password
+// @route   PATCH /api/auth/resetPassword/:token
+// @access  Public
+const resetPassword = async (req, res) => {
+  try {
+    const { token } = req.params;
+    const { password, passwordConfirm } = req.body;
+
+    // Get user based on token
+    const hashedToken = crypto
+      .createHash('sha256')
+      .update(token)
+      .digest('hex');
+
+    const user = await User.findOne({
+      passwordResetToken: hashedToken,
+      passwordResetExpires: { $gt: Date.now() }
+    });
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: 'Token is invalid or has expired'
+      });
+    }
+
+    // Set new password
+    user.password = password;
+    user.passwordConfirm = passwordConfirm;
+    user.passwordResetToken = undefined;
+    user.passwordResetExpires = undefined;
+    await user.save();
+
+    // Generate JWT token
+    const jwtToken = jwt.sign(
+      { id: user._id },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRES_IN }
+    );
+
+    // Remove password from output
+    user.password = undefined;
+
+    res.status(200).json({
+      success: true,
+      token: jwtToken,
+      data: user
+    });
+  } catch (error) {
+    console.error('Reset password error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server Error',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
+// @desc    Get current user
+// @route   GET /api/auth/me
+// @access  Private
+const getMe = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+    
+    res.status(200).json({
+      success: true,
+      data: user
+    });
+  } catch (error) {
+    console.error('Get me error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server Error',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
+// @desc    Update user profile
+// @route   PATCH /api/auth/updateMe
+// @access  Private
+const updateMe = async (req, res) => {
+  try {
+    const { name, email } = req.body;
+
+    // Create filtered object
+    const filteredBody = {};
+    if (name) filteredBody.name = name;
+    if (email) filteredBody.email = email;
+
+    // Update user document
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user.id,
+      filteredBody,
+      {
+        new: true,
+        runValidators: true
+      }
+    );
+
+    res.status(200).json({
+      success: true,
+      data: updatedUser
+    });
+  } catch (error) {
+    console.error('Update me error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server Error',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
+// @desc    Update password
+// @route   PATCH /api/auth/updatePassword
+// @access  Private
+const updatePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword, newPasswordConfirm } = req.body;
+
+    // Get user from collection
+    const user = await User.findById(req.user.id).select('+password');
+
+    // Check current password
+    if (!(await user.correctPassword(currentPassword, user.password))) {
+      return res.status(401).json({
+        success: false,
+        message: 'Your current password is incorrect'
+      });
+    }
+
+    // Update password
+    user.password = newPassword;
+    user.passwordConfirm = newPasswordConfirm;
+    await user.save();
+
+    // Generate JWT token
+    const token = jwt.sign(
+      { id: user._id },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRES_IN }
+    );
+
+    // Remove password from output
+    user.password = undefined;
+
+    res.status(200).json({
+      success: true,
+      token,
+      data: user
+    });
+  } catch (error) {
+    console.error('Update password error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server Error',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
+module.exports = {
+  sendOTP,
+  verifyOTP,
+  resendOTP,
+  signup,
+  login,
+  forgotPassword,
+  resetPassword,
+  getMe,
+  updateMe,
+  updatePassword
+};
