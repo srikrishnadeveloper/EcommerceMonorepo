@@ -448,7 +448,7 @@ ecommerce/                              # Root monorepo
 │   │   │
 │   │   ├── 📂 pages/                   # Route components
 │   │   │   ├── CartPage.jsx            # Shopping cart
-│   │   │   ├── WishlistPage.jsx        # Wishlist
+│   │   │   ├── WishlistPage.tsx        # Wishlist
 │   │   │   ├── CheckoutPage.tsx        # Checkout flow
 │   │   │   ├── AccountPage.tsx         # User profile
 │   │   │   └── PoliciesPage.tsx        # Legal pages

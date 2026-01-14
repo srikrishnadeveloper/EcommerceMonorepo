@@ -420,7 +420,7 @@ ecommerce/
 | **Checkout** | [CheckoutPage.tsx](frontend/src/pages/CheckoutPage.tsx) | `/checkout` | Checkout process |
 | **UPI Payment** | [UPIPaymentPage.tsx](frontend/src/pages/UPIPaymentPage.tsx) | `/upi-payment` | Manual UPI payment |
 | **Order Confirmation** | [OrderConfirmationPage.tsx](frontend/src/pages/OrderConfirmationPage.tsx) | `/order-success` | Order success |
-| **Wishlist** | [WishlistPage.jsx](frontend/src/pages/WishlistPage.jsx) | `/wishlist` | User's saved items |
+| **Wishlist** | [WishlistPage.tsx](frontend/src/pages/WishlistPage.tsx) | `/wishlist` | User's saved items |
 | **Policies** | [PoliciesPage.tsx](frontend/src/pages/PoliciesPage.tsx) | `/policies` | Policy pages |
 | **Privacy Policy** | [PrivacyPolicyPage.tsx](frontend/src/pages/PrivacyPolicyPage.tsx) | `/privacy-policy` | Privacy policy |
 | **Refund Policy** | [RefundPolicyPage.tsx](frontend/src/pages/RefundPolicyPage.tsx) | `/refund-policy` | Refund policy |

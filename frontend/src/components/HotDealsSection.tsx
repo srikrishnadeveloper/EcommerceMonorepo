@@ -128,7 +128,7 @@ const DealCard: React.FC<DealCardProps> = ({ deal, onColorSelect, onCloseDeal })
       style={{ 
       width: 'clamp(220px, 20vw, 300px)',
       height: hasColors ? 'clamp(400px, 35vw, 480px)' : 'clamp(360px, 32vw, 440px)',
-      backgroundColor: '#f8f8f8' 
+      backgroundColor: '#fafafa' 
     }}
       role="button"
       tabIndex={0}
@@ -437,7 +437,7 @@ const HotDealsSection: React.FC = () => {
         {/* Header */}
         <div className="mb-4 sm:mb-10 lg:mb-12 text-center">
           <h2 
-            className="text-lg sm:text-2xl lg:text-3xl font-medium text-black mb-2 sm:mb-6"
+            className="text-3xl sm:text-4xl lg:text-5xl font-semibold text-black mb-2 sm:mb-6"
             style={{ fontFamily: "'Albert Sans', sans-serif" }}
           >
             {hotDealsSection.title}
@@ -458,14 +458,14 @@ const HotDealsSection: React.FC = () => {
         />
 
         {/* View All Button */}
-        <div className="text-center mt-12">
+        <div className="text-center mt-6">
           <a
             href={hotDealsSection.viewAllLink || '/products'}
-            className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-black hover:bg-gray-800 transition-all duration-300"
+            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-black hover:bg-gray-800 transition-all duration-300"
             style={{ fontFamily: "'Albert Sans', sans-serif" }}
           >
             {hotDealsSection.viewAllText || 'View All'}
-            <ArrowRightIcon className="ml-2 w-5 h-5" />
+            <ArrowRightIcon className="ml-1.5 w-4 h-4" />
           </a>
         </div>
       </div>

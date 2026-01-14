@@ -1,12 +1,13 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import wishlistService from '../services/wishlistService';
 import cartService from '../services/cartService';
 import authService from '../services/authService';
+import { Product, Color } from '../types';
 
-// Small utilities for pid and image resolution (consistent with other components)
-const getPid = (p) => String((p && (p._id || p.id)) || '');
-const resolveImageSrc = (raw) => {
+// Utilities
+const getPid = (p: Partial<Product> | null | undefined): string => String((p && ((p as any)._id || (p as any).id)) || '');
+const resolveImageSrc = (raw?: string): string => {
   const src = (raw || '').trim();
   if (!src) return '/images/placeholder.svg';
   if (/^https?:\/\//i.test(src)) return src;
@@ -14,20 +15,28 @@ const resolveImageSrc = (raw) => {
   return `/images/${src.replace(/^\/?/, '')}`;
 };
 
-// Price helpers to support optional variant arrays if provided by backend
-const getActivePrice = (product, idx) => {
-  const vp = product && product.variantPrices;
+const getActivePrice = (product: Product, idx: number): number => {
+  const vp = (product as any).variantPrices as number[] | undefined;
   if (Array.isArray(vp) && vp[idx] != null) return vp[idx];
   return product?.price ?? 0;
 };
-const getActiveOriginalPrice = (product, idx) => {
-  const vop = product && product.variantOriginalPrices;
+
+const getActiveOriginalPrice = (product: Product, idx: number): number | undefined => {
+  const vop = (product as any).variantOriginalPrices as number[] | undefined;
   if (Array.isArray(vop) && vop[idx] != null) return vop[idx];
   return product?.originalPrice;
 };
 
-// A single wishlist card matching the look-and-feel of the provided UI (image, name, price, swatches)
-const WishlistCard = ({
+interface WishlistCardProps {
+  product: Product;
+  selectedIndex: number;
+  onSelectColor: (productId: string, colorIndex: number) => void;
+  onAddToCart: (productId: string) => void;
+  onRemove: (productId: string) => void;
+  inCart: boolean;
+}
+
+const WishlistCard: React.FC<WishlistCardProps> = ({
   product,
   selectedIndex,
   onSelectColor,
@@ -36,7 +45,7 @@ const WishlistCard = ({
   inCart,
 }) => {
   const pid = getPid(product);
-  const colors = product?.colors || [];
+  const colors: Color[] = product?.colors || [];
   const safeIndex = Math.max(0, Math.min(selectedIndex ?? 0, Math.max(0, colors.length - 1)));
   const activeImage = (product?.images && product.images[safeIndex]) || product?.images?.[0];
   const activePrice = getActivePrice(product, safeIndex);
@@ -114,13 +123,12 @@ const WishlistCard = ({
   );
 };
 
-const WishlistPage = () => {
-  const [wishlist, setWishlist] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-  const [cartIds, setCartIds] = useState(new Set());
-  // Track which swatch is selected per product id for image/price changes
-  const [selectedById, setSelectedById] = useState({});
+const WishlistPage: React.FC = () => {
+  const [wishlist, setWishlist] = useState<Product[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string>('');
+  const [cartIds, setCartIds] = useState<Set<string>>(new Set());
+  const [selectedById, setSelectedById] = useState<Record<string, number>>({});
 
   useEffect(() => {
     if (!authService.isAuthenticated() && !authService.autoLogin()) {
@@ -131,15 +139,16 @@ const WishlistPage = () => {
     fetchWishlist();
   }, []);
 
-  // Keep local cart membership in sync for visual indicators
   useEffect(() => {
     let mounted = true;
     const refresh = async () => {
       try {
         const ids = await cartService.getCartIds();
         if (!mounted) return;
-        setCartIds(new Set(Array.from(ids)));
-      } catch {}
+        setCartIds(new Set(Array.from(ids as Set<string>)));
+      } catch {
+        // ignore
+      }
     };
     refresh();
     const onCart = () => refresh();
@@ -150,10 +159,10 @@ const WishlistPage = () => {
     };
   }, []);
 
-  const initSelectedMap = useCallback((items) => {
-    const map = {};
+  const initSelectedMap = useCallback((items: Product[]) => {
+    const map: Record<string, number> = {};
     for (const p of items) {
-      const idx = (p.colors || []).findIndex((c) => c && c.selected);
+      const idx = (p.colors || []).findIndex((c) => c && (c as any).selected);
       map[getPid(p)] = idx >= 0 ? idx : 0;
     }
     return map;
@@ -163,27 +172,27 @@ const WishlistPage = () => {
     try {
       setLoading(true);
       const response = await wishlistService.getWishlist();
-      if (response.success) {
-        const items = response.data || [];
+      if ((response as any).success) {
+        const items = ((response as any).data || []) as Product[];
         setWishlist(items);
-        setSelectedById((prev) => ({ ...initSelectedMap(items) }));
+        setSelectedById(() => ({ ...initSelectedMap(items) }));
       }
-    } catch (err) {
-      setError(err.message || 'Failed to load wishlist');
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load wishlist');
     } finally {
       setLoading(false);
     }
   };
 
-  const handleSelectColor = (productId, colorIndex) => {
+  const handleSelectColor = (productId: string, colorIndex: number) => {
     setSelectedById((prev) => ({ ...prev, [String(productId)]: colorIndex }));
   };
 
-  const handleRemoveFromWishlist = async (productId) => {
+  const handleRemoveFromWishlist = async (productId: string) => {
     try {
       const response = await wishlistService.removeFromWishlist(productId);
-      if (response.success) {
-        const items = response.data || [];
+      if ((response as any).success) {
+        const items = ((response as any).data || []) as Product[];
         setWishlist(items);
         setSelectedById((prev) => {
           const next = { ...prev };
@@ -191,12 +200,12 @@ const WishlistPage = () => {
           return next;
         });
       }
-    } catch (err) {
-      setError(err.message || 'Failed to remove item');
+    } catch (err: any) {
+      setError(err?.message || 'Failed to remove item');
     }
   };
 
-  const handleAddToCart = async (productId) => {
+  const handleAddToCart = async (productId: string) => {
     try {
       if (cartIds.has(String(productId))) return;
       if (!authService.isAuthenticated()) {
@@ -204,13 +213,12 @@ const WishlistPage = () => {
         return;
       }
       await cartService.addToCart(productId, 1);
-      // cartService already dispatches 'cart:changed'
-    } catch (err) {
-      setError(err.message || 'Failed to add to cart');
+    } catch (err: any) {
+      setError(err?.message || 'Failed to add to cart');
     }
   };
 
-  const isInCart = (productId) => cartIds.has(String(productId));
+  const isInCart = (productId: string) => cartIds.has(String(productId));
 
   if (loading) {
     return (

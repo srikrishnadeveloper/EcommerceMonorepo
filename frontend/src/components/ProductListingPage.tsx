@@ -707,6 +707,8 @@ const ProductListingPage: React.FC = () => {
               const minVal = minPriceInput === '' ? 0 : parseInt(minPriceInput, 10);
               const maxVal = maxPriceInput === '' ? 100000 : parseInt(maxPriceInput, 10);
               setPriceRange([minVal, maxVal]);
+              // Close mobile filter sidebar after applying
+              setIsSidebarOpen(false);
             }}
             className="w-full py-2 lg:py-3 bg-black text-white rounded-md text-sm lg:text-base hover:bg-gray-800 transition-colors"
           >
@@ -720,8 +722,8 @@ const ProductListingPage: React.FC = () => {
   return (
     <div className="min-h-screen bg-white" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
       {/* Hero Section */}
-      <div className="text-center py-6 sm:py-8 lg:py-16 px-4">
-        <h1 className="text-2xl sm:text-3xl lg:text-5xl font-bold text-black mb-2 lg:mb-4">{pageContent.title}</h1>
+      <div className="text-center py-3 sm:py-4 lg:py-8 px-4">
+        <h1 className="text-2xl sm:text-3xl lg:text-5xl font-bold text-black mb-1 lg:mb-2">{pageContent.title}</h1>
         <p className="text-sm sm:text-base lg:text-lg text-gray-600 max-w-2xl mx-auto">{pageContent.description}</p>
       </div>
 
