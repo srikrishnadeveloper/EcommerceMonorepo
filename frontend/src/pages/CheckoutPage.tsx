@@ -1,9 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import cartService from '../services/cartService';
-import authService from '../services/authService';
-import addressService from '../services/addressService';
-import { Address } from '../types/Address';
 
 interface CartItem {
   _id: string;
@@ -15,6 +12,8 @@ interface CartItem {
   };
   quantity: number;
   itemTotal: number;
+  selectedColor?: string;
+  selectedSize?: string;
 }
 
 interface Cart {
@@ -30,6 +29,8 @@ interface BillingDetails {
   lastName: string;
   country: string;
   city: string;
+  state: string;
+  postalCode: string;
   address: string;
   phone: string;
   email: string;
@@ -41,54 +42,27 @@ interface OrderSuccessData {
   email: string;
 }
 
-interface RazorpaySuccessResponse {
-  razorpay_payment_id: string;
-  razorpay_order_id: string;
-  razorpay_signature: string;
-}
-
-declare global {
-  interface Window {
-    Razorpay: any;
-  }
-}
-
-const loadRazorpayScript = (): Promise<boolean> => {
-  return new Promise((resolve) => {
-    if (document.querySelector('#razorpay-sdk')) {
-      resolve(true);
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.id = 'razorpay-sdk';
-    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-};
-
 const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
   const [cart, setCart] = useState<Cart | null>(null);
-  const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
-  const [selectedAddressId, setSelectedAddressId] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [discountCode, setDiscountCode] = useState('');
-  const [paymentMode, setPaymentMode] = useState<'razorpay' | 'manual_upi'>('razorpay');
-  const [paymentMethod, setPaymentMethod] = useState('razorpay');
+  const [paymentMode, setPaymentMode] = useState<'razorpay' | 'manual_upi'>('manual_upi');
+  const [paymentMethod, setPaymentMethod] = useState('upi');
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [orderSuccessData, setOrderSuccessData] = useState<OrderSuccessData | null>(null);
+  const [upiSettings, setUpiSettings] = useState<{ upiId: string; merchantName: string } | null>(null);
   
   const [billingDetails, setBillingDetails] = useState<BillingDetails>({
     firstName: '',
     lastName: '',
     country: '',
     city: '',
+    state: '',
+    postalCode: '',
     address: '',
     phone: '',
     email: '',
@@ -96,28 +70,17 @@ const CheckoutPage: React.FC = () => {
   });
 
   useEffect(() => {
-    if (!authService.isAuthenticated()) {
-      window.dispatchEvent(new Event('auth:openLogin'));
-      navigate('/cart');
-      return;
-    }
-    
     loadData();
-  }, [navigate]);
-
-  useEffect(() => {
-    loadRazorpayScript();
   }, []);
 
   const loadData = async () => {
     try {
       setLoading(true);
       
-      // Load cart, addresses, and payment settings in parallel
-      const [cartResponse, addresses, paymentSettingsResponse] = await Promise.all([
+      // Load cart and payment settings in parallel
+      const [cartResponse, paymentSettingsResponse] = await Promise.all([
         cartService.getCart(),
-        addressService.getAddresses(),
-        fetch('http://localhost:5001/api/payment-settings/mode').then(r => r.json()).catch(() => ({ success: false }))
+        fetch('/api/payment-settings/mode').then(r => r.json()).catch(() => ({ success: false }))
       ]);
       
       if (cartResponse.success && cartResponse.data) {
@@ -134,31 +97,9 @@ const CheckoutPage: React.FC = () => {
       // Set payment mode from backend settings
       if (paymentSettingsResponse.success && paymentSettingsResponse.data?.paymentMode) {
         setPaymentMode(paymentSettingsResponse.data.paymentMode);
-      }
-      
-      // Set saved addresses
-      if (Array.isArray(addresses)) {
-        setSavedAddresses(addresses);
-        // Auto-select default address
-        const defaultAddress = addresses.find(addr => addr.isDefault && addr._id);
-        if (defaultAddress && defaultAddress._id) {
-          setSelectedAddressId(defaultAddress._id);
-          populateBillingFromAddress(defaultAddress as Address & { _id: string });
+        if (paymentSettingsResponse.data.upiSettings) {
+          setUpiSettings(paymentSettingsResponse.data.upiSettings);
         }
-      }
-      
-      // Pre-fill user email
-      const user = authService.getCurrentUserFromStorage();
-      if (user?.email) {
-        setBillingDetails(prev => ({ ...prev, email: user.email }));
-      }
-      if (user?.name) {
-        const nameParts = user.name.split(' ');
-        setBillingDetails(prev => ({ 
-          ...prev, 
-          firstName: nameParts[0] || '',
-          lastName: nameParts.slice(1).join(' ') || ''
-        }));
       }
     } catch (err: any) {
       setError(err.message || 'Failed to load checkout data');
@@ -167,33 +108,8 @@ const CheckoutPage: React.FC = () => {
     }
   };
 
-  const populateBillingFromAddress = (address: Address & { _id: string }) => {
-    const nameParts = address.fullName.split(' ');
-    setBillingDetails(prev => ({
-      ...prev,
-      firstName: nameParts[0] || '',
-      lastName: nameParts.slice(1).join(' ') || '',
-      country: address.country || '',
-      city: address.city || '',
-      address: address.addressLine1 + (address.addressLine2 ? ', ' + address.addressLine2 : ''),
-      phone: address.phone || ''
-    }));
-  };
-
-  const handleAddressSelect = (addressId: string) => {
-    setSelectedAddressId(addressId);
-    const address = savedAddresses.find(a => a._id === addressId);
-    if (address && address._id) {
-      populateBillingFromAddress(address as Address & { _id: string });
-    }
-  };
-
   const handleInputChange = (field: keyof BillingDetails, value: string) => {
     setBillingDetails(prev => ({ ...prev, [field]: value }));
-    // Clear selected address when manually editing
-    if (['firstName', 'lastName', 'country', 'city', 'address', 'phone'].includes(field)) {
-      setSelectedAddressId('');
-    }
   };
 
 
@@ -205,14 +121,6 @@ const CheckoutPage: React.FC = () => {
     }
     if (!billingDetails.lastName.trim()) {
       setError('Last name is required');
-      return false;
-    }
-    if (!billingDetails.country.trim()) {
-      setError('Country/Region is required');
-      return false;
-    }
-    if (!billingDetails.city.trim()) {
-      setError('City is required');
       return false;
     }
     if (!billingDetails.address.trim()) {
@@ -246,30 +154,54 @@ const CheckoutPage: React.FC = () => {
       return;
     }
 
+    // Block manual UPI/QR payment for orders above ₹2000
+    if (paymentMethod === 'upi' && cart.total > 2000) {
+      setError(`UPI/QR payment is only available for orders up to ₹2,000. Try reducing your cart total to proceed.`);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
     try {
       setSubmitting(true);
+
+      const fallbackCity = billingDetails.city.trim() || 'NA';
+      const fallbackState = billingDetails.state.trim() || 'NA';
+      const fallbackPostalCode = billingDetails.postalCode.trim() || '000000';
+      const fallbackCountry = billingDetails.country.trim() || 'India';
       
       // Build shipping address from billing details
       const shippingAddress = {
         fullName: `${billingDetails.firstName} ${billingDetails.lastName}`.trim(),
         addressLine1: billingDetails.address,
         addressLine2: '',
-        city: billingDetails.city,
-        state: billingDetails.city, // Using city as state for simplicity
-        postalCode: '00000', // Default postal code
+        city: fallbackCity,
+        state: fallbackState,
+        postalCode: fallbackPostalCode,
         phone: billingDetails.phone,
-        country: billingDetails.country
+        country: fallbackCountry
       };
       
-      // Create order from cart with shipping address
-      const response = await fetch('http://localhost:5001/api/orders', {
+      // Get cart items for guest order
+      const rawItems = cartService.getRawItems();
+      const items = rawItems.map((item: any) => ({
+        productId: item.productId,
+        quantity: item.quantity,
+        selectedColor: item.selectedColor || '',
+        selectedSize: item.selectedSize || ''
+      }));
+
+      // Create guest order
+      const response = await fetch('/api/orders/guest', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
+          items,
           shippingAddress,
+          customerEmail: billingDetails.email,
+          customerName: `${billingDetails.firstName} ${billingDetails.lastName}`.trim(),
+          customerPhone: billingDetails.phone,
           orderNotes: billingDetails.orderNotes,
           paymentMethod
         })
@@ -284,11 +216,10 @@ const CheckoutPage: React.FC = () => {
 
       // COD flow: confirm order without online payment
       if (paymentMethod === 'cod') {
-        const codResponse = await fetch('http://localhost:5001/api/payments/cod', {
+        const codResponse = await fetch('/api/payments/cod', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${localStorage.getItem('token')}`
+            'Content-Type': 'application/json'
           },
           body: JSON.stringify({ orderId: createdOrder._id })
         });
@@ -298,6 +229,10 @@ const CheckoutPage: React.FC = () => {
           throw new Error(codResult.message || 'Failed to confirm COD order');
         }
 
+        // Clear cart after successful order
+        cartService.clearCart();
+        window.dispatchEvent(new Event('cart:changed'));
+
         // Navigate directly to order confirmation page
         navigate('/order-confirmation', {
           state: { order: createdOrder, email: billingDetails.email }
@@ -306,106 +241,17 @@ const CheckoutPage: React.FC = () => {
         return;
       }
 
-      // Manual UPI flow: Redirect to QR payment page
-      if (paymentMode === 'manual_upi' && paymentMethod === 'razorpay') {
+      // UPI payment flow: navigate to UPI payment page (QR scanner + GPay/PhonePe deep-link)
+      if (paymentMethod === 'upi') {
+        cartService.clearCart();
+        window.dispatchEvent(new Event('cart:changed'));
+
         navigate('/upi-payment', {
-          state: {
-            order: createdOrder,
-            billingEmail: billingDetails.email
-          }
+          state: { order: createdOrder, billingEmail: billingDetails.email }
         });
         setSubmitting(false);
         return;
       }
-
-      // Online payment flow: Razorpay
-      const sdkReady = await loadRazorpayScript();
-      if (!sdkReady || !window.Razorpay) {
-        throw new Error('Unable to load Razorpay checkout. Please refresh and try again.');
-      }
-
-      const rpOrderResponse = await fetch('http://localhost:5001/api/payments/razorpay/order', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${localStorage.getItem('token')}`
-        },
-        body: JSON.stringify({ orderId: createdOrder._id })
-      });
-
-      const rpOrderResult = await rpOrderResponse.json();
-      if (!rpOrderResult.success) {
-        throw new Error(rpOrderResult.message || 'Failed to start payment');
-      }
-
-      const { razorpayOrderId, amount, currency, keyId } = rpOrderResult.data;
-
-      const options = {
-        key: keyId,
-        amount,
-        currency,
-        name: 'E-Commerce Store',
-        description: `Order #${createdOrder._id?.slice(-8)}`,
-        order_id: razorpayOrderId,
-        prefill: {
-          name: `${billingDetails.firstName} ${billingDetails.lastName}`.trim(),
-          email: billingDetails.email,
-          contact: billingDetails.phone
-        },
-        notes: {
-          orderId: createdOrder._id
-        },
-        handler: async (response: RazorpaySuccessResponse) => {
-          try {
-            const verifyResponse = await fetch('http://localhost:5001/api/payments/razorpay/verify', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'Authorization': `Bearer ${localStorage.getItem('token')}`
-              },
-              body: JSON.stringify({
-                orderId: createdOrder._id,
-                razorpayPaymentId: response.razorpay_payment_id,
-                razorpayOrderId: response.razorpay_order_id,
-                razorpaySignature: response.razorpay_signature
-              })
-            });
-
-            const verifyResult = await verifyResponse.json();
-            if (!verifyResult.success) {
-              setError(verifyResult.message || 'Payment verification failed');
-              setSubmitting(false);
-              return;
-            }
-
-            // Navigate directly to order confirmation page
-            navigate('/order-confirmation', {
-              state: { 
-                order: verifyResult.data?.order || createdOrder, 
-                email: billingDetails.email 
-              }
-            });
-          } catch (verifyErr: any) {
-            setError(verifyErr.message || 'Payment verification failed');
-          } finally {
-            setSubmitting(false);
-          }
-        },
-        modal: {
-          ondismiss: () => {
-            setSubmitting(false);
-            setError('Payment was cancelled');
-          }
-        },
-        theme: { color: '#000000' }
-      };
-
-      const rzp = new window.Razorpay(options);
-      rzp.on('payment.failed', (response: any) => {
-        setError(response.error?.description || 'Payment failed');
-        setSubmitting(false);
-      });
-      rzp.open();
     } catch (err: any) {
       setError(err.message || 'Failed to place order. Please try again.');
       setSubmitting(false);
@@ -461,27 +307,6 @@ const CheckoutPage: React.FC = () => {
                 Billing details
               </h2>
               
-              {/* Saved Addresses */}
-              {savedAddresses.length > 0 && (
-                <div className="mb-4">
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
-                    Use saved address
-                  </label>
-                  <select
-                    value={selectedAddressId}
-                    onChange={(e) => handleAddressSelect(e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent text-sm"
-                  >
-                    <option value="">Enter new address</option>
-                    {savedAddresses.map((addr) => (
-                      <option key={addr._id} value={addr._id}>
-                        {addr.fullName} - {addr.addressLine1}, {addr.city} {addr.isDefault ? '(Default)' : ''}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              
               <div className="space-y-4">
                 {/* Name Row */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -494,7 +319,7 @@ const CheckoutPage: React.FC = () => {
                       value={billingDetails.firstName}
                       onChange={(e) => handleInputChange('firstName', e.target.value)}
                       placeholder="Themesflat"
-                      className="w-full px-3 lg:px-4 py-2 lg:py-3 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
                     />
                   </div>
                   <div>
@@ -505,49 +330,38 @@ const CheckoutPage: React.FC = () => {
                       type="text"
                       value={billingDetails.lastName}
                       onChange={(e) => handleInputChange('lastName', e.target.value)}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
                     />
                   </div>
                 </div>
 
-                {/* Country */}
-                <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
-                    Country/Region<span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    value={billingDetails.country}
-                    onChange={(e) => handleInputChange('country', e.target.value)}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent text-gray-700 text-sm"
-                  >
-                    <option value="">---</option>
-                    <option value="United States">United States</option>
-                    <option value="United Kingdom">United Kingdom</option>
-                    <option value="Canada">Canada</option>
-                    <option value="Australia">Australia</option>
-                    <option value="India">India</option>
-                    <option value="Germany">Germany</option>
-                    <option value="France">France</option>
-                    <option value="Japan">Japan</option>
-                    <option value="China">China</option>
-                    <option value="Brazil">Brazil</option>
-                  </select>
+                {/* Phone + Email */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                      Phone Number<span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="tel"
+                      value={billingDetails.phone}
+                      onChange={(e) => handleInputChange('phone', e.target.value)}
+                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                      Email<span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="email"
+                      value={billingDetails.email}
+                      onChange={(e) => handleInputChange('email', e.target.value)}
+                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                    />
+                  </div>
                 </div>
 
-                {/* City */}
-                <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
-                    Town/City<span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={billingDetails.city}
-                    onChange={(e) => handleInputChange('city', e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
-                  />
-                </div>
-
-                {/* Address */}
+                {/* Address (additional field) */}
                 <div>
                   <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
                     Address<span className="text-red-500">*</span>
@@ -556,40 +370,14 @@ const CheckoutPage: React.FC = () => {
                     type="text"
                     value={billingDetails.address}
                     onChange={(e) => handleInputChange('address', e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
-                  />
-                </div>
-
-                {/* Phone */}
-                <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
-                    Phone Number<span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="tel"
-                    value={billingDetails.phone}
-                    onChange={(e) => handleInputChange('phone', e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
-                  />
-                </div>
-
-                {/* Email */}
-                <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
-                    Email<span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="email"
-                    value={billingDetails.email}
-                    onChange={(e) => handleInputChange('email', e.target.value)}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                    className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
                   />
                 </div>
 
                 {/* Order Notes */}
                 <div>
                   <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
-                    Order notes (optional)<span className="text-red-500">*</span>
+                    Order notes (optional)
                   </label>
                   <textarea
                     value={billingDetails.orderNotes}
@@ -650,17 +438,13 @@ const CheckoutPage: React.FC = () => {
                   <input
                     type="radio"
                     name="paymentMethod"
-                    value="razorpay"
-                    checked={paymentMethod === 'razorpay'}
+                    value="upi"
+                    checked={paymentMethod === 'upi'}
                     onChange={(e) => setPaymentMethod(e.target.value)}
                     className="w-5 h-5 text-red-500 border-gray-300 focus:ring-red-500"
                   />
-                  <span className="text-gray-700">
-                    {paymentMode === 'manual_upi' ? 'UPI (Scan & Pay)' : 'Razorpay (UPI/Card/Netbanking)'}
-                  </span>
-                  {paymentMode === 'manual_upi' && (
-                    <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Recommended</span>
-                  )}
+                  <span className="text-gray-700">UPI (Scan & Pay)</span>
+                  <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Recommended</span>
                 </label>
                 <label className="flex items-center space-x-3 cursor-pointer">
                   <input

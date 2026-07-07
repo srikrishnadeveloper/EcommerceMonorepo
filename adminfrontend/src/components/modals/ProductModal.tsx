@@ -5,7 +5,7 @@ import { Textarea } from '../ui/textarea';
 import { Checkbox } from '../ui/checkbox';
 import { Label } from '../ui/label';
 import { X, Plus, Trash2, Image as ImageIcon, Code, Eye, Upload, CloudUpload } from 'lucide-react';
-import { imagesAPI } from '../../services/api';
+import { imagesAPI, getImageBase } from '../../services/api';
 import toast from 'react-hot-toast';
 import type { Product, Category, ImageFile } from '../../types';
 
@@ -696,7 +696,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                                     title="Drag to reorder • Click to remove"
                                   >
                                     <img
-                                      src={`http://localhost:5001${imgPath}`}
+                                      src={`${getImageBase()}${imgPath}`}
                                       alt={`${color.name} image ${imgIdx + 1}`}
                                       className="w-full aspect-square object-cover"
                                     />
@@ -727,7 +727,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                                     title="Click to select"
                                   >
                                     <img
-                                      src={`http://localhost:5001${img}`}
+                                      src={`${getImageBase()}${img}`}
                                       alt={`Available image ${imgIdx + 1}`}
                                       className="w-full aspect-square object-cover"
                                     />
@@ -870,8 +870,8 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                         <div key={index} className="relative group">
                           <div className="aspect-square rounded-lg overflow-hidden border-2 border-blue-500 bg-gray-100">
                             <img
-                              src={`http://localhost:5001${imagePath}`}
-                              alt={`Product ${index + 1}`}
+                              src={getImageBase() + imagePath}
+                              alt={'Product ' + (index + 1)}
                               className="w-full h-full object-cover"
                             />
                           </div>
@@ -893,9 +893,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
 
                 {/* Upload Area */}
                 <div
-                  className={`border-2 border-dashed rounded-xl p-8 text-center transition-all ${
-                    dragOver ? 'border-blue-500 bg-blue-50 dark:bg-blue-950' : 'border-gray-300 dark:border-gray-600'
-                  }`}
+                  className={'border-2 border-dashed rounded-xl p-8 text-center transition-all ' + (dragOver ? 'border-blue-500 bg-blue-50 dark:bg-blue-950' : 'border-gray-300 dark:border-gray-600')}
                   onDragOver={handleDragOver}
                   onDragLeave={handleDragLeave}
                   onDrop={handleDrop}
@@ -940,15 +938,11 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                           <div
                             key={index}
                             onClick={() => handleImageSelect(image.path)}
-                            className={`relative cursor-pointer rounded-lg overflow-hidden transition-all ${
-                              isSelected
-                                ? 'ring-2 ring-blue-500 opacity-50'
-                                : 'hover:ring-2 hover:ring-blue-300'
-                            }`}
+                            className={'relative cursor-pointer rounded-lg overflow-hidden transition-all ' + (isSelected ? 'ring-2 ring-blue-500 opacity-50' : 'hover:ring-2 hover:ring-blue-300')}
                           >
                             <div className="aspect-square bg-gray-200">
                               <img
-                                src={`http://localhost:5001${image.path}`}
+                                src={getImageBase() + image.path}
                                 alt={image.name}
                                 className="w-full h-full object-cover"
                               />

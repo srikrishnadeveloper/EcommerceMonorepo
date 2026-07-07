@@ -71,7 +71,7 @@ const initiatePayment = async (req, res) => {
       });
     }
 
-    const order = await Order.findOne({ _id: orderId, user: req.user.id });
+    const order = await Order.findOne({ _id: orderId });
     if (!order) {
       return res.status(404).json({
         success: false,
@@ -148,7 +148,7 @@ const processPayment = async (req, res) => {
       });
     }
 
-    const order = await Order.findOne({ _id: orderId, user: req.user.id }).populate('user', 'name email');
+    const order = await Order.findOne({ _id: orderId }).populate('user', 'name email');
     if (!order) {
       return res.status(404).json({
         success: false,
@@ -278,7 +278,7 @@ const getPaymentStatus = async (req, res) => {
   try {
     const { orderId } = req.params;
 
-    const order = await Order.findOne({ _id: orderId, user: req.user.id });
+    const order = await Order.findOne({ _id: orderId });
     if (!order) {
       return res.status(404).json({
         success: false,
@@ -318,7 +318,7 @@ const processCOD = async (req, res) => {
       });
     }
 
-    const order = await Order.findOne({ _id: orderId, user: req.user.id }).populate('user', 'name email');
+    const order = await Order.findOne({ _id: orderId }).populate('user', 'name email');
     if (!order) {
       return res.status(404).json({
         success: false,
@@ -378,7 +378,7 @@ const createRazorpayOrder = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Order ID is required' });
     }
 
-    const order = await Order.findOne({ _id: orderId, user: req.user.id });
+    const order = await Order.findOne({ _id: orderId });
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
@@ -392,8 +392,7 @@ const createRazorpayOrder = async (req, res) => {
       currency: PAYMENT_CURRENCY,
       receipt: `order_${order._id}`,
       notes: {
-        orderId: order._id.toString(),
-        userId: req.user.id.toString()
+        orderId: order._id.toString()
       }
     });
 
@@ -441,7 +440,7 @@ const verifyRazorpayPayment = async (req, res) => {
       });
     }
 
-    const order = await Order.findOne({ _id: orderId, user: req.user.id }).populate('user', 'name email');
+    const order = await Order.findOne({ _id: orderId }).populate('user', 'name email');
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }

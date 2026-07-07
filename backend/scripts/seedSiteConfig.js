@@ -11,7 +11,7 @@ const siteConfigData = JSON.parse(fs.readFileSync(siteConfigPath, 'utf8'));
 const connectDB = async () => {
   try {
     const conn = await mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/ecommerce');
-    console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
+    console.log(`✅ M ongoDB Connected: ${conn.connection.host}`);
   } catch (error) {
     console.error('❌ MongoDB connection error:', error);
     process.exit(1);

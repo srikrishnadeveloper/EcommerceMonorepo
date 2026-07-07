@@ -3,6 +3,7 @@ import Dashboard from './components/Dashboard';
 import LoginPage from './pages/LoginPage';
 import { Toaster } from 'react-hot-toast';
 import { useFavicon } from './hooks/useFavicon';
+import { authFetch } from './services/api';
 
 const App: React.FC = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -12,11 +13,62 @@ const App: React.FC = () => {
   useFavicon();
 
   useEffect(() => {
-    const token = localStorage.getItem('adminToken');
-    if (token) {
-      setIsAuthenticated(true);
-    }
-    setIsLoading(false);
+    let isMounted = true;
+
+    const validateSession = async () => {
+      const token = localStorage.getItem('adminToken');
+      if (!token) {
+        if (isMounted) {
+          setIsAuthenticated(false);
+          setIsLoading(false);
+        }
+        return;
+      }
+
+      try {
+        const response = await authFetch('/admin-auth/me');
+
+        if (!response.ok) {
+          localStorage.removeItem('adminToken');
+          localStorage.removeItem('adminInfo');
+          if (isMounted) {
+            setIsAuthenticated(false);
+          }
+          return;
+        }
+
+        if (isMounted) {
+          setIsAuthenticated(true);
+        }
+      } catch (_) {
+        localStorage.removeItem('adminToken');
+        localStorage.removeItem('adminInfo');
+        if (isMounted) {
+          setIsAuthenticated(false);
+        }
+      } finally {
+        if (isMounted) {
+          setIsLoading(false);
+        }
+      }
+    };
+
+    validateSession();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleUnauthorized = () => {
+      setIsAuthenticated(false);
+    };
+
+    window.addEventListener('admin:unauthorized', handleUnauthorized);
+    return () => {
+      window.removeEventListener('admin:unauthorized', handleUnauthorized);
+    };
   }, []);
 
   const handleLoginSuccess = () => {

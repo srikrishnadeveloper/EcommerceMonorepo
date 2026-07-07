@@ -1,8 +1,6 @@
 // Simplified site configuration service
-// Prefer env override, fallback to localhost
-const API_BASE_URL = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_API_BASE)
-  ? import.meta.env.VITE_API_BASE
-  : 'http://localhost:5001/api';
+// Prefer env override, fallback to /api for local development
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 // API request helper with error handling
 const apiRequest = async (endpoint, options = {}) => {
@@ -83,7 +81,12 @@ class SiteConfigService {
     homepage.testimonialSection.navigationLabels.previous = homepage.testimonialSection.navigationLabels.previous || 'Previous';
     homepage.testimonialSection.navigationLabels.next = homepage.testimonialSection.navigationLabels.next || 'Next';
     homepage.testimonialSection.testimonials = Array.isArray(homepage.testimonialSection.testimonials)
-      ? homepage.testimonialSection.testimonials
+      ? homepage.testimonialSection.testimonials.map(t => ({
+          name: t?.name || "Anonymous",
+          role: t?.role || "Customer",
+          text: t?.text || "",
+          rating: t?.rating || 5
+        }))
       : [
           {
             name: "John Doe",

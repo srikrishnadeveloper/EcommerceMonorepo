@@ -12,29 +12,84 @@ const { apiLimiter, authLimiter, createAccountLimiter, passwordResetLimiter } = 
 
 const app = express();
 
+// Trust proxy (required for rate limiting behind Render's load balancer)
+if (process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
+
 // Security middleware
 app.use(helmet({
   crossOriginResourcePolicy: { policy: "cross-origin" }
 }));
 
 // CORS configuration
-const allowedOrigins = process.env.ALLOWED_ORIGINS 
-  ? process.env.ALLOWED_ORIGINS.split(',')
-  : [
-      'http://localhost:5173',
-      'http://localhost:5177',
-      'http://localhost:5178',
-      'http://localhost:5174',
-      'http://localhost:8090',
-      'http://localhost:8091'
-    ];
+const isPrivateNetworkOrigin = (origin) => {
+  try {
+    const parsed = new URL(origin);
+    const host = parsed.hostname;
+
+    if (host === 'localhost' || host === '127.0.0.1') return true;
+    if (host.startsWith('192.168.')) return true;
+    if (host.startsWith('10.')) return true;
+
+    const match = host.match(/^172\.(\d+)\./);
+    if (match) {
+      const secondOctet = Number(match[1]);
+      if (secondOctet >= 16 && secondOctet <= 31) return true;
+    }
+
+    return false;
+  } catch {
+    return false;
+  }
+};
+
+const normalizeOrigin = (value) => {
+  if (!value) return '';
+  return String(value).trim().replace(/\/$/, '');
+};
+
+const fallbackOrigins = [
+  process.env.FRONTEND_URL,
+  process.env.ADMIN_FRONTEND_URL,
+  'https://frontend-three-eta-33.vercel.app',
+  'https://adminfrontend-pi-rosy.vercel.app',
+  'http://localhost:5173',
+  'http://localhost:5177',
+  'http://localhost:5178',
+  'http://localhost:5174',
+  'http://localhost:8090',
+  'http://localhost:8091'
+].map(normalizeOrigin).filter(Boolean);
+
+const envOrigins = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map(normalizeOrigin)
+  .filter(Boolean);
+
+const allowedOrigins = new Set([...fallbackOrigins, ...envOrigins]);
+
+const isAllowedVercelPreview = (origin) => {
+  try {
+    const host = new URL(origin).hostname;
+    return host.endsWith('.vercel.app');
+  } catch {
+    return false;
+  }
+};
 
 app.use(cors({
   origin: function(origin, callback) {
     // Allow requests with no origin (mobile apps, curl, etc)
     if (!origin) return callback(null, true);
-    
-    if (allowedOrigins.indexOf(origin) !== -1) {
+
+    const normalizedOrigin = normalizeOrigin(origin);
+
+    if (process.env.NODE_ENV !== 'production' && isPrivateNetworkOrigin(origin)) {
+      return callback(null, true);
+    }
+
+    if (allowedOrigins.has(normalizedOrigin) || isAllowedVercelPreview(normalizedOrigin)) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
@@ -46,8 +101,13 @@ app.use(cors({
 }));
 app.use(express.json());
 
-// Apply rate limiting to API routes
-app.use('/api/', apiLimiter);
+// Apply general API rate limiting, but keep admin login and stats paths unblocked.
+app.use('/api/', (req, res, next) => {
+  if (req.path === '/admin-auth/login') return next();
+  if (req.path.startsWith('/products/stats')) return next();
+  if (req.path.startsWith('/analytics')) return next();
+  return apiLimiter(req, res, next);
+});
 
 // Lightweight health endpoint for readiness/liveness checks
 app.get('/api/health', (req, res) => {
@@ -86,7 +146,8 @@ const adminAuthRoutes = require('./src/routes/adminAuthRoutes');
 app.use('/api/auth/signup', createAccountLimiter);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/forgotPassword', passwordResetLimiter);
-app.use('/api/admin-auth/login', authLimiter);
+// Keep admin auth reachable in production; limiter can be re-enabled after proxy tuning.
+// app.use('/api/admin-auth', authLimiter);
 
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
@@ -116,20 +177,37 @@ app.all('*', (req, res, next) => {
 
 app.use(globalErrorHandler);
 
-const DB = process.env.DATABASE;
+const configuredDB = process.env.DATABASE || process.env.MONGODB_URI;
+const defaultLocalDB = 'mongodb://localhost:27017/ecommerce';
 
-if (!DB) {
-  console.error('FATAL ERROR: DATABASE connection string not found in config.env');
-  process.exit(1);
+// Try configured DB first, then fall back to default local MongoDB for easier setup on new machines.
+const dbCandidates = configuredDB
+  ? [configuredDB, ...(configuredDB !== defaultLocalDB ? [defaultLocalDB] : [])]
+  : [defaultLocalDB];
+
+if (!configuredDB) {
+  console.warn(`DATABASE/MONGODB_URI not found. Falling back to ${defaultLocalDB}`);
 }
 
-mongoose.connect(DB, {
-  useNewUrlParser: true,
-  useUnifiedTopology: true
-}).then(() => console.log('DB connection successful!')).catch(err => {
-    console.error('DB connection error:', err);
-    process.exit(1);
-});
+const connectDatabase = async () => {
+  let lastError = null;
+
+  for (const dbUri of dbCandidates) {
+    try {
+      await mongoose.connect(dbUri);
+      console.log(`DB connection successful! (${dbUri})`);
+      return;
+    } catch (err) {
+      lastError = err;
+      console.error(`DB connection attempt failed: ${dbUri}`);
+    }
+  }
+
+  console.error('DB connection error:', lastError);
+  process.exit(1);
+};
+
+connectDatabase();
 
 const port = process.env.PORT || 5001;
 app.listen(port, () => {

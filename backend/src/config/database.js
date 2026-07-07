@@ -4,7 +4,7 @@ const mongoose = require('mongoose');
 const connectDB = async () => {
   try {
     // MongoDB connection URI for the local instance
-    const mongoURI = process.env.MONGODB_URI || 'mongodb://localhost:28000/ecommerce';
+    const mongoURI = process.env.MONGODB_URI || process.env.DATABASE || 'mongodb://localhost:27017/ecommerce';
     
     // Connect to MongoDB
     const conn = await mongoose.connect(mongoURI, {

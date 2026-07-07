@@ -37,12 +37,9 @@ export const useModalHandlers = (state: ModalHandlersProps) => {
       images: [],
       colors: [],
       sizes: [],
-      features: [],
       specifications: {},
-      tags: [],
       inStock: true,
-      bestseller: false,
-      featured: false,
+      hotDeal: false,
     };
     setEditingProduct(newProduct);
     setIsEditModalOpen(true);

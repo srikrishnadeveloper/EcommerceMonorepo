@@ -127,3 +127,12 @@ bower_components/
 # Playwright MCP local data (if sensitive)
 # .playwright-mcp/
 
+.vercel
+.env*
+
+# ==================
+# Deployment & Config dumps
+# ==================
+env-admin.json
+env-frontend.json
+backend/current-config.json

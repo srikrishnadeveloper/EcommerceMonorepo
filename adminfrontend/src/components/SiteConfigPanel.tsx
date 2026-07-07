@@ -3,6 +3,7 @@ import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
 import toast from 'react-hot-toast';
+import { authFetch, getImageBase } from '../services/api';
 import {
   Save,
   RotateCcw,
@@ -86,7 +87,7 @@ const SiteConfigPanel: React.FC = () => {
   const loadConfig = async () => {
     setIsLoading(true);
     try {
-      const response = await fetch('/siteconfig-api/siteconfig');
+      const response = await authFetch('/siteconfig');
       if (response.ok) {
         const result = await response.json();
         if (result.success && result.data) {
@@ -113,7 +114,7 @@ const SiteConfigPanel: React.FC = () => {
   const saveConfig = async () => {
     setIsSaving(true);
     try {
-      const response = await fetch('/siteconfig-api/siteconfig/all', {
+      const response = await authFetch('/siteconfig/all', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -164,7 +165,7 @@ const SiteConfigPanel: React.FC = () => {
     // Update favicon href
     const fullUrl = faviconUrl.startsWith('http') 
       ? faviconUrl 
-      : `http://localhost:5001${faviconUrl}`;
+      : `${getImageBase()}${faviconUrl}`;
     link.href = fullUrl;
     
     // Also update the type based on extension

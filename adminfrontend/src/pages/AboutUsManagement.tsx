@@ -5,6 +5,7 @@ import { Textarea } from '../components/ui/textarea';
 import { Label } from '../components/ui/label';
 import { Save, Plus, Trash2, ArrowLeft, Eye } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { authFetch } from '../services/api';
 
 interface Value {
   icon: string;
@@ -69,7 +70,7 @@ const AboutUsManagement: React.FC = () => {
 
   const fetchAboutUs = async () => {
     try {
-      const response = await fetch('/siteconfig-api/aboutus');
+      const response = await authFetch('/aboutus');
       const result = await response.json();
       if (result.success && result.data) {
         setData(result.data);
@@ -85,7 +86,7 @@ const AboutUsManagement: React.FC = () => {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const response = await fetch('/siteconfig-api/aboutus', {
+      const response = await authFetch('/aboutus', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)

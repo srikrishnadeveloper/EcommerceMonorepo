@@ -12,101 +12,105 @@ interface PolicySection {
 // Default data for each policy
 const refundPolicyData = {
   pageTitle: 'Refund Policy',
-  introduction: 'We want you to be completely satisfied with your purchase. If you are not satisfied, we offer a comprehensive refund policy to ensure your peace of mind.',
+  introduction: 'We are committed to ensuring your satisfaction with every purchase. This Refund Policy outlines the conditions under which refunds are granted, the process for requesting a refund, and the timelines involved. Please read this policy carefully before making a purchase.',
   sections: [
     {
-      title: 'Eligibility for Refunds',
-      content: 'Items must be returned within 30 days of the original purchase date. Products must be unused, in their original packaging, and in the same condition as when received. Proof of purchase (receipt or order confirmation) is required for all returns.'
+      title: '1. Introduction',
+      content: 'This Refund Policy applies to all purchases made through our website. By completing a purchase, you acknowledge that you have read and agreed to the terms of this policy. We reserve the right to modify this policy at any time, and changes will be effective immediately upon posting to the website. It is your responsibility to review this policy periodically.'
     },
     {
-      title: 'Non-Refundable Items',
-      content: 'The following items are not eligible for refunds: Gift cards, Downloadable software products, Items marked as "Final Sale" or "Non-Returnable", Personalized or custom-made products, Perishable goods.'
+      title: '2. Eligibility for Refunds',
+      content: 'A refund request may be considered under the following conditions: (a) The item received is damaged, defective, or significantly different from what was described at the time of purchase. (b) The order was not delivered within the estimated delivery window due to a fault on our end. (c) A duplicate charge was made for the same order. (d) The request is submitted within the eligible refund window from the date of delivery. All refund requests must include valid proof of purchase and clear documentation or description of the issue.'
     },
     {
-      title: 'Refund Process',
-      content: 'To initiate a refund, please contact our customer service team with your order number and reason for return. Once your return is approved, you will receive instructions on how to ship the item back. Refunds will be processed within 5-10 business days after we receive the returned item.'
+      title: '3. Non-Refundable Cases',
+      content: 'Refunds will not be issued in the following circumstances: (a) The buyer changed their mind after the order was dispatched. (b) The item was purchased during a final sale, clearance, or marked as non-returnable at the time of purchase. (c) The product was damaged due to misuse, negligence, improper handling, or normal wear and tear after delivery. (d) The refund request is submitted beyond the eligible time window. (e) Digital goods, downloadable content, or consumable products that have already been accessed or used. (f) Gift cards or store credit vouchers.'
     },
     {
-      title: 'Refund Methods',
-      content: 'Refunds will be credited to the original payment method used for the purchase. Credit card refunds may take an additional 5-10 business days to appear on your statement, depending on your bank.'
+      title: '4. Refund Process Overview',
+      content: 'To initiate a refund, please contact our support team through the official contact page on our website. Include your order reference number, a description of the issue, and any supporting evidence such as photographs where applicable. Our team will review your request and respond within a reasonable timeframe. If approved, you will receive instructions on how to proceed. Items that need to be returned must be sent back in their original condition and packaging. We do not accept returns on items that have been altered, used, or are missing original components.'
     },
     {
-      title: 'Shipping Costs',
-      content: 'Original shipping charges are non-refundable unless the return is due to our error (damaged, defective, or incorrect item). Customers are responsible for return shipping costs unless otherwise specified.'
+      title: '5. Processing Time',
+      content: 'Once a refund request is approved and any required return is received and inspected, the refund will be processed within 7 to 14 business days. Refunds will be credited to the original payment method used during the purchase. Please note that the time taken for the refund to reflect in your account may vary depending on your bank or payment provider and is beyond our control. We will notify you via the contact information provided when the refund has been initiated on our end.'
     },
     {
-      title: 'Damaged or Defective Items',
-      content: 'If you receive a damaged or defective item, please contact us within 48 hours of delivery. We will arrange for a replacement or full refund, including shipping costs.'
+      title: '6. Changes to This Policy',
+      content: 'We reserve the right to update or revise this Refund Policy at any time without prior notice. The revised policy will be effective from the date it is published on the website. Continued use of our website and services after any changes constitutes your acceptance of the updated policy. We encourage you to review this page regularly to stay informed of any updates.'
     }
   ]
 };
 
 const termsConditionsData = {
   pageTitle: 'Terms & Conditions',
-  introduction: 'Please read these Terms and Conditions carefully before using our website and services. By accessing or using our platform, you agree to be bound by these terms.',
+  introduction: 'These Terms and Conditions govern your access to and use of our website and the services offered through it. By visiting, browsing, or making a purchase on this website, you agree to be legally bound by these terms. If you do not agree with any part of these terms, please discontinue use of the website immediately.',
   sections: [
     {
-      title: 'Acceptance of Terms',
-      content: 'By accessing and using this website, you accept and agree to be bound by the terms and provisions of this agreement. If you do not agree to abide by these terms, please do not use this website.'
+      title: '1. Acceptance of Terms',
+      content: 'By accessing or using this website, you confirm that you are at least 18 years of age, or that you are accessing the site under the supervision of a parent or legal guardian. You agree to comply with all applicable laws and regulations in connection with your use of this website. These Terms and Conditions constitute a legally binding agreement between you and this website. Your continued use of the site after any amendments are posted will be deemed as your acceptance of the revised terms.'
     },
     {
-      title: 'Use of the Website',
-      content: 'You may use our website for lawful purposes only. You must not use our website in any way that causes damage to the website or impairment of its availability. You are prohibited from using the website to transmit malicious computer software.'
+      title: '2. Use of Website',
+      content: 'This website and its content are provided for personal, non-commercial use only. You may browse, view, and interact with the site for lawful purposes. You may not copy, reproduce, distribute, transmit, display, sell, license, or otherwise exploit any content from this website without prior written authorization. We reserve the right to restrict or terminate access to any part of the website at our discretion, at any time, and without notice.'
     },
     {
-      title: 'User Accounts',
-      content: 'When you create an account with us, you must provide accurate, complete, and current information. You are responsible for safeguarding your password and for any activities or actions under your account.'
+      title: '3. User Responsibilities',
+      content: 'You are solely responsible for your use of the website and any content you submit, post, or otherwise provide through the site. You agree to provide accurate, current, and complete information when creating an account or placing an order. You are responsible for maintaining the confidentiality of your account credentials and for all activities that occur under your account. You agree to notify us immediately if you suspect any unauthorized use of your account.'
     },
     {
-      title: 'Products and Services',
-      content: 'All products and services are subject to availability. We reserve the right to discontinue any product at any time. Prices are subject to change without notice.'
+      title: '4. Prohibited Activities',
+      content: 'You agree not to engage in any of the following activities while using this website: (a) Using the website for any unlawful, harmful, or fraudulent purpose. (b) Attempting to gain unauthorized access to any part of the website, its servers, or any connected systems. (c) Introducing viruses, malware, or any other harmful code or material. (d) Collecting or harvesting any personally identifiable information from the website. (e) Impersonating any person or entity or misrepresenting your affiliation with any person or entity. (f) Engaging in any conduct that restricts or inhibits any other user from using or enjoying the website. (g) Using automated tools, bots, or scraping technologies to access or collect data from the website without written permission.'
     },
     {
-      title: 'Orders and Payment',
-      content: 'We reserve the right to refuse or cancel any order for any reason, including product availability, errors in pricing, or errors in your order.'
+      title: '5. Limitation of Liability',
+      content: 'To the fullest extent permitted by applicable law, this website and its operators shall not be liable for any direct, indirect, incidental, consequential, special, or punitive damages arising from your use of, or inability to use, the website or any of its content, products, or services. This includes, but is not limited to, damages for loss of profits, data, goodwill, or other intangible losses. The website is provided on an "as is" and "as available" basis, without any warranties of any kind, either express or implied, including but not limited to merchantability, fitness for a particular purpose, or non-infringement.'
     },
     {
-      title: 'Intellectual Property',
-      content: 'All content on this website is our property and protected by copyright, trademark, and other intellectual property laws. You may not reproduce or distribute any content without our express written permission.'
+      title: '6. Changes to Terms',
+      content: 'We reserve the right to modify these Terms and Conditions at any time. Changes will become effective immediately upon being posted to the website. It is your responsibility to review these terms periodically. Your continued use of the website after changes are posted constitutes your acceptance of the modified terms. If you disagree with the revised terms, your sole remedy is to discontinue using the website.'
     },
     {
-      title: 'Limitation of Liability',
-      content: 'We shall not be liable for any indirect, incidental, special, consequential, or punitive damages arising from your use of the service.'
+      title: '7. Governing Principles',
+      content: 'These Terms and Conditions shall be governed by and construed in accordance with fair and generally accepted legal principles, without regard to any specific jurisdiction\'s conflict of law provisions. Any disputes arising in connection with these terms or your use of the website shall be resolved through good-faith negotiation in the first instance. If a resolution cannot be reached through negotiation, the matter shall be subject to binding arbitration or resolved through appropriate legal channels as required. The invalidity of any provision of these terms shall not affect the validity of the remaining provisions.'
     }
   ]
 };
 
 const privacyPolicyData = {
   pageTitle: 'Privacy Policy',
-  introduction: 'Your privacy is important to us. This Privacy Policy explains how we collect, use, disclose, and safeguard your information when you visit our website or make a purchase.',
+  introduction: 'Your privacy is of the utmost importance to us. This Privacy Policy describes how we collect, use, store, and protect information when you visit our website or interact with our services. By using this website, you consent to the practices described in this policy. Please take the time to read it carefully.',
   sections: [
     {
-      title: 'Information We Collect',
-      content: 'We collect information you provide directly to us: Personal information (name, email, phone, address), Payment information (credit card, billing address), Account credentials, and Purchase history.'
+      title: '1. Introduction',
+      content: 'This Privacy Policy applies to all users of this website. We are committed to handling your personal information responsibly and transparently. This policy explains what data we collect, why we collect it, how it is used, and the rights you have in relation to your data. We comply with applicable data protection principles and strive to ensure that your information is used only in ways that are fair, lawful, and necessary.'
     },
     {
-      title: 'How We Use Your Information',
-      content: 'We use your information to: Process orders, Send order updates, Provide customer support, Send promotional communications (with consent), Improve our services, and Detect fraud.'
+      title: '2. Information We Collect',
+      content: 'We may collect the following categories of information: (a) Personal identification information, such as your name, delivery address, and contact details, when you register an account or place an order. (b) Transaction information, including products purchased, order values, and payment method type (we do not store full card details). (c) Technical data, such as your IP address, browser type, device information, and pages visited, collected automatically when you use our website. (d) Communication data, including any messages or enquiries you send to us. We collect only what is necessary for the purposes described in this policy.'
     },
     {
-      title: 'Information Sharing',
-      content: 'We may share your information with service providers (payment processors, shipping carriers), business partners (with consent), and legal authorities when required. We do not sell your personal information.'
+      title: '3. How We Use Information',
+      content: 'The information we collect is used to: (a) Process and fulfil your orders, including arranging delivery and sending order confirmations. (b) Provide customer support and respond to your enquiries or complaints. (c) Improve the functionality, performance, and content of our website. (d) Send you transactional communications related to your orders or account. (e) Send promotional or marketing messages where you have given your explicit consent, with an option to withdraw consent at any time. (f) Detect and prevent fraudulent activity and ensure the security of our services. We do not use your information for any purposes that are incompatible with those stated above without first obtaining your consent.'
     },
     {
-      title: 'Cookies and Tracking',
-      content: 'We use cookies to enhance your browsing experience, analyze traffic, and personalize content. You can control cookie preferences through your browser settings.'
+      title: '4. Cookies and Tracking',
+      content: 'We use cookies and similar tracking technologies to enhance your experience on our website. Cookies are small text files stored on your device that help us recognise you on subsequent visits, remember your preferences, and analyse how our website is used. We use the following types of cookies: (a) Essential cookies, which are necessary for the website to function correctly. (b) Analytical cookies, which help us understand how visitors interact with the website so we can improve it. (c) Marketing cookies, which may be used to display relevant content or advertisements. You can control or disable cookies through your browser settings. Please note that disabling certain cookies may affect the functionality of the website.'
     },
     {
-      title: 'Data Security',
-      content: 'We implement appropriate security measures to protect your personal information including encryption, secure servers, and regular security assessments.'
+      title: '5. Data Protection',
+      content: 'We take the security of your personal information seriously and implement a range of technical and organisational measures to protect it from unauthorised access, loss, misuse, or disclosure. These measures include secure data transmission protocols, access controls, and regular security reviews. However, no method of transmission over the internet or electronic storage is completely secure. While we strive to protect your information, we cannot guarantee its absolute security. You are responsible for keeping your account credentials confidential and for notifying us promptly if you believe your account has been compromised.'
     },
     {
-      title: 'Your Rights',
-      content: 'You have the right to: Access your personal information, Request correction of inaccurate data, Request deletion of your data, Opt-out of marketing, and Data portability.'
+      title: '6. Third-Party Services',
+      content: 'We may share your information with trusted third-party service providers who assist us in operating the website and fulfilling orders, such as payment processors and delivery partners. These third parties are permitted to use your data only for the purposes of providing services to us and are contractually required to keep it confidential. We do not sell, rent, or trade your personal information to any third party for their own marketing purposes. We may also disclose your information where required by law, court order, or regulatory authority.'
     },
     {
-      title: 'Changes to This Policy',
-      content: 'We may update this Privacy Policy from time to time. We will notify you of material changes by posting the new policy on this page.'
+      title: '7. User Rights',
+      content: 'Depending on your location and applicable law, you may have the following rights regarding your personal data: (a) The right to access the personal information we hold about you. (b) The right to request correction of inaccurate or incomplete data. (c) The right to request deletion of your personal data, subject to legal obligations. (d) The right to object to or restrict the processing of your data in certain circumstances. (e) The right to withdraw consent to marketing communications at any time. (f) The right to data portability where technically feasible. To exercise any of these rights, please contact us through the official contact page on our website. We will respond to your request within a reasonable timeframe.'
+    },
+    {
+      title: '8. Updates to Policy',
+      content: 'We may update this Privacy Policy from time to time to reflect changes in our practices, technologies, or legal obligations. When we make material changes, we will post the revised policy on this page with an updated effective date. We encourage you to review this page periodically to stay informed about how we are protecting your information. Your continued use of the website after any changes are posted constitutes your acceptance of the updated policy.'
     }
   ]
 };
@@ -140,13 +144,16 @@ const PoliciesPage: React.FC = () => {
     setActiveTab(tab);
     setExpandedSections(new Set([0])); // Reset expanded sections
     navigate(`/policies#${tab}`, { replace: true });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Listen for hash changes
+  // Listen for hash changes (e.g. footer links)
   useEffect(() => {
     const hash = location.hash.replace('#', '');
     if (hash === 'terms' || hash === 'privacy' || hash === 'refund') {
       setActiveTab(hash as PolicyTab);
+      setExpandedSections(new Set([0]));
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }, [location.hash]);
 

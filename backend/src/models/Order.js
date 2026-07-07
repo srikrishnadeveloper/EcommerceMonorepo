@@ -43,7 +43,20 @@ const orderSchema = new mongoose.Schema(
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+      required: false,
+    },
+    guestEmail: {
+      type: String,
+    },
+    guestName: {
+      type: String,
+    },
+    guestPhone: {
+      type: String,
+    },
+    orderNotes: {
+      type: String,
+      default: '',
     },
     items: [orderItemSchema],
     subtotal: {

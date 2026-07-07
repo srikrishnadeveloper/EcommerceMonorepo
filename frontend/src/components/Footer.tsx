@@ -16,7 +16,7 @@ const Footer = () => {
   useEffect(() => {
     const fetchFooterData = async () => {
       try {
-        const response = await fetch('http://localhost:5001/api/siteconfig/all');
+        const response = await fetch('/api/siteconfig/all');
 
         if (response.ok) {
           const data = await response.json();

@@ -539,7 +539,7 @@ const updateProduct = async (req, res) => {
     }
 
     const { categoryId, category, ...updateData } = req.body;
-    let oldCategoryId = existingProduct.categoryId;
+    const oldCategoryId = existingProduct.categoryId || null;
 
     // Handle category updates
     if (categoryId) {
@@ -573,16 +573,21 @@ const updateProduct = async (req, res) => {
     );
 
     // Update category product counts if category changed
-    if (updateData.categoryId && oldCategoryId.toString() !== updateData.categoryId.toString()) {
-      // Decrease count for old category
-      await Category.findByIdAndUpdate(
-        oldCategoryId,
-        { $inc: { productCount: -1 } }
-      );
+    const oldCategoryIdStr = oldCategoryId ? oldCategoryId.toString() : null;
+    const newCategoryIdStr = updateData.categoryId ? updateData.categoryId.toString() : null;
+
+    if (newCategoryIdStr && oldCategoryIdStr !== newCategoryIdStr) {
+      // Decrease count for old category (if present)
+      if (oldCategoryIdStr) {
+        await Category.findByIdAndUpdate(
+          oldCategoryIdStr,
+          { $inc: { productCount: -1 } }
+        );
+      }
 
       // Increase count for new category
       await Category.findByIdAndUpdate(
-        updateData.categoryId,
+        newCategoryIdStr,
         { $inc: { productCount: 1 } }
       );
     }
