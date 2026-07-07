@@ -42,6 +42,12 @@ This document tracks user queries, assistant responses, and a summary of all wor
   * Triggered a server restart for the running nodemon process by touching `backend/server.js`.
   * Confirmed that the local backend server is now fully connected to the MongoDB Atlas cluster and successfully reading collection documents.
 
+### Session 6: Monorepo Splitting Plan
+* **User Request**: Proposal to split the monorepo into 3 distinct repositories: `ecommerce-adminfrontend`, `ecommerce-adminbackend`, and `ecommerce-backend`.
+* **Response/Actions**:
+  * Outlined a step-by-step splitting and separation process.
+  * Generated the implementation plan artifact `split_plan.md` mapping out repositories, routes, and deployments (no code edits performed).
+
 ---
 
 ## 🛠️ Work Done Summary
