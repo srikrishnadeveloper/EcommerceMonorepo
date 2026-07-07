@@ -115,7 +115,22 @@ app.get('/api/health', (req, res) => {
 });
 
 
-// Serve static images from the shared root images folder
+// Serve static images from MongoDB Atlas first, with fallback to local disk
+const Image = require('./src/models/Image');
+app.get('/images/:filename(*)', async (req, res, next) => {
+  try {
+    const filename = req.params.filename;
+    const img = await Image.findOne({ name: filename });
+    if (img) {
+      res.set('Content-Type', img.contentType);
+      return res.send(img.data);
+    }
+  } catch (err) {
+    console.error('Error fetching image from MongoDB:', err.message);
+  }
+  next();
+});
+
 const sharedImagesPath = path.join(__dirname, '..', 'images');
 app.use('/images', express.static(sharedImagesPath));
 

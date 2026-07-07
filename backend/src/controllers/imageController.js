@@ -1,73 +1,23 @@
 const fs = require('fs').promises;
 const path = require('path');
 const multer = require('multer');
+const Image = require('../models/Image');
 
 // @desc    Get all available images from the images directory
 // @route   GET /api/images
 // @access  Public (for admin interface)
 const getAllImages = async (req, res) => {
   try {
-    const imagesPath = path.join(__dirname, '..', '..', '..', 'images');
+    // Read from MongoDB Atlas
+    const dbImages = await Image.find({}, 'name size contentType updatedAt');
     
-    // Read the images directory
-    const files = await fs.readdir(imagesPath, { withFileTypes: true });
-    
-    // Filter for image files and get their details
-    const imageExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp'];
-    const images = [];
-    
-    for (const file of files) {
-      if (file.isFile()) {
-        const ext = path.extname(file.name).toLowerCase();
-        if (imageExtensions.includes(ext)) {
-          try {
-            const filePath = path.join(imagesPath, file.name);
-            const stats = await fs.stat(filePath);
-            
-            images.push({
-              name: file.name,
-              path: `/images/${file.name}`,
-              size: stats.size,
-              modified: stats.mtime,
-              extension: ext
-            });
-          } catch (error) {
-            console.error(`Error reading file ${file.name}:`, error);
-          }
-        }
-      } else if (file.isDirectory()) {
-        // Handle subdirectories
-        try {
-          const subDirPath = path.join(imagesPath, file.name);
-          const subFiles = await fs.readdir(subDirPath, { withFileTypes: true });
-          
-          for (const subFile of subFiles) {
-            if (subFile.isFile()) {
-              const ext = path.extname(subFile.name).toLowerCase();
-              if (imageExtensions.includes(ext)) {
-                try {
-                  const filePath = path.join(subDirPath, subFile.name);
-                  const stats = await fs.stat(filePath);
-                  
-                  images.push({
-                    name: subFile.name,
-                    path: `/images/${file.name}/${subFile.name}`,
-                    size: stats.size,
-                    modified: stats.mtime,
-                    extension: ext,
-                    directory: file.name
-                  });
-                } catch (error) {
-                  console.error(`Error reading file ${file.name}/${subFile.name}:`, error);
-                }
-              }
-            }
-          }
-        } catch (error) {
-          console.error(`Error reading directory ${file.name}:`, error);
-        }
-      }
-    }
+    const images = dbImages.map(img => ({
+      name: img.name,
+      path: `/images/${img.name}`,
+      size: img.size,
+      modified: img.updatedAt,
+      extension: path.extname(img.name).toLowerCase()
+    }));
     
     // Sort images by name
     images.sort((a, b) => a.name.localeCompare(b.name));
@@ -78,10 +28,10 @@ const getAllImages = async (req, res) => {
       data: images
     });
   } catch (error) {
-    console.error('Error reading images directory:', error);
+    console.error('Error reading images from database:', error);
     res.status(500).json({
       success: false,
-      message: 'Error reading images directory',
+      message: 'Error reading images from database',
       error: error.message
     });
   }
@@ -134,17 +84,42 @@ const uploadImages = async (req, res) => {
       });
     }
 
-    const uploadedFiles = req.files.map(file => ({
-      name: file.filename,
-      originalName: file.originalname,
-      path: `/images/${file.filename}`,
-      size: file.size,
-      mimetype: file.mimetype
-    }));
+    const uploadedFiles = [];
+    for (const file of req.files) {
+      // Read the file buffer
+      const fileData = await fs.readFile(file.path);
+      
+      // Save/Upsert to MongoDB Atlas
+      await Image.findOneAndUpdate(
+        { name: file.filename },
+        {
+          name: file.filename,
+          data: fileData,
+          contentType: file.mimetype,
+          size: file.size
+        },
+        { upsert: true, new: true }
+      );
+
+      // Clean up the temporary file from local disk to keep local storage clean
+      try {
+        await fs.unlink(file.path);
+      } catch (err) {
+        console.error('Error deleting temp upload file:', err.message);
+      }
+
+      uploadedFiles.push({
+        name: file.filename,
+        originalName: file.originalname,
+        path: `/images/${file.filename}`,
+        size: file.size,
+        mimetype: file.mimetype
+      });
+    }
 
     res.json({
       success: true,
-      message: `Successfully uploaded ${uploadedFiles.length} file(s)`,
+      message: `Successfully uploaded ${uploadedFiles.length} file(s) to Atlas`,
       data: uploadedFiles,
       count: uploadedFiles.length
     });
@@ -163,8 +138,6 @@ const uploadImages = async (req, res) => {
 // @access  Public (for admin interface)
 const deleteImage = async (req, res) => {
   try {
-    // Get the full path after /api/images/
-    // For wildcard routes, the path is in req.params[0]
     const filename = req.params[0] || req.params.filename;
     if (!filename) {
       return res.status(400).json({
@@ -173,35 +146,24 @@ const deleteImage = async (req, res) => {
       });
     }
     
-    // Decode the filename in case it contains URL-encoded characters
     const decodedFilename = decodeURIComponent(filename);
-    const imagesPath = path.join(__dirname, '..', '..', '..', 'images');
     
-    // Handle both root images and subdirectory images
-    // The filename can be "image.png" or "subdir/image.png"
-    const filePath = path.join(imagesPath, decodedFilename);
-    
-    // Security check - ensure the path doesn't escape the images directory
-    const normalizedPath = path.normalize(filePath);
-    if (!normalizedPath.startsWith(path.normalize(imagesPath))) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid file path'
-      });
-    }
+    // Delete from MongoDB Atlas
+    const result = await Image.deleteOne({ name: decodedFilename });
 
-    // Check if file exists
+    // Also delete from local disk if it exists
+    const imagesPath = path.join(__dirname, '..', '..', '..', 'images');
+    const filePath = path.join(imagesPath, decodedFilename);
     try {
-      await fs.access(filePath);
-    } catch (error) {
+      await fs.unlink(filePath);
+    } catch (_) {}
+
+    if (result.deletedCount === 0) {
       return res.status(404).json({
         success: false,
-        message: 'Image not found'
+        message: 'Image not found in database'
       });
     }
-
-    // Delete the file
-    await fs.unlink(filePath);
 
     res.json({
       success: true,
