@@ -136,3 +136,4 @@ bower_components/
 env-admin.json
 env-frontend.json
 backend/current-config.json
+*compass-connections.json
