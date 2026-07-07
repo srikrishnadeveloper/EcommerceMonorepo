@@ -29,6 +29,12 @@ This document tracks user queries, assistant responses, and a summary of all wor
   * Updated and executed `seed-aboutus.js` to seed the About Us section under the `SiteConfig` collection with dry fruit copy.
   * Configured and executed `seedPolicies.js` using `DATABASE` connection credentials to seed terms, privacy policies, and refund policies under the `SiteConfig` collection.
 
+### Session 4: Admin Login Debugging
+* **User Request**: "also admin login is not working"
+* **Response/Actions**:
+  * Investigated the console errors which revealed that admin login requests were pointing to a hardcoded production URL (`https://ecommerce-monorepo-kzb8.onrender.com/api`).
+  * Replaced the hardcoded URL in `adminfrontend/src/pages/LoginPage.tsx` with dynamic lookup via `getApiBase()` to successfully route requests to the local backend proxy.
+
 ---
 
 ## 🛠️ Work Done Summary
