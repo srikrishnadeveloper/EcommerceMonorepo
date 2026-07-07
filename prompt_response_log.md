@@ -73,9 +73,16 @@ This file tracks the prompts, responses, and work done during development.
 #### ✉️ Response Summary
 * Listed exact absolute paths for the three configuration files to share.
 
+### 📝 Prompt 8 (Environment File Paths - Relative)
+> "relative path"
+
+#### ✉️ Response Summary
+* Listed the relative paths for the three configuration files to share.
+
 ---
 
 ## 🛠️ Work Done Summary
 1. **Repository Structure**: Restored and kept the unified monorepo (`adminfrontend/`, `backend/`, `frontend/`).
 2. **Database Migration**: Fully connected and seeded a brand new MongoDB Atlas cluster using the updated credentials.
 3. **Environment Sync**: Synchronized environment variables to work seamlessly with the new Atlas database.
+
