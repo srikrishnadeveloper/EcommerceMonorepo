@@ -67,3 +67,8 @@ This document tracks user queries, assistant responses, and a summary of all wor
 
 3. **Active Connection URI**:
    `mongodb+srv://db_user1:Jhonas12.12.567@cluster0.mkdijmr.mongodb.net/ecommerce?retryWrites=true&w=majority`
+
+4. **Git Commit History**:
+   * **`ecommerce-adminfrontend`**: `1c5b4d6` - `chore: initial commit for ecommerce-adminfrontend`
+   * **`ecommerce-adminbackend`**: `daa6b32` - `chore: initial commit for ecommerce-adminbackend`
+   * **`ecommerce-backend`**: `2dc1058` - `chore: initial commit for ecommerce-backend`
