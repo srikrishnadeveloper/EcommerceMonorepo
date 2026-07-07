@@ -1,0 +1,21 @@
+
+cd backend
+npm run dev
+http://localhost:5001
+
+
+cd frontend
+npm run dev
+http://localhost:5177
+
+cd adminfrontend
+npm run dev
+http://localhost:8091
+
+
+.\start-workspace.ps1
+
+
+
+Username: superadmin
+Password: Admin@12345
