@@ -79,6 +79,12 @@ This file tracks the prompts, responses, and work done during development.
 #### ✉️ Response Summary
 * Listed the relative paths for the three configuration files to share.
 
+### 📝 Prompt 9 (JWT_SECRET Explanation)
+> "whats this in JWT_SECRET=your-jwt-secret-change-this ?"
+
+#### ✉️ Response Summary
+* Explained the purpose of `JWT_SECRET` (token signature security) and advised on production usage.
+
 ---
 
 ## 🛠️ Work Done Summary
