@@ -140,3 +140,9 @@ backend/current-config.json
 
 
 x_commands/*
+
+# ==================
+# Prompt & Migration documentation logs
+# ==================
+prompt_response_log.md
+Atlas_Migration_Summary.md
