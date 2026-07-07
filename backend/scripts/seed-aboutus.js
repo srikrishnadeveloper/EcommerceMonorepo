@@ -11,19 +11,19 @@ const aboutUsData = {
   heroTitle: 'About Us',
   storyTitle: 'Our Story',
   storyParagraphs: [
-    'Welcome to Ecmous, your premier destination for quality tech products and accessories. Founded in 2020, we started with a simple mission: to make technology accessible and affordable for everyone.',
-    'What began as a small online store has grown into a trusted brand serving thousands of customers worldwide. We believe in the power of technology to transform lives and enhance everyday experiences.',
-    'Our team is passionate about curating the best products, providing exceptional customer service, and building lasting relationships with our community.'
+    'Welcome to NutriNuts, your premier destination for the finest quality nuts, dried fruits, and healthy snacks. Founded with a simple mission: to make premium, wholesome nutrition accessible and enjoyable for everyone.',
+    'What began as a passion for sourcing the healthiest snacks has grown into a trusted brand serving thousands of health-conscious families. We believe in the power of natural whole foods to fuel active, vibrant lifestyles.',
+    'Our team is dedicated to handpicking only the freshest, premium-grade crops, ensuring sustainable sourcing and delivering exceptional farm-to-table goodness.'
   ],
-  storyImage: '/images/about-story.jpg',
+  storyImage: '/images/granola-bowl.png',
   missionTitle: 'Our Mission',
-  missionText: 'Our mission is to provide high-quality tech products at competitive prices while delivering an exceptional shopping experience. We are committed to innovation, customer satisfaction, and building a sustainable future for technology retail.',
+  missionText: 'Our mission is to provide high-quality, nutritious nuts and dried fruits at competitive prices while delivering an exceptional shopping experience. We are committed to health, customer satisfaction, and promoting wholesome living.',
   valuesTitle: 'Our Values',
   values: [
     {
       icon: 'quality',
       title: 'Quality First',
-      description: 'We carefully select every product to ensure it meets our high standards of quality and reliability.'
+      description: 'We carefully select every batch of nuts and fruits to ensure they meet our high standards of freshness and premium quality.'
     },
     {
       icon: 'customer',
@@ -32,8 +32,8 @@ const aboutUsData = {
     },
     {
       icon: 'innovation',
-      title: 'Innovation Driven',
-      description: 'We stay ahead of trends to bring you the latest and most innovative tech products on the market.'
+      title: 'Wholesome Living',
+      description: 'We stay dedicated to promoting healthy habits and natural snacking options for individuals and families.'
     }
   ],
   statsEnabled: true,
@@ -56,7 +56,7 @@ const aboutUsData = {
     }
   ],
   ctaTitle: 'Ready to Start Shopping?',
-  ctaText: 'Discover our wide range of quality tech products and accessories. Shop with confidence knowing you\'re getting the best value.',
+  ctaText: 'Discover our wide range of premium raw, roasted, and mixed dry fruits. Shop with confidence knowing you are getting the absolute best in natural nutrition.',
   ctaButtonText: 'Browse Products',
   ctaButtonLink: '/shop'
 };
