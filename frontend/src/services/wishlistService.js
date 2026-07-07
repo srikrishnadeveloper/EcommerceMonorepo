@@ -1,23 +1,19 @@
-import axios from 'axios';
+const STORAGE_KEY = 'guestWishlist';
 
-const API_BASE_URL = 'http://localhost:5001/api';
-
-// Create axios instance with base URL
-const api = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
-
-// Add token to requests if it exists
-api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
+// Read wishlist product IDs from localStorage
+const readWishlist = () => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
   }
-  return config;
-});
+};
+
+// Write wishlist to localStorage
+const writeWishlist = (items) => {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+};
 
 class WishlistService {
   constructor() {
@@ -25,28 +21,21 @@ class WishlistService {
     this._ready = false;
     try {
       window.addEventListener('wishlist:changed', () => {
-        this.refreshIds().catch(() => {});
+        this.refreshIds();
       });
     } catch {}
   }
 
-  async refreshIds() {
-    try {
-      const data = await this.getWishlist();
-      const items = data?.data || data || [];
-      this._ids = new Set((Array.isArray(items) ? items : []).map((p) => String(p._id || p.id)));
-      this._ready = true;
-      return this._ids;
-    } catch (e) {
-      this._ids.clear();
-      this._ready = false;
-      return this._ids;
-    }
+  refreshIds() {
+    const items = readWishlist();
+    this._ids = new Set(items.map((p) => String(p._id || p.id)));
+    this._ready = true;
+    return this._ids;
   }
 
   async getWishlistIds() {
     if (!this._ready) {
-      await this.refreshIds();
+      this.refreshIds();
     }
     return this._ids;
   }
@@ -54,51 +43,60 @@ class WishlistService {
   isInWishlistSync(productId) {
     return this._ids.has(String(productId));
   }
-  // Get user wishlist
+
+  // Get wishlist - returns full product objects stored locally
   async getWishlist() {
-    try {
-      const response = await api.get('/wishlist');
-      return response.data;
-    } catch (error) {
-      throw error.response?.data || { message: 'Failed to get wishlist' };
-    }
+    const items = readWishlist();
+    return {
+      success: true,
+      data: items,
+      count: items.length,
+    };
   }
 
   // Add product to wishlist
   async addToWishlist(productId) {
-    try {
-      // Optimistically add to local cache before API call
-      this._ids.add(String(productId));
-      const response = await api.post(`/wishlist/${productId}`);
-      try { window.dispatchEvent(new Event('wishlist:changed')); } catch {}
-      return response.data;
-    } catch (error) {
-      // Revert optimistic update on failure
-      this._ids.delete(String(productId));
-      throw error.response?.data || { message: 'Failed to add to wishlist' };
+    const pid = String(productId);
+    const items = readWishlist();
+
+    // Already in wishlist
+    if (items.some((p) => String(p._id || p.id) === pid)) {
+      return this.getWishlist();
     }
+
+    // Fetch product data from API
+    try {
+      const res = await fetch(`/api/products/${productId}`);
+      const json = await res.json();
+      const product = json.data || json;
+      items.push(product);
+    } catch {
+      // If fetch fails, store minimal data
+      items.push({ _id: pid, id: pid, name: 'Product', price: 0, images: [] });
+    }
+
+    writeWishlist(items);
+    this._ids.add(pid);
+    try { window.dispatchEvent(new Event('wishlist:changed')); } catch {}
+    return { success: true, data: items, count: items.length };
   }
 
   // Remove product from wishlist
   async removeFromWishlist(productId) {
-    try {
-      const response = await api.delete(`/wishlist/${productId}`);
-      try { window.dispatchEvent(new Event('wishlist:changed')); } catch {}
-      return response.data;
-    } catch (error) {
-      throw error.response?.data || { message: 'Failed to remove from wishlist' };
-    }
+    const pid = String(productId);
+    const items = readWishlist().filter((p) => String(p._id || p.id) !== pid);
+    writeWishlist(items);
+    this._ids.delete(pid);
+    try { window.dispatchEvent(new Event('wishlist:changed')); } catch {}
+    return { success: true, data: items, count: items.length };
   }
 
   // Clear wishlist
   async clearWishlist() {
-    try {
-      const response = await api.delete('/wishlist');
-      try { window.dispatchEvent(new Event('wishlist:changed')); } catch {}
-      return response.data;
-    } catch (error) {
-      throw error.response?.data || { message: 'Failed to clear wishlist' };
-    }
+    writeWishlist([]);
+    this._ids.clear();
+    try { window.dispatchEvent(new Event('wishlist:changed')); } catch {}
+    return { success: true, data: [], count: 0 };
   }
 
   // Check if product is in wishlist

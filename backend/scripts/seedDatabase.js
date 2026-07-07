@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { connectDB } = require('../src/config/database');
 const Product = require('../src/models/Product');
+const Category = require('../src/models/Category');
 
 // Script to seed the database with product data from products.json
 const seedDatabase = async () => {
@@ -31,10 +32,26 @@ const seedDatabase = async () => {
     
     console.log(`📦 Found ${products.length} products and ${categories.length} categories`);
     
-    // Clear existing products to prevent duplicates
-    console.log('🧹 Clearing existing products from database...');
+    // Clear existing data to prevent duplicates
+    console.log('🧹 Clearing existing products and categories from database...');
     await Product.deleteMany({});
-    console.log('✅ Existing products cleared');
+    await Category.deleteMany({});
+    console.log('✅ Existing data cleared');
+
+    // Insert categories first to get real ObjectIds
+    console.log('💾 Inserting categories into database...');
+    const categoryDocs = await Category.insertMany(
+      categories.map(c => ({
+        name: c.name,
+        slug: c.name.toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, ''),
+        description: c.description || '',
+        status: 'active'
+      }))
+    );
+    // Build numeric id → ObjectId map
+    const categoryIdMap = {};
+    categories.forEach((c, i) => { categoryIdMap[c.id] = categoryDocs[i]._id; });
+    console.log(`✅ Inserted ${categoryDocs.length} categories`);
     
     // Transform and insert products
     console.log('💾 Inserting products into database...');
@@ -45,10 +62,12 @@ const seedDatabase = async () => {
       originalPrice: product.originalPrice,
       description: product.description,
       category: product.category,
-      categoryId: product.categoryId,
+      categoryId: categoryIdMap[product.categoryId],
       images: product.images,
       colors: product.colors,
-      sizes: product.sizes,
+      sizes: Array.isArray(product.sizes)
+        ? product.sizes.map(s => typeof s === 'string' ? { name: s, price: 0 } : s)
+        : [],
       inStock: product.inStock,
       rating: product.rating,
       reviews: product.reviews,

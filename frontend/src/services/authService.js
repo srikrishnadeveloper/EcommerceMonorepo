@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = 'http://localhost:5001/api';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 // Create axios instance with base URL
 const api = axios.create({
@@ -10,11 +10,41 @@ const api = axios.create({
   },
 });
 
+const clearAuthStorage = () => {
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+};
+
+const parseJwtPayload = (token) => {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64 + '='.repeat((4 - (base64.length % 4 || 4)) % 4);
+    return JSON.parse(atob(padded));
+  } catch {
+    return null;
+  }
+};
+
+const isTokenValid = (token) => {
+  if (!token || typeof token !== 'string') return false;
+  const payload = parseJwtPayload(token);
+  if (!payload) return false;
+  // If exp is present, enforce it. If missing, treat token as invalid for storefront auth.
+  if (!payload.exp) return false;
+  const now = Math.floor(Date.now() / 1000);
+  return payload.exp > now;
+};
+
 // Add token to requests if it exists
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('token');
-  if (token) {
+  if (token && isTokenValid(token)) {
     config.headers.Authorization = `Bearer ${token}`;
+  } else if (token) {
+    clearAuthStorage();
+    window.dispatchEvent(new Event('auth:changed'));
   }
   return config;
 });
@@ -24,8 +54,8 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
+      clearAuthStorage();
+      window.dispatchEvent(new Event('auth:changed'));
       // Open login modal instead of redirecting to a page
       window.dispatchEvent(new Event('auth:openLogin'));
     }
@@ -189,7 +219,13 @@ class AuthService {
 
   // Check if user is authenticated
   isAuthenticated() {
-    return !!localStorage.getItem('token');
+    const token = localStorage.getItem('token');
+    if (!token) return false;
+    if (!isTokenValid(token)) {
+      clearAuthStorage();
+      return false;
+    }
+    return true;
   }
 
   // Get current user from localStorage
@@ -200,7 +236,12 @@ class AuthService {
 
   // Get token from localStorage
   getToken() {
-    return localStorage.getItem('token');
+    const token = localStorage.getItem('token');
+    if (!token || !isTokenValid(token)) {
+      clearAuthStorage();
+      return null;
+    }
+    return token;
   }
 
   // Check if remember me is enabled

@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { productsAPI, categoriesAPI, ensureApiBase } from '../services/api';
+﻿import React, { useState, useEffect } from 'react';
+import { productsAPI, categoriesAPI, ensureApiBase, authFetch, getImageBase } from '../services/api';
 import { Button } from './ui/button';
 import toast, { Toaster } from 'react-hot-toast';
 import { 
@@ -120,10 +120,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       // Show error toast for loading issues
       if (error.response?.status === 401) {
         toast.error('Session expired. Please login again.');
-        // Token might be expired, redirect to login
-        setTimeout(() => {
-          window.location.href = '/login';
-        }, 2000);
+        onLogout();
       } else {
         toast.error('Failed to load data. Please try again.');
       }
@@ -246,7 +243,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   const syncHotDealWithConfig = async (productId: string, isHotDeal: boolean) => {
     try {
       // Get current site config
-      const configRes = await fetch('/siteconfig-api/siteconfig/all');
+      const configRes = await authFetch('/siteconfig/all');
       if (!configRes.ok) return;
       
       const configData = await configRes.json();
@@ -278,7 +275,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         }
       };
       
-      await fetch('/siteconfig-api/siteconfig/all', {
+      await authFetch('/siteconfig/all', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ config: updatedConfig, version: 1 })
@@ -578,7 +575,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                       <div className="relative w-full bg-muted overflow-hidden" style={{ 
                         height: 'clamp(280px, 25vw, 320px)'
                       }}>
-                        {(() => { const resolveImg = (p?: string) => p ? (p.startsWith('http') ? p : `http://localhost:5001${p}`) : 'http://localhost:5001/images/placeholder.svg'; return (
+                        {(() => { const resolveImg = (p?: string) => p ? (p.startsWith('http') ? p : `${getImageBase()}${p}`) : `${getImageBase()}/images/placeholder.svg`; return (
                         <img
                           src={resolveImg(product.images?.[0])}
                           alt={product.name}

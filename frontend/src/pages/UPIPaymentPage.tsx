@@ -29,7 +29,7 @@ const UPIPaymentPage: React.FC = () => {
 
   const loadPaymentSettings = async () => {
     try {
-      const response = await fetch('http://localhost:5001/api/payment-settings/mode');
+      const response = await fetch('/api/payment-settings/mode');
       const data = await response.json();
       
       if (data.success && data.data.paymentMode === 'manual_upi') {
@@ -43,6 +43,14 @@ const UPIPaymentPage: React.FC = () => {
       setLoading(false);
     }
   };
+
+  // Auto-open UPI payment app when settings are loaded
+  useEffect(() => {
+    if (upiSettings?.upiId && order?.total && !loading) {
+      const upiLink = `upi://pay?pa=${upiSettings.upiId}&pn=${encodeURIComponent(upiSettings.merchantName || 'Store')}&am=${order.total}&cu=INR&tn=Donation`;
+      window.location.href = upiLink;
+    }
+  }, [upiSettings, order, loading]);
 
   const copyUpiId = () => {
     if (upiSettings?.upiId) {
@@ -82,7 +90,7 @@ const UPIPaymentPage: React.FC = () => {
       setError('');
 
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5001/api/payment-settings/submit-upi', {
+      const response = await fetch('/api/payment-settings/submit-upi', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -248,7 +256,7 @@ const UPIPaymentPage: React.FC = () => {
               <div className="bg-gradient-to-r from-emerald-500 to-emerald-600 px-4 sm:px-6 py-4 sm:py-5">
                 <p className="text-emerald-100 text-xs sm:text-sm mb-1">Amount to Pay</p>
                 <p className="text-white text-2xl sm:text-3xl font-bold">
-                  ₹{order?.total?.toFixed(2)}
+                  ₹{Number(order?.total || 0).toFixed(2)}
                 </p>
               </div>
 
@@ -272,7 +280,6 @@ const UPIPaymentPage: React.FC = () => {
                     )}
                   </div>
                   
-                  // ...existing code...
 
                   {/* UPI ID */}
                   {upiSettings?.upiId && (
@@ -295,6 +302,22 @@ const UPIPaymentPage: React.FC = () => {
                         )}
                       </button>
                     </div>
+                  )}
+
+                  {/* Pay with UPI App button - opens GPay/PhonePe/Paytm with pre-filled amount */}
+                  {upiSettings?.upiId && order?.total && (
+                    <button
+                      onClick={() => {
+                        const upiLink = `upi://pay?pa=${upiSettings.upiId}&pn=${encodeURIComponent(upiSettings.merchantName || 'Store')}&am=${order.total}&cu=INR&tn=Donation`;
+                        window.location.href = upiLink;
+                      }}
+                      className="w-full max-w-xs h-12 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-xl font-medium text-sm sm:text-base hover:from-emerald-600 hover:to-emerald-700 transition-all flex items-center justify-center gap-2 shadow-md"
+                    >
+                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                      </svg>
+                      Pay ₹{Number(order.total).toFixed(2)} with UPI App
+                    </button>
                   )}
                 </div>
               </div>

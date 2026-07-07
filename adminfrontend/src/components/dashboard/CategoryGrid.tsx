@@ -1,3 +1,4 @@
+import { getImageBase } from '../../services/api';
 import React from 'react';
 import type { Category } from '../../types';
 import { Button } from '../ui/button';
@@ -11,8 +12,8 @@ interface CategoryGridProps {
 }
 
 const resolveImg = (p?: string) => {
-  if (!p) return 'http://localhost:5001/images/placeholder.svg';
-  return p.startsWith('http') ? p : `http://localhost:5001${p}`;
+  if (!p) return `${getImageBase()}/images/placeholder.svg`;
+  return p.startsWith('http') ? p : `${getImageBase()}${p}`;
 };
 
 const CategoryGrid: React.FC<CategoryGridProps> = ({ categories, onView, onEdit, onDelete }) => {
@@ -41,7 +42,7 @@ const CategoryGrid: React.FC<CategoryGridProps> = ({ categories, onView, onEdit,
             <div className="absolute top-2 right-2">
               <span className={`inline-flex items-center px-2 py-1 rounded-sm text-xs font-medium ${
                 category.isActive 
-                  ? 'bg-green-500/10 text-green-400 border border-green-500/20' 
+                  ? `bg-green-500/10 text-green-400 border border-green-500/20' 
                   : 'bg-red-500/10 text-red-400 border border-red-500/20'
               }`}>
                 {category.isActive ? 'Active' : 'Inactive'}

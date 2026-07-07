@@ -329,6 +329,7 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onSuccess, onS
                   borderRadius: '6px'
                 }}
                 placeholder="Enter your email"
+                autoComplete="email"
               />
             </div>
 
@@ -351,6 +352,7 @@ const LoginModal: React.FC<LoginModalProps> = ({ isOpen, onClose, onSuccess, onS
                   borderRadius: '6px'
                 }}
                 placeholder="Enter your password"
+                autoComplete="current-password"
               />
             </div>
 

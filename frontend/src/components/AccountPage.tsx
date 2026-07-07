@@ -126,7 +126,7 @@ const AccountPage = () => {
   const fetchUserData = async () => {
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5001/api/auth/me', {
+      const response = await fetch('/api/auth/me', {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -180,7 +180,7 @@ const AccountPage = () => {
     setOrdersLoading(true);
     try {
       const token = localStorage.getItem('token');
-      const response = await fetch('http://localhost:5001/api/orders', {
+      const response = await fetch('/api/orders', {
         headers: {
           'Authorization': `Bearer ${token}`
         }
@@ -287,7 +287,7 @@ const AccountPage = () => {
       const token = localStorage.getItem('token');
       
       // Update profile using correct endpoint (PATCH /api/auth/updateMe)
-      const profileResponse = await fetch('http://localhost:5001/api/auth/updateMe', {
+      const profileResponse = await fetch('/api/auth/updateMe', {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
@@ -312,7 +312,7 @@ const AccountPage = () => {
         }
         
         // Use correct endpoint (PATCH /api/auth/updatePassword)
-        const passwordResponse = await fetch('http://localhost:5001/api/auth/updatePassword', {
+        const passwordResponse = await fetch('/api/auth/updatePassword', {
           method: 'PATCH',
           headers: {
             'Content-Type': 'application/json',

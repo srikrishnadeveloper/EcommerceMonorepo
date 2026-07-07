@@ -2,7 +2,6 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import wishlistService from '../services/wishlistService';
 import cartService from '../services/cartService';
-import authService from '../services/authService';
 import { Product, Color } from '../types';
 
 // Utilities
@@ -131,11 +130,6 @@ const WishlistPage: React.FC = () => {
   const [selectedById, setSelectedById] = useState<Record<string, number>>({});
 
   useEffect(() => {
-    if (!authService.isAuthenticated() && !authService.autoLogin()) {
-      window.dispatchEvent(new Event('auth:openLogin'));
-      setLoading(false);
-      return;
-    }
     fetchWishlist();
   }, []);
 
@@ -208,10 +202,6 @@ const WishlistPage: React.FC = () => {
   const handleAddToCart = async (productId: string) => {
     try {
       if (cartIds.has(String(productId))) return;
-      if (!authService.isAuthenticated()) {
-        window.dispatchEvent(new Event('auth:openLogin'));
-        return;
-      }
       await cartService.addToCart(productId, 1);
     } catch (err: any) {
       setError(err?.message || 'Failed to add to cart');

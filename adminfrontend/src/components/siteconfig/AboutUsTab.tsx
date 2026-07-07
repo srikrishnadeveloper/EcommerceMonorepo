@@ -6,6 +6,7 @@ import { Label } from '../ui/label';
 import { Save, Plus, Trash2, Eye } from 'lucide-react';
 import ImageSelectorModal from '../modals/ImageSelectorModal';
 import toast from 'react-hot-toast';
+import { authFetch, getImageBase } from '../../services/api';
 
 interface Value {
   icon: string;
@@ -65,7 +66,7 @@ const AboutUsTab: React.FC = () => {
 
   const fetchAboutUs = async () => {
     try {
-      const response = await fetch('/siteconfig-api/aboutus');
+      const response = await authFetch('/aboutus');
       const result = await response.json();
       if (result.success && result.data) {
         setData(result.data);
@@ -81,7 +82,7 @@ const AboutUsTab: React.FC = () => {
   const handleSave = async () => {
     setSaving(true);
     try {
-      const response = await fetch('/siteconfig-api/aboutus', {
+      const response = await authFetch('/aboutus', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(data)
@@ -241,7 +242,7 @@ const AboutUsTab: React.FC = () => {
             {data.storyImage && (
               <div className="mt-2">
                 <img
-                  src={data.storyImage.startsWith('http') ? data.storyImage : `http://localhost:5001${data.storyImage}`}
+                  src={data.storyImage.startsWith('http') ? data.storyImage : `${getImageBase()}${data.storyImage}`}
                   alt="Story"
                   className="w-32 h-32 object-cover rounded border"
                 />

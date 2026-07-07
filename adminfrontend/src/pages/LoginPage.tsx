@@ -4,6 +4,7 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import toast from 'react-hot-toast';
 import { Lock, User, Loader2, Eye, EyeOff } from 'lucide-react';
+import { getApiBase } from '../services/api';
 
 interface LoginPageProps {
   onLoginSuccess: () => void;
@@ -25,7 +26,7 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
 
     setIsLoading(true);
     try {
-      const response = await fetch('/siteconfig-api/admin-auth/login', {
+      const response = await fetch(`${getApiBase()}/admin-auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

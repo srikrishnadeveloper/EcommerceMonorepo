@@ -13,7 +13,7 @@ const siteConfigs = [
         logo: {
           light: '/logo.svg',
           dark: '/logo-dark.svg',
-          alt: 'TechCart Logo',
+          alt: 'NutriNuts Logo',
         },
         faviconUrl: '/favicon.ico',
         colors: {
@@ -37,7 +37,7 @@ const siteConfigs = [
       },
       announcementbar: {
         enabled: true,
-        text: 'Free shipping on all orders over ₹50!',
+        text: 'Free shipping on all orders over ₹500!',
         backgroundColor: '#2c3bc5',
         textColor: '#ffffff',
       },
@@ -45,27 +45,27 @@ const siteConfigs = [
         slides: [
           {
             id: 1,
-            heading: 'Find Your Perfect Style',
-            subheading: 'New arrivals are here. Discover the latest trends and update your wardrobe with our exclusive collection.',
+            heading: 'Premium Quality Nuts & Dry Fruits',
+            subheading: '100% natural, fresh, and handpicked premium nuts delivered straight to your doorstep.',
             button: 'Shop Now',
             buttonLink: '/products',
-            image: '/images/herosection/herosection-1.png',
+            image: '/images/hero-1.png',
           },
           {
             id: 2,
-            heading: 'Step Up Your Shoe Game',
-            subheading: 'From casual sneakers to elegant heels, find the perfect pair for any occasion.',
+            heading: 'Power Up Your Energy',
+            subheading: 'Discover our delicious selection of premium almonds, cashews, and dates to boost your daily nutrition.',
             button: 'Discover More',
-            buttonLink: '/products?category=shoes',
-            image: '/images/herosection/herosection-2.png',
+            buttonLink: '/products',
+            image: '/images/hero-2.png',
           },
           {
             id: 3,
-            heading: 'Accessorize Your Look',
-            subheading: 'Complete your outfit with our stylish collection of accessories.',
-            button: 'Browse Accessories',
-            buttonLink: '/products?category=accessories',
-            image: '/images/herosection/herosection-3.png',
+            heading: 'Gourmet Healthy Snacking',
+            subheading: 'Explore our roasted, salted, and mixed varieties for the perfect guilt-free treat.',
+            button: 'Browse Products',
+            buttonLink: '/products',
+            image: '/images/hero-3.png',
           },
         ],
       },
@@ -75,7 +75,7 @@ const siteConfigs = [
           subtitle: 'Check out our latest offers and save big!',
         },
         featuresSection: {
-          title: 'Why shop with TechCart',
+          title: 'Why shop with NutriNuts',
           subtitle: 'Premium services to make your shopping seamless',
           features: [
             { icon: 'truck', title: 'Fast & Free Shipping', description: 'Get your orders delivered swiftly with free shipping on select items.' },
@@ -99,29 +99,29 @@ const siteConfigs = [
           collections: [
             {
               id: 1,
-              title: "UV Charger",
-              subtitle: "Every piece is made to last beyond the season",
-              description: "Explore our curated selection of premium products designed for the discerning customer.",
-              image: "/images/featured-collections/chargerimage.png",
-              buttonText: "Shop Collection",
-              buttonLink: "/products?category=charging",
+              title: "Premium Cashews W240",
+              subtitle: "Raw, creamy, and large size",
+              description: "Sourced from the finest orchards in Kerala, our whole cashews are the gold standard of quality.",
+              image: "/images/cashew-1.png",
+              buttonText: "Shop Cashews",
+              buttonLink: "/products",
               gradient: "from-black/60 to-black/20"
             },
             {
               id: 2,
-              title: "Nest Heat",
-              subtitle: "Every piece is made to last beyond the season",
-              description: "Be the first to discover our latest products and trending styles.",
-              image: "/images/featured-collections/headphoneorangecolor.png",
-              buttonText: "Shop Collection",
-              buttonLink: "/products?category=smart-home",
+              title: "California Premium Almonds",
+              subtitle: "Direct from the finest valley",
+              description: "Rich in Vitamin E and antioxidants, these crunchy almonds make the perfect daily superfood.",
+              image: "/images/almond-1.png",
+              buttonText: "Shop Almonds",
+              buttonLink: "/products",
               gradient: "from-black/60 to-black/20"
             }
           ]
         }
       },
       footer: {
-        copyright: '© 2024 TechCart. All Rights Reserved.',
+        copyright: '© 2024 NutriNuts. All Rights Reserved.',
         getDirectionText: 'Get Direction',
         getDirectionLink: 'https://www.google.com/maps',
         newsletter: {

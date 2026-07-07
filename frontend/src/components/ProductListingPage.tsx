@@ -11,7 +11,6 @@ import {
 } from '../services/dataService';
 import cartService from '../services/cartService';
 import wishlistService from '../services/wishlistService';
-import authService from '../services/authService';
 
 interface CategoryWithCount {
   name: string;
@@ -363,12 +362,6 @@ const ProductListingPage: React.FC = () => {
     useEffect(() => {
       let mounted = true;
       const refresh = async () => {
-        // Only fetch cart/wishlist if user is authenticated
-        if (!authService.isAuthenticated()) {
-          setInCart(false);
-          setInWishlist(false);
-          return;
-        }
         const [cartIds, wishIds] = await Promise.all([
           cartService.getCartIds(),
           wishlistService.getWishlistIds(),
@@ -392,10 +385,6 @@ const ProductListingPage: React.FC = () => {
     const handleAddToCart = async (e: React.MouseEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      if (!authService.isAuthenticated()) {
-        window.dispatchEvent(new Event('auth:openLogin'));
-        return;
-      }
       // Optimistically update local state BEFORE the API call
       setInCart(true);
       try {
@@ -410,10 +399,6 @@ const ProductListingPage: React.FC = () => {
     const handleAddToWishlist = async (e: React.MouseEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      if (!authService.isAuthenticated()) {
-        window.dispatchEvent(new Event('auth:openLogin'));
-        return;
-      }
       // Optimistically update local state BEFORE the API call
       setInWishlist(true);
       try {

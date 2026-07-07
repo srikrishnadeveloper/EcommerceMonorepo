@@ -97,6 +97,15 @@ const sendOTP = async (req, res) => {
     });
 
     if (!emailResult.success) {
+      if (process.env.NODE_ENV === 'development') {
+        console.warn(`OTP email delivery failed in development. Fallback OTP for ${email}: ${otp}`);
+        return res.status(200).json({
+          success: true,
+          message: 'Verification code generated (email delivery unavailable in development mode).',
+          devOtp: otp
+        });
+      }
+
       pendingVerifications.delete(email.toLowerCase());
       return res.status(500).json({
         success: false,
@@ -249,6 +258,15 @@ const resendOTP = async (req, res) => {
     });
 
     if (!emailResult.success) {
+      if (process.env.NODE_ENV === 'development') {
+        console.warn(`Resend OTP email delivery failed in development. Fallback OTP for ${email}: ${otp}`);
+        return res.status(200).json({
+          success: true,
+          message: 'Verification code regenerated (email delivery unavailable in development mode).',
+          devOtp: otp
+        });
+      }
+
       return res.status(500).json({
         success: false,
         message: 'Failed to send verification email. Please try again.'
@@ -367,9 +385,10 @@ const signup = async (req, res) => {
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
+    const normalizedEmail = (email || '').trim().toLowerCase();
 
     // Check if email and password exist
-    if (!email || !password) {
+    if (!normalizedEmail || !password) {
       return res.status(400).json({
         success: false,
         message: 'Please provide email and password'
@@ -377,7 +396,7 @@ const login = async (req, res) => {
     }
 
     // Check if user exists && password is correct
-    const user = await User.findOne({ email }).select('+password');
+    const user = await User.findOne({ email: normalizedEmail }).select('+password');
     if (!user || !(await user.correctPassword(password, user.password))) {
       return res.status(401).json({
         success: false,

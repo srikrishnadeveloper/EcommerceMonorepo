@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { X, Upload, Trash2, Plus } from 'lucide-react';
-import { imagesAPI } from '../../services/api';
+import { imagesAPI, getImageBase } from '../../services/api';
 import toast from 'react-hot-toast';
 
 interface ImageFile {
@@ -30,7 +30,7 @@ const humanSize = (bytes: number) => {
   return `${n.toFixed(1)} ${units[i]}`;
 };
 
-const toSrc = (p?: string) => (p?.startsWith('http') ? p : `http://localhost:5001${p}`);
+const toSrc = (p?: string) => (p?.startsWith('http') ? p : `${getImageBase()}${p}`);
 
 const ImageSelectorModal: React.FC<Props> = ({ isOpen, onClose, onSelect }) => {
   const [images, setImages] = useState<ImageFile[]>([]);

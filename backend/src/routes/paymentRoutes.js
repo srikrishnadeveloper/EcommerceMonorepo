@@ -15,12 +15,14 @@ const router = express.Router();
 // Public routes
 router.get('/methods', getPaymentMethods);
 
-// Protected routes
+// Guest-friendly payment routes (no auth - order verified by ID)
+router.post('/cod', processCOD);
+router.post('/razorpay/order', createRazorpayOrder);
+router.post('/razorpay/verify', verifyRazorpayPayment);
+
+// Protected routes (legacy - kept for admin use)
 router.post('/initiate', protect, initiatePayment);
 router.post('/process', protect, processPayment);
-router.post('/cod', protect, processCOD);
-router.post('/razorpay/order', protect, createRazorpayOrder);
-router.post('/razorpay/verify', protect, verifyRazorpayPayment);
 router.get('/:orderId/status', protect, getPaymentStatus);
 
 module.exports = router;

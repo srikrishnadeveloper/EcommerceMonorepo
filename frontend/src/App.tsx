@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom'
+import Toast from './components/Toast'
 import AnnouncementBar from './components/AnnouncementBar.tsx'
 import Navbar from './components/Navbar.tsx'
 import HeroCarousel from './components/HeroCarousel.tsx'
@@ -13,20 +14,15 @@ import AboutUs from './components/AboutUs.tsx'
 import FAQPage from './components/FAQPage.tsx'
 import ProductListingPage from './components/ProductListingPage.tsx'
 import ProductDetailPage from './components/ProductDetailPage.tsx'
-import AccountPage from './components/AccountPage.tsx'
 import WishlistPage from './pages/WishlistPage'
-import LogoutPage from './pages/LogoutPage'
 import CartPage from './pages/CartPage'
 import CheckoutPage from './pages/CheckoutPage'
 import UPIPaymentPage from './pages/UPIPaymentPage'
 import OrderConfirmationPage from './pages/OrderConfirmationPage'
 import OrderTracking from './components/OrderTracking'
-import WelcomePopup from './components/WelcomePopup'
-import ResetPasswordPage from './pages/ResetPasswordPage'
 import PoliciesPage from './pages/PoliciesPage'
 import NotFoundPage from './pages/NotFoundPage'
 import './App.css'
-import authService from './services/authService'
 import { useFavicon } from './hooks/useFavicon'
 
 // Scroll to top component - scrolls to top on route change
@@ -56,22 +52,20 @@ const HomePage: React.FC = () => (
 );
 
 const App: React.FC = () => {
-  const [showWelcomePopup, setShowWelcomePopup] = useState(false);
-  const [welcomeUsername, setWelcomeUsername] = useState('');
   const [announcementHeight, setAnnouncementHeight] = useState<number>(0);
+  const [cartLimitToast, setCartLimitToast] = useState<{ message: string; isVisible: boolean }>({ message: '', isVisible: false });
 
   // Load favicon from site config
   useFavicon();
 
-  // (Removed legacy login page redirect) Standalone /login page is removed in favor of modal
-
-  // Gracefully handle direct visits to /login or /signup by opening modals
+  // Listen for cart limit exceeded events from cartService
   useEffect(() => {
-    const path = window.location.pathname;
-    if (path === '/login' || path === '/signup') {
-      window.history.replaceState(null, '', '/');
-      window.dispatchEvent(new Event(path === '/signup' ? 'auth:openRegister' : 'auth:openLogin'));
-    }
+    const handler = (e: Event) => {
+      const msg = (e as CustomEvent).detail?.message || 'Cart limit of ₹2,000 reached.';
+      setCartLimitToast({ message: msg, isVisible: true });
+    };
+    window.addEventListener('cart:limit-exceeded', handler);
+    return () => window.removeEventListener('cart:limit-exceeded', handler);
   }, []);
 
   // Adjust layout padding based on AnnouncementBar height
@@ -84,30 +78,6 @@ const App: React.FC = () => {
     window.addEventListener('announcementbar:height', handler as EventListener);
     return () => window.removeEventListener('announcementbar:height', handler as EventListener);
   }, []);
-
-  // Listen for login events to show welcome popup (only once per user)
-  useEffect(() => {
-    const handleAuthChange = () => {
-      const user = authService.getCurrentUserFromStorage();
-      if (user && user.name) {
-        const flagKey = `welcomeShown:${user._id || user.id || user.email || user.name}`;
-        if (!localStorage.getItem(flagKey)) {
-          setWelcomeUsername(user.name);
-          setShowWelcomePopup(true);
-          localStorage.setItem(flagKey, '1');
-        }
-      }
-    };
-
-    window.addEventListener('auth:changed', handleAuthChange);
-    return () => {
-      window.removeEventListener('auth:changed', handleAuthChange);
-    };
-  }, []);
-
-  const handleWelcomePopupClose = () => {
-    setShowWelcomePopup(false);
-  };
 
   return (
     <Router>
@@ -124,16 +94,12 @@ const App: React.FC = () => {
           <Route path="/products" element={<ProductListingPage />} />
           <Route path="/product/:id" element={<ProductDetailPage />} />
           <Route path="/shop" element={<ProductListingPage />} />
-          <Route path="/account" element={<AccountPage />} />
-          {/** Removed legacy login/signup routes; authentication handled via modals **/}
           <Route path="/wishlist" element={<WishlistPage />} />
-          <Route path="/logout" element={<LogoutPage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/upi-payment" element={<UPIPaymentPage />} />
           <Route path="/order-confirmation" element={<OrderConfirmationPage />} />
           <Route path="/order-tracking/:orderId" element={<OrderTracking />} />
-          <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
           <Route path="/policies" element={<PoliciesPage />} />
           {/* Policy pages */}
           <Route path="/refund-policy" element={<PoliciesPage />} />
@@ -143,14 +109,13 @@ const App: React.FC = () => {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         <Footer />
-        
-        {/* Welcome Popup */}
-        <WelcomePopup
-          username={welcomeUsername}
-          isVisible={showWelcomePopup}
-          onClose={handleWelcomePopupClose}
-        />
       </div>
+      <Toast
+        message={cartLimitToast.message}
+        type="error"
+        isVisible={cartLimitToast.isVisible}
+        onClose={() => setCartLimitToast(prev => ({ ...prev, isVisible: false }))}
+      />
     </Router>
   )
 }

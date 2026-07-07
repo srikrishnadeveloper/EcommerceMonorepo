@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import cartService from '../services/cartService';
-import authService from '../services/authService';
 import Toast from '../components/Toast';
 
 const CartPage = () => {
@@ -18,11 +17,6 @@ const CartPage = () => {
   };
 
   useEffect(() => {
-    if (!authService.isAuthenticated() && !authService.autoLogin()) {
-      window.dispatchEvent(new Event('auth:openLogin'));
-      setLoading(false);
-      return;
-    }
     fetchCart();
   }, []);
 

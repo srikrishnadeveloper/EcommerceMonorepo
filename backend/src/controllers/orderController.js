@@ -527,6 +527,145 @@ const requestReturn = async (req, res) => {
   }
 };
 
+// Create guest order (no authentication required)
+const createGuestOrder = async (req, res) => {
+  try {
+    const { items, shippingAddress, customerEmail, customerName, customerPhone, orderNotes, paymentMethod } = req.body;
+
+    // Validate required fields
+    if (!items || !Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ success: false, message: 'Order items are required' });
+    }
+    if (!shippingAddress) {
+      return res.status(400).json({ success: false, message: 'Shipping address is required' });
+    }
+    if (!customerEmail) {
+      return res.status(400).json({ success: false, message: 'Customer email is required' });
+    }
+
+    const requiredFields = ['fullName', 'addressLine1', 'city', 'state', 'postalCode', 'phone'];
+    const missingFields = requiredFields.filter(field => !shippingAddress[field]);
+    if (missingFields.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Missing required shipping fields: ${missingFields.join(', ')}`
+      });
+    }
+
+    const resolveItemUnitPrice = (product, selectedSize, selectedColor) => {
+      const basePrice = Number(product.price) || 0;
+      const normalizedSize = (selectedSize || '').toString().trim().toLowerCase();
+      const normalizedColor = (selectedColor || '').toString().trim().toLowerCase();
+
+      // Prefer active variant pricing when variant data exists.
+      if (Array.isArray(product.variants) && product.variants.length > 0) {
+        let matchedVariant = null;
+
+        if (normalizedSize || normalizedColor) {
+          matchedVariant = product.variants.find((variant) => {
+            const variantSize = (variant.size || '').toString().trim().toLowerCase();
+            const variantColor = (variant.color?.name || '').toString().trim().toLowerCase();
+            const sizeMatches = !normalizedSize || variantSize === normalizedSize;
+            const colorMatches = !normalizedColor || variantColor === normalizedColor;
+            return variant.isActive !== false && sizeMatches && colorMatches;
+          });
+        }
+
+        if (matchedVariant && Number.isFinite(Number(matchedVariant.price))) {
+          return Number(matchedVariant.price);
+        }
+      }
+
+      // Fallback to size-based pricing.
+      if (normalizedSize && Array.isArray(product.sizes) && product.sizes.length > 0) {
+        const matchedSize = product.sizes.find((sizeOption) => {
+          const optionName = (sizeOption.name || '').toString().trim().toLowerCase();
+          return optionName === normalizedSize;
+        });
+
+        if (matchedSize && Number.isFinite(Number(matchedSize.price)) && Number(matchedSize.price) > 0) {
+          return Number(matchedSize.price);
+        }
+      }
+
+      return basePrice;
+    };
+
+    // Validate and build order items from product IDs
+    let subtotal = 0;
+    const orderItems = [];
+    for (const item of items) {
+      const product = await Product.findById(item.productId);
+      if (!product) {
+        return res.status(400).json({ success: false, message: `Product not found: ${item.productId}` });
+      }
+      const price = resolveItemUnitPrice(product, item.selectedSize, item.selectedColor);
+      const parsedQty = parseInt(item.quantity, 10);
+      const quantity = Number.isFinite(parsedQty) && parsedQty > 0 ? parsedQty : 1;
+      const itemTotal = price * quantity;
+      subtotal += itemTotal;
+      orderItems.push({
+        product: product._id,
+        name: product.name,
+        price,
+        image: Array.isArray(product.images) && product.images.length > 0 ? product.images[0] : undefined,
+        quantity,
+        itemTotal,
+        selectedColor: item.selectedColor || '',
+        selectedSize: item.selectedSize || ''
+      });
+    }
+
+    const shipping = subtotal > 50 ? 0 : 10;
+    const total = subtotal + shipping;
+
+    const order = await Order.create({
+      items: orderItems,
+      subtotal,
+      shipping,
+      total,
+      status: 'pending',
+      paymentStatus: 'unpaid',
+      guestEmail: customerEmail,
+      guestName: customerName || shippingAddress.fullName,
+      guestPhone: customerPhone || shippingAddress.phone,
+      shippingAddress: {
+        ...shippingAddress,
+        country: shippingAddress.country || 'India'
+      }
+    });
+
+    await order.populate('items.product', 'name images category');
+
+    return res.status(201).json({ success: true, data: order });
+  } catch (error) {
+    console.error('Create guest order error:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Server Error',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined
+    });
+  }
+};
+
+// Get guest order by ID and email (no auth required)
+const getGuestOrder = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { email } = req.query;
+    const query = { _id: id };
+    if (email) query.guestEmail = email;
+    const order = await Order.findOne(query).populate('items.product', 'name images category');
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+    return res.status(200).json({ success: true, data: order });
+  } catch (error) {
+    console.error('Get guest order error:', error);
+    return res.status(500).json({ success: false, message: 'Server Error' });
+  }
+};
+
 module.exports = {
   createDirectOrder,
   createOrderFromCart,
@@ -536,7 +675,9 @@ module.exports = {
   getOrderTracking,
   reorderFromOrder,
   getMyOrderStats,
-  requestReturn
+  requestReturn,
+  createGuestOrder,
+  getGuestOrder
 };
 
 

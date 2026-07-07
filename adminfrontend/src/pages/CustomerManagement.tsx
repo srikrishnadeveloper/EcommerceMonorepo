@@ -74,7 +74,7 @@ const CustomerManagement: React.FC = () => {
   const [inquiries, setInquiries] = useState<ContactInquiry[]>([]);
   const [inquiriesLoading, setInquiriesLoading] = useState(false);
   const [inquirySearchTerm, setInquirySearchTerm] = useState('');
-  const [inquiryStatusFilter, setInquiryStatusFilter] = useState<string>('all');
+    const [inquiryStatusFilter, setInquiryStatusFilter] = useState<string>('all');
   const [selectedInquiry, setSelectedInquiry] = useState<ContactInquiry | null>(null);
   const [isInquiryModalOpen, setIsInquiryModalOpen] = useState(false);
   const [newInquiriesCount, setNewInquiriesCount] = useState(0);
@@ -92,14 +92,14 @@ const CustomerManagement: React.FC = () => {
         ...(searchTerm && { search: searchTerm })
       });
 
-      const response = await authFetch(`http://localhost:5001/api/admin/customers?${params}`);
+      const response = await authFetch(`/admin/customers?${params}`);
       const data = await response.json();
 
       if (data.success) {
         setCustomers(data.data.customers);
         setPagination(data.data.pagination);
       } else {
-        toast.error('Failed to load customers');
+        toast.error(`Failed to load customers`);
       }
     } catch (error) {
       console.error('Error loading customers:', error);
@@ -113,7 +113,7 @@ const CustomerManagement: React.FC = () => {
   const loadInquiries = async () => {
     try {
       setInquiriesLoading(true);
-      const response = await authFetch('http://localhost:5001/api/contact');
+      const response = await authFetch('/contact');
       const data = await response.json();
 
       if (data.success) {
@@ -136,7 +136,7 @@ const CustomerManagement: React.FC = () => {
   const updateInquiryStatus = async (inquiryId: string, status: string) => {
     try {
       const loadingToast = toast.loading('Updating status...');
-      const response = await authFetch(`http://localhost:5001/api/contact/${inquiryId}`, {
+      const response = await authFetch(`/contact/${inquiryId}`, {
         method: 'PATCH',
         body: JSON.stringify({ status })
       });
@@ -158,8 +158,8 @@ const CustomerManagement: React.FC = () => {
   const deleteInquiry = async (inquiryId: string) => {
     try {
       const loadingToast = toast.loading('Deleting inquiry...');
-      const response = await authFetch(`http://localhost:5001/api/contact/${inquiryId}`, {
-        method: 'DELETE'
+      const response = await authFetch(`/contact/${inquiryId}`, {
+        method: 'DELETE',
       });
       const data = await response.json();
 
@@ -183,8 +183,8 @@ const CustomerManagement: React.FC = () => {
     
     if (inquiry.status === 'new') {
       try {
-        await authFetch(`http://localhost:5001/api/contact/${inquiry._id}/read`, {
-          method: 'PATCH'
+        await authFetch(`/contact/${inquiry._id}/read`, {
+          method: 'PATCH',
         });
         loadInquiries(); // Refresh to update status
       } catch (error) {
@@ -234,7 +234,7 @@ const CustomerManagement: React.FC = () => {
     try {
       const loadingToast = toast.loading('Exporting customers...');
       
-      const response = await authFetch('http://localhost:5001/api/admin/customers/export?format=csv');
+      const response = await authFetch('/admin/customers/export?format=csv');
       const blob = await response.blob();
       
       const url = window.URL.createObjectURL(blob);

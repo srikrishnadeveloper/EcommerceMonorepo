@@ -4,6 +4,7 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Plus, Shield, User } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { authFetch } from '../services/api';
 
 interface Admin {
   id: string;
@@ -40,12 +41,7 @@ const AdminManagement: React.FC = () => {
 
   const fetchAdmins = async () => {
     try {
-      const token = localStorage.getItem('adminToken');
-      const response = await fetch('/siteconfig-api/admin-auth/list', {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+      const response = await authFetch('/admin-auth/list');
 
       const data = await response.json();
       if (data.success) {
@@ -71,12 +67,10 @@ const AdminManagement: React.FC = () => {
 
     setCreating(true);
     try {
-      const token = localStorage.getItem('adminToken');
-      const response = await fetch('/siteconfig-api/admin-auth/create', {
+      const response = await authFetch('/admin-auth/create', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify(formData)
       });

@@ -4,7 +4,6 @@ import { Product, Category } from '../types';
 import { searchProducts, getCategories, getHotDealProducts, getBestsellerProducts, getProducts } from '../services/dataService';
 import cartService from '../services/cartService';
 import wishlistService from '../services/wishlistService';
-import authService from '../services/authService';
 
 // Simple fuzzy search function for local product matching
 const fuzzyMatch = (text: string, query: string): number => {
@@ -107,12 +106,10 @@ const SearchSidebar: React.FC<SearchSidebarProps> = ({ isOpen, onClose }) => {
       setInitialLoading(true);
       setError(null);
       try {
-        // Only fetch cart/wishlist if authenticated
-        const isAuth = authService.isAuthenticated();
         const [cats, cids, wids, hotDeals, best, all] = await Promise.all([
           getCategories(),
-          isAuth ? cartService.getCartIds() : Promise.resolve(new Set<string>()),
-          isAuth ? wishlistService.getWishlistIds() : Promise.resolve(new Set<string>()),
+          cartService.getCartIds(),
+          wishlistService.getWishlistIds(),
           getHotDealProducts(),
           getBestsellerProducts(),
           getProducts({ limit: 1000 }), // Fetch all products
@@ -148,12 +145,6 @@ const SearchSidebar: React.FC<SearchSidebarProps> = ({ isOpen, onClose }) => {
   // Listen to cart/wishlist change events to keep badges in sync
   useEffect(() => {
     const refreshIds = async () => {
-      // Only refresh if authenticated
-      if (!authService.isAuthenticated()) {
-        setCartIds(new Set());
-        setWishIds(new Set());
-        return;
-      }
       try {
         const [cids, wids] = await Promise.all([
           cartService.getCartIds(),
@@ -318,10 +309,6 @@ const SearchSidebar: React.FC<SearchSidebarProps> = ({ isOpen, onClose }) => {
   }, [results, query]);
 
   const handleAddToCart = useCallback(async (pid: string) => {
-    if (!authService.isAuthenticated()) {
-      window.dispatchEvent(new Event('auth:openLogin'));
-      return;
-    }
     try {
       await cartService.addToCart(pid, 1);
       // UI will update via cart:changed listener
@@ -331,10 +318,6 @@ const SearchSidebar: React.FC<SearchSidebarProps> = ({ isOpen, onClose }) => {
   }, []);
 
   const handleAddToWishlist = useCallback(async (pid: string) => {
-    if (!authService.isAuthenticated()) {
-      window.dispatchEvent(new Event('auth:openLogin'));
-      return;
-    }
     try {
       await wishlistService.addToWishlist(pid);
     } catch (e) {

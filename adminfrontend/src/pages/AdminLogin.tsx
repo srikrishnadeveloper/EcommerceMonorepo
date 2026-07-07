@@ -5,6 +5,7 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Eye, EyeOff, LogIn } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getApiBase } from '../services/api';
 
 const AdminLogin: React.FC = () => {
   const navigate = useNavigate();
@@ -34,7 +35,8 @@ const AdminLogin: React.FC = () => {
     setLoading(true);
     
     try {
-      const response = await fetch('/siteconfig-api/admin-auth/login', {
+      const apiBase = getApiBase();
+      const response = await fetch(`${apiBase}/admin-auth/login`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -45,9 +47,9 @@ const AdminLogin: React.FC = () => {
       const data = await response.json();
 
       if (data.success) {
-        // Store token and admin info
+        // Store token and user info
         localStorage.setItem('adminToken', data.token);
-        localStorage.setItem('adminInfo', JSON.stringify(data.admin));
+        localStorage.setItem('adminInfo', JSON.stringify(data.data));
         
         toast.success('Login successful!');
         navigate('/dashboard');

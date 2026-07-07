@@ -10,7 +10,6 @@ import {
 } from '../services/dataService';
 import cartService from '../services/cartService';
 import wishlistService from '../services/wishlistService';
-import authService from '../services/authService';
 
 interface ArrowIconProps {
   className?: string;
@@ -208,13 +207,9 @@ const ProductDetailPage: React.FC = () => {
 
   const handleAddToCart = async () => {
     if (!currentProduct) return;
-    if (!authService.isAuthenticated()) {
-      window.dispatchEvent(new Event('auth:openLogin'));
-      return;
-    }
     try {
       await cartService.addToCart(currentProduct._id || currentProduct.id, quantity, selectedColor, selectedSize?.name || '');
-      // cartService already dispatches 'cart:changed'
+      // cartService already dispatches 'cart:changed' or 'cart:limit-exceeded'
     } catch (error) {
       // Error handled silently
     }
@@ -222,10 +217,6 @@ const ProductDetailPage: React.FC = () => {
 
   const handleAddToWishlist = async () => {
     if (!currentProduct) return;
-    if (!authService.isAuthenticated()) {
-      window.dispatchEvent(new Event('auth:openLogin'));
-      return;
-    }
     try {
       await wishlistService.addToWishlist(currentProduct._id || currentProduct.id);
       // wishlistService already dispatches 'wishlist:changed'
@@ -236,14 +227,11 @@ const ProductDetailPage: React.FC = () => {
 
   const handleBuyNow = async () => {
     if (!currentProduct) return;
-    if (!authService.isAuthenticated()) {
-      window.dispatchEvent(new Event('auth:openLogin'));
-      return;
-    }
 
     try {
-      await cartService.addToCart(currentProduct._id || currentProduct.id, quantity, selectedColor, selectedSize?.name || '');
-      setInCart(true); // optimistic flip
+      const result = await cartService.addToCart(currentProduct._id || currentProduct.id, quantity, selectedColor, selectedSize?.name || '');
+      if (!result) return; // blocked by cart limit
+      setInCart(true);
       navigate('/checkout');
     } catch (error) {
       // Error handled silently
@@ -257,12 +245,6 @@ const ProductDetailPage: React.FC = () => {
     if (!currentProduct) return;
     let mounted = true;
     const refresh = async () => {
-      // Only fetch cart/wishlist if user is authenticated
-      if (!authService.isAuthenticated()) {
-        setInCart(false);
-        setInWishlist(false);
-        return;
-      }
       const [cartIds, wishIds] = await Promise.all([
         cartService.getCartIds(),
         wishlistService.getWishlistIds(),
@@ -290,12 +272,6 @@ const ProductDetailPage: React.FC = () => {
   React.useEffect(() => {
     let mounted = true;
     const refresh = async () => {
-      // Only fetch cart/wishlist if user is authenticated
-      if (!authService.isAuthenticated()) {
-        setRelatedCartIds(new Set());
-        setRelatedWishIds(new Set());
-        return;
-      }
       try {
         const [c, w] = await Promise.all([
           cartService.getCartIds(),
@@ -329,14 +305,10 @@ const ProductDetailPage: React.FC = () => {
   const handleQuickAddToCart = async (p: Product, e?: React.MouseEvent) => {
     e?.preventDefault();
     e?.stopPropagation();
-    if (!authService.isAuthenticated()) {
-      window.dispatchEvent(new Event('auth:openLogin'));
-      return;
-    }
     if (isInRelatedCart(p)) return;
     try {
       await cartService.addToCart((p as any)._id || (p as any).id, 1);
-      // cartService dispatches 'cart:changed'
+      // cartService dispatches 'cart:changed' or 'cart:limit-exceeded'
     } catch (error) {
       // Error handled silently
     }
@@ -345,10 +317,6 @@ const ProductDetailPage: React.FC = () => {
   const handleQuickWishlist = async (p: Product, e?: React.MouseEvent) => {
     e?.preventDefault();
     e?.stopPropagation();
-    if (!authService.isAuthenticated()) {
-      window.dispatchEvent(new Event('auth:openLogin'));
-      return;
-    }
     try {
       await wishlistService.addToWishlist((p as any)._id || (p as any).id);
       // wishlistService dispatches 'wishlist:changed'
