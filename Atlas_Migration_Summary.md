@@ -42,13 +42,11 @@ This document tracks user queries, assistant responses, and a summary of all wor
   * Triggered a server restart for the running nodemon process by touching `backend/server.js`.
   * Confirmed that the local backend server is now fully connected to the MongoDB Atlas cluster and successfully reading collection documents.
 
-### Session 6: Monorepo Splitting Execution
-* **User Request**: "do it" (execute the split of the monorepo into 3 distinct repositories: `ecommerce-adminfrontend`, `ecommerce-adminbackend`, and `ecommerce-backend`).
+### Session 6: Monorepo Splitting Held/Reverted
+* **User Request**: Revert the split repository folders and keep the project structured entirely as a unified monorepo.
 * **Response/Actions**:
-  * Created the new directories: `ecommerce-adminfrontend`, `ecommerce-adminbackend`, and `ecommerce-backend`.
-  * Copied respective code bases while excluding bulky `node_modules` and build directories.
-  * Added tailored `.gitignore` files to each repository to exclude credentials, builds, and dependencies.
-  * Initialized local Git repositories in each directory and made initial commits.
+  * Deleted the `ecommerce-adminfrontend`, `ecommerce-adminbackend`, and `ecommerce-backend` directories.
+  * Preserved the original unified monorepo folders (`adminfrontend/`, `backend/`, `frontend/`).
 
 ---
 
@@ -66,9 +64,4 @@ This document tracks user queries, assistant responses, and a summary of all wor
    * **Dashboard Super Admin**: `superadmin` / `Admin@12345`
 
 3. **Active Connection URI**:
-   `mongodb+srv://db_user1:Jhonas12.12.567@cluster0.mkdijmr.mongodb.net/ecommerce?retryWrites=true&w=majority`
-
-4. **Git Commit History**:
-   * **`ecommerce-adminfrontend`**: `1c5b4d6` - `chore: initial commit for ecommerce-adminfrontend`
-   * **`ecommerce-adminbackend`**: `daa6b32` - `chore: initial commit for ecommerce-adminbackend`
-   * **`ecommerce-backend`**: `2dc1058` - `chore: initial commit for ecommerce-backend`
+   `mongodb+srv://u4278026_db_user:oOUEnGiPuybIcKp0@cluster0.vqqmckk.mongodb.net/ecommerce?retryWrites=true&w=majority&appName=Cluster0`
