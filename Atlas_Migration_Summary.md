@@ -72,4 +72,4 @@ This document tracks user queries, assistant responses, and a summary of all wor
    * **Dashboard Super Admin**: `superadmin` / `Admin@12345`
 
 3. **Active Connection URI**:
-   `mongodb+srv://u4278026_db_user:oOUEnGiPuybIcKp0@cluster0.vqqmckk.mongodb.net/ecommerce?retryWrites=true&w=majority&appName=Cluster0`
+   `mongodb+srv://<db_username>:<db_password>@cluster0.vqqmckk.mongodb.net/ecommerce?retryWrites=true&w=majority&appName=Cluster0`

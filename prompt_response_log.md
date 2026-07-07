@@ -28,9 +28,9 @@ This file tracks the prompts, responses, and work done during development.
 ### 📝 Prompt 3 (Database Relocation)
 > "hey a small problem mongo atlas new sredentials completely new account with no db:
 > new credentials :
-> user :u4278026_db_user
-> password  :oOUEnGiPuybIcKp0
-> mongodb+srv://u4278026_db_user:oOUEnGiPuybIcKp0@cluster0.vqqmckk.mongodb.net/?appName=Cluster0
+> user :<db_username>
+> password  :<db_password>
+> mongodb+srv://<db_username>:<db_password>@cluster0.vqqmckk.mongodb.net/?appName=Cluster0
 > do it"
 
 #### ✉️ Response Summary
@@ -84,6 +84,12 @@ This file tracks the prompts, responses, and work done during development.
 
 #### ✉️ Response Summary
 * Explained the purpose of `JWT_SECRET` (token signature security) and advised on production usage.
+
+### 📝 Prompt 10 (Commit Frequency for Logs)
+> "prompt response log dont need to be commited and pushed very time , only do commit it during big changes but add the logs normally"
+
+#### ✉️ Response Summary
+* Acknowledged the instruction; configured local logging updates to proceed without committing/pushing on every single minor turn.
 
 ---
 
