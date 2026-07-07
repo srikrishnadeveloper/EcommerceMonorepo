@@ -47,7 +47,7 @@ const policiesData = {
       }
     ],
     contactInfo: {
-      email: 'support@ecommerce.com',
+      email: 'support@nutrinuts.com',
       phone: '(555) 123-4567'
     }
   },
@@ -98,8 +98,8 @@ const policiesData = {
       }
     ],
     contactInfo: {
-      email: 'legal@ecommerce.com',
-      companyName: 'E-Commerce Store'
+      email: 'legal@nutrinuts.com',
+      companyName: 'NutriNuts Store'
     }
   },
   'privacy-policy': {
@@ -149,16 +149,16 @@ const policiesData = {
       }
     ],
     contactInfo: {
-      email: 'privacy@ecommerce.com',
-      address: '123 Commerce Street, Business City, BC 12345'
+      email: 'privacy@nutrinuts.com',
+      address: '123 Healthy Snack Blvd, Nutri Suite 400, NY 10006'
     }
   }
 };
 
 async function seedPolicies() {
   try {
-    // Connect to MongoDB
-    const mongoUri = process.env.MONGODB_URI || process.env.MONGO_URI;
+    // Connect to MongoDB using DATABASE variable
+    const mongoUri = process.env.DATABASE || process.env.MONGODB_URI || process.env.MONGO_URI;
     if (!mongoUri) {
       throw new Error('MongoDB URI not found in environment variables');
     }
