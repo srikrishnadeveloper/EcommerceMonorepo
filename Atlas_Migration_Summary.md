@@ -35,6 +35,12 @@ This document tracks user queries, assistant responses, and a summary of all wor
   * Investigated the console errors which revealed that admin login requests were pointing to a hardcoded production URL (`https://ecommerce-monorepo-kzb8.onrender.com/api`).
   * Replaced the hardcoded URL in `adminfrontend/src/pages/LoginPage.tsx` with dynamic lookup via `getApiBase()` to successfully route requests to the local backend proxy.
 
+### Session 5: Pointing Local Environment to Cloud
+* **User Request**: "point to cloud" (referring to `backend/config.env`)
+* **Response/Actions**:
+  * Updated the `DATABASE` key in `backend/config.env` to point to `mongodb+srv://db_user1:Jhonas12.12.567@cluster0.mkdijmr.mongodb.net/ecommerce?retryWrites=true&w=majority`.
+  * The local server now loads products, layout configs, and media binaries directly from MongoDB Atlas instead of `localhost:27017`.
+
 ---
 
 ## 🛠️ Work Done Summary
@@ -51,4 +57,4 @@ This document tracks user queries, assistant responses, and a summary of all wor
    * **Dashboard Super Admin**: `superadmin` / `Admin@12345`
 
 3. **Active Connection URI**:
-   `mongodb+srv://db_user1:Jhonas12.12.567@cluster0.mkdijmr.mongodb.net/ecommerce`
+   `mongodb+srv://db_user1:Jhonas12.12.567@cluster0.mkdijmr.mongodb.net/ecommerce?retryWrites=true&w=majority`
