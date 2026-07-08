@@ -102,9 +102,8 @@ app.use(cors({
 }));
 app.use(express.json());
 
-// Apply general API rate limiting, but keep admin login and stats paths unblocked.
+// Apply general API rate limiting, but keep stats and analytics paths unblocked.
 app.use('/api/', (req, res, next) => {
-  if (req.path === '/admin-auth/login') return next();
   if (req.path.startsWith('/products/stats')) return next();
   if (req.path.startsWith('/analytics')) return next();
   return apiLimiter(req, res, next);
@@ -163,7 +162,7 @@ app.use('/api/auth/signup', createAccountLimiter);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/forgotPassword', passwordResetLimiter);
 // Keep admin auth reachable in production; limiter can be re-enabled after proxy tuning.
-// app.use('/api/admin-auth', authLimiter);
+app.use('/api/admin-auth', authLimiter);  // FIX-BE-CONFIG: M-17 Re-enable rate limiter for admin auth
 
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);
@@ -223,10 +222,36 @@ const connectDatabase = async () => {
   process.exit(1);
 };
 
-connectDatabase();
-
+// FIX-BE-CONFIG: H-10 Await database connection before listening
+let server;
 const port = process.env.PORT || 5001;
-app.listen(port, () => {
-  console.log(`App running on port ${port}...`);
-  console.log(`🖼️ Images served from: ${sharedImagesPath} at /api/images`);
+
+connectDatabase()
+  .then(() => {
+    // FIX-BE-CONFIG: L-17 Corrected log message from /api/images to /images
+    server = app.listen(port, () => {
+      console.log(`App running on port ${port}...`);
+      console.log(`Images served from: ${sharedImagesPath} at /images`);
+    });
+  })
+  .catch(err => {
+    console.error("Failed to start server:", err);
+    process.exit(1);
+  });
+
+// FIX-BE-CONFIG: L-10 Process-level error handlers
+process.on("unhandledRejection", (reason, promise) => {
+  console.error("UNHANDLED REJECTION! Shutting down...");
+  if (reason) console.error(reason);
+  if (server) {
+    server.close(() => process.exit(1));
+  } else {
+    process.exit(1);
+  }
+});
+
+process.on("uncaughtException", (err) => {
+  console.error("UNCAUGHT EXCEPTION! Shutting down...");
+  console.error(err);
+  process.exit(1);
 });
