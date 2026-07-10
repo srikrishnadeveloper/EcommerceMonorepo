@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import cartService from '../services/cartService';
+import authService from '../services/authService';
+import addressService, { Address } from '../services/addressService';
+import orderService from '../services/orderService';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
@@ -57,6 +60,8 @@ const CheckoutPage: React.FC = () => {
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [orderSuccessData, setOrderSuccessData] = useState<OrderSuccessData | null>(null);
   const [upiSettings, setUpiSettings] = useState<{ upiId: string; merchantName: string } | null>(null);
+  const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string>('');
   
   const [billingDetails, setBillingDetails] = useState<BillingDetails>({
     firstName: '',
@@ -103,6 +108,58 @@ const CheckoutPage: React.FC = () => {
           setUpiSettings(paymentSettingsResponse.data.upiSettings);
         }
       }
+
+      // Check if user is logged in
+      if (authService.isAuthenticated()) {
+        const user = authService.getCurrentUserFromStorage();
+        const addresses = await addressService.getAddresses();
+        setSavedAddresses(addresses);
+
+        // Prepopulate email and name
+        let firstName = '';
+        let lastName = '';
+        if (user && user.name) {
+          const parts = user.name.split(' ');
+          firstName = parts[0] || '';
+          lastName = parts.slice(1).join(' ') || '';
+        }
+
+        const email = user?.email || '';
+
+        // If there's a default address, prepopulate everything!
+        const defaultAddr = addresses.find(addr => addr.isDefault) || addresses[0];
+        if (defaultAddr) {
+          setSelectedAddressId(defaultAddr._id || '');
+          
+          let addrFirstName = '';
+          let addrLastName = '';
+          if (defaultAddr.fullName) {
+            const parts = defaultAddr.fullName.split(' ');
+            addrFirstName = parts[0] || '';
+            addrLastName = parts.slice(1).join(' ') || '';
+          }
+
+          setBillingDetails({
+            firstName: addrFirstName || firstName,
+            lastName: addrLastName || lastName,
+            country: defaultAddr.country || 'India',
+            city: defaultAddr.city || '',
+            state: defaultAddr.state || '',
+            postalCode: defaultAddr.postalCode || '',
+            address: defaultAddr.addressLine1 + (defaultAddr.addressLine2 ? `, ${defaultAddr.addressLine2}` : ''),
+            phone: defaultAddr.phone || '',
+            email: email,
+            orderNotes: ''
+          });
+        } else {
+          setBillingDetails(prev => ({
+            ...prev,
+            firstName,
+            lastName,
+            email
+          }));
+        }
+      }
     } catch (err: any) {
       setError(err.message || 'Failed to load checkout data');
     } finally {
@@ -112,6 +169,48 @@ const CheckoutPage: React.FC = () => {
 
   const handleInputChange = (field: keyof BillingDetails, value: string) => {
     setBillingDetails(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleAddressSelect = (addressId: string) => {
+    setSelectedAddressId(addressId);
+    if (!addressId) {
+      // Clear fields to let user enter manually
+      setBillingDetails(prev => ({
+        ...prev,
+        firstName: '',
+        lastName: '',
+        country: '',
+        city: '',
+        state: '',
+        postalCode: '',
+        address: '',
+        phone: ''
+      }));
+      return;
+    }
+
+    const addr = savedAddresses.find(a => a._id === addressId);
+    if (addr) {
+      let addrFirstName = '';
+      let addrLastName = '';
+      if (addr.fullName) {
+        const parts = addr.fullName.split(' ');
+        addrFirstName = parts[0] || '';
+        addrLastName = parts.slice(1).join(' ') || '';
+      }
+
+      setBillingDetails(prev => ({
+        ...prev,
+        firstName: addrFirstName,
+        lastName: addrLastName,
+        country: addr.country || 'India',
+        city: addr.city || '',
+        state: addr.state || '',
+        postalCode: addr.postalCode || '',
+        address: addr.addressLine1 + (addr.addressLine2 ? `, ${addr.addressLine2}` : ''),
+        phone: addr.phone || ''
+      }));
+    }
   };
 
 
@@ -182,8 +281,8 @@ const CheckoutPage: React.FC = () => {
         phone: billingDetails.phone,
         country: fallbackCountry
       };
-      
-      // Get cart items for guest order
+
+      // Get cart items for order
       const rawItems = cartService.getRawItems();
       const items = rawItems.map((item: any) => ({
         productId: item.productId,
@@ -192,29 +291,41 @@ const CheckoutPage: React.FC = () => {
         selectedSize: item.selectedSize || ''
       }));
 
-      // Create guest order
-      const response = await fetch(`${API_BASE_URL}/orders/guest`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          items,
-          shippingAddress,
-          customerEmail: billingDetails.email,
-          customerName: `${billingDetails.firstName} ${billingDetails.lastName}`.trim(),
-          customerPhone: billingDetails.phone,
-          orderNotes: billingDetails.orderNotes,
-          paymentMethod
-        })
-      });
-      
-      const data = await response.json();
-      if (!data.success || !data.data?._id) {
-        throw new Error(data.message || 'Failed to place order');
-      }
+      let createdOrder;
 
-      const createdOrder = data.data;
+      if (authService.isAuthenticated()) {
+        const response = await orderService.createOrderFromCart({
+          shippingAddress,
+          items
+        });
+        if (!response.success || !response.data?._id) {
+          throw new Error(response.message || 'Failed to place order');
+        }
+        createdOrder = response.data;
+      } else {
+        // Create guest order
+        const response = await fetch(`${API_BASE_URL}/orders/guest`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            items,
+            shippingAddress,
+            customerEmail: billingDetails.email,
+            customerName: `${billingDetails.firstName} ${billingDetails.lastName}`.trim(),
+            customerPhone: billingDetails.phone,
+            orderNotes: billingDetails.orderNotes,
+            paymentMethod
+          })
+        });
+        
+        const data = await response.json();
+        if (!data.success || !data.data?._id) {
+          throw new Error(data.message || 'Failed to place order');
+        }
+        createdOrder = data.data;
+      }
 
       // COD flow: confirm order without online payment
       if (paymentMethod === 'cod') {
@@ -308,6 +419,27 @@ const CheckoutPage: React.FC = () => {
               <h2 className="text-base sm:text-lg lg:text-xl xl:text-2xl font-bold text-black mb-3 sm:mb-4 lg:mb-6">
                 Billing details
               </h2>
+
+              {/* Stored Addresses Selector */}
+              {savedAddresses.length > 0 && (
+                <div className="mb-6">
+                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                    Use a Saved Address
+                  </label>
+                  <select
+                    value={selectedAddressId}
+                    onChange={(e) => handleAddressSelect(e.target.value)}
+                    className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400 cursor-pointer"
+                  >
+                    <option value="">-- Enter a new address --</option>
+                    {savedAddresses.map((addr) => (
+                      <option key={addr._id} value={addr._id}>
+                        {addr.fullName} - {addr.addressLine1}, {addr.city} ({addr.isDefault ? 'Default' : 'Saved'})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
               
               <div className="space-y-4">
                 {/* Name Row */}
@@ -321,7 +453,12 @@ const CheckoutPage: React.FC = () => {
                       value={billingDetails.firstName}
                       onChange={(e) => handleInputChange('firstName', e.target.value)}
                       placeholder="Themesflat"
-                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                      disabled={!!selectedAddressId}
+                      className={`w-full h-11 px-3 lg:px-4 text-sm lg:text-base border rounded-lg focus:outline-none placeholder-gray-400 transition-colors ${
+                        selectedAddressId 
+                          ? 'bg-gray-100 text-gray-500 border-gray-200 cursor-not-allowed' 
+                          : 'bg-white border-gray-300 focus:ring-2 focus:ring-black focus:border-transparent'
+                      }`}
                     />
                   </div>
                   <div>
@@ -332,7 +469,12 @@ const CheckoutPage: React.FC = () => {
                       type="text"
                       value={billingDetails.lastName}
                       onChange={(e) => handleInputChange('lastName', e.target.value)}
-                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                      disabled={!!selectedAddressId}
+                      className={`w-full h-11 px-3 lg:px-4 text-sm lg:text-base border rounded-lg focus:outline-none placeholder-gray-400 transition-colors ${
+                        selectedAddressId 
+                          ? 'bg-gray-100 text-gray-500 border-gray-200 cursor-not-allowed' 
+                          : 'bg-white border-gray-300 focus:ring-2 focus:ring-black focus:border-transparent'
+                      }`}
                     />
                   </div>
                 </div>
@@ -347,7 +489,12 @@ const CheckoutPage: React.FC = () => {
                       type="tel"
                       value={billingDetails.phone}
                       onChange={(e) => handleInputChange('phone', e.target.value)}
-                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                      disabled={!!selectedAddressId}
+                      className={`w-full h-11 px-3 lg:px-4 text-sm lg:text-base border rounded-lg focus:outline-none placeholder-gray-400 transition-colors ${
+                        selectedAddressId 
+                          ? 'bg-gray-100 text-gray-500 border-gray-200 cursor-not-allowed' 
+                          : 'bg-white border-gray-300 focus:ring-2 focus:ring-black focus:border-transparent'
+                      }`}
                     />
                   </div>
                   <div>
@@ -358,7 +505,12 @@ const CheckoutPage: React.FC = () => {
                       type="email"
                       value={billingDetails.email}
                       onChange={(e) => handleInputChange('email', e.target.value)}
-                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                      disabled={!!selectedAddressId}
+                      className={`w-full h-11 px-3 lg:px-4 text-sm lg:text-base border rounded-lg focus:outline-none placeholder-gray-400 transition-colors ${
+                        selectedAddressId 
+                          ? 'bg-gray-100 text-gray-500 border-gray-200 cursor-not-allowed' 
+                          : 'bg-white border-gray-300 focus:ring-2 focus:ring-black focus:border-transparent'
+                      }`}
                     />
                   </div>
                 </div>
@@ -372,7 +524,12 @@ const CheckoutPage: React.FC = () => {
                     type="text"
                     value={billingDetails.address}
                     onChange={(e) => handleInputChange('address', e.target.value)}
-                    className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                    disabled={!!selectedAddressId}
+                    className={`w-full h-11 px-3 lg:px-4 text-sm lg:text-base border rounded-lg focus:outline-none placeholder-gray-400 transition-colors ${
+                      selectedAddressId 
+                        ? 'bg-gray-100 text-gray-500 border-gray-200 cursor-not-allowed' 
+                        : 'bg-white border-gray-300 focus:ring-2 focus:ring-black focus:border-transparent'
+                    }`}
                   />
                 </div>
 

@@ -76,7 +76,10 @@ class SiteConfigService {
 
     // Testimonials Section defaults
     homepage.testimonialSection = homepage.testimonialSection || {};
+    homepage.testimonialSection.enabled = homepage.testimonialSection.enabled !== false; // default true
+    homepage.testimonialSection.layout = homepage.testimonialSection.layout || 'model1';
     homepage.testimonialSection.title = homepage.testimonialSection.title || 'Customer Testimonials';
+    homepage.testimonialSection.subtitle = homepage.testimonialSection.subtitle || 'See what our satisfied customers have to say about our electronic accessories.';
     homepage.testimonialSection.navigationLabels = homepage.testimonialSection.navigationLabels || {};
     homepage.testimonialSection.navigationLabels.previous = homepage.testimonialSection.navigationLabels.previous || 'Previous';
     homepage.testimonialSection.navigationLabels.next = homepage.testimonialSection.navigationLabels.next || 'Next';
@@ -85,26 +88,68 @@ class SiteConfigService {
           name: t?.name || "Anonymous",
           role: t?.role || "Customer",
           text: t?.text || "",
-          rating: t?.rating || 5
+          rating: Number(t?.rating) || 5,
+          heading: t?.heading || "",
+          productImage: t?.productImage || "",
+          productName: t?.productName || "",
+          productPrice: t?.productPrice || "",
+          productLink: t?.productLink || ""
         }))
       : [
           {
-            name: "John Doe",
-            role: "Customer",
-            text: "Great service and fast delivery!",
-            rating: 5
+            name: "Priya Sharma",
+            role: "Customer from Mumbai",
+            text: "The California almonds are absolutely fresh and crunchy. I gift these every Diwali — everyone loves them! Highly recommend.",
+            rating: 5,
+            heading: "Best Premium Almonds I've Ever Had!",
+            productName: "California Premium Almonds",
+            productPrice: "₹599",
+            productImage: "/images/almond-1.png",
+            productLink: "/products"
           },
           {
-            name: "Jane Smith",
-            role: "Customer",
-            text: "Excellent quality products.",
-            rating: 5
+            name: "Rahul Verma",
+            role: "Customer from Delhi",
+            text: "These cashews are so perfectly roasted. The pepper flavour is addictive! Great packaging and delivered super fast.",
+            rating: 5,
+            heading: "Perfectly Roasted, Great Flavour!",
+            productName: "Whole Cashews W240",
+            productPrice: "₹749",
+            productImage: "/images/cashew-1.png",
+            productLink: "/products"
           },
           {
-            name: "Mike Johnson",
-            role: "Customer",
-            text: "Highly recommended!",
-            rating: 5
+            name: "Sunita Patel",
+            role: "Customer from Ahmedabad",
+            text: "Best pistachios I have ordered online. Authentic taste, great freshness, and a generous quantity for the price.",
+            rating: 5,
+            heading: "Authentic & Fresh Every Time",
+            productName: "Iranian Pistachios Premium",
+            productPrice: "₹899",
+            productImage: "/images/pistachio-1.png",
+            productLink: "/products"
+          },
+          {
+            name: "Meera Nair",
+            role: "Customer from Kochi",
+            text: "The Medjool dates taste just like the ones from the market, but way more convenient. Superb quality and sealed freshness.",
+            rating: 5,
+            heading: "Sweet, Fresh & Convenient!",
+            productName: "Medjool Dates Premium",
+            productPrice: "₹699",
+            productImage: "/images/dates-1.png",
+            productLink: "/products"
+          },
+          {
+            name: "Arjun Mehta",
+            role: "Customer from Bangalore",
+            text: "The Premium Mixed Dry Fruits pack is a daily staple at home now. Great value for money and consistently great quality.",
+            rating: 5,
+            heading: "My Daily Healthy Snack!",
+            productName: "Premium Mixed Dry Fruits",
+            productPrice: "₹799",
+            productImage: "/images/granola-bowl.png",
+            productLink: "/products"
           }
         ];
 

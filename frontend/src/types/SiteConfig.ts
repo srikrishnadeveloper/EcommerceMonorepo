@@ -38,6 +38,7 @@ export interface FeatureItem {
 }
 
 export interface FeaturesSection {
+  enabled?: boolean;
   title: string;
   subtitle: string;
   features: FeatureItem[];
@@ -55,6 +56,7 @@ export interface Collection {
 }
 
 export interface FeaturedCollections {
+  enabled?: boolean;
   title: string;
   collections: Collection[];
 }
@@ -65,10 +67,18 @@ export interface Testimonial {
   rating: number;
   text: string;
   image?: string;
+  heading?: string;
+  productImage?: string;
+  productName?: string;
+  productPrice?: string;
+  productLink?: string;
 }
 
 export interface TestimonialSection {
+  enabled?: boolean;
+  layout?: 'model1' | 'model2';
   title: string;
+  subtitle?: string;
   testimonials: Testimonial[];
   navigationLabels: {
     previous: string;
@@ -77,6 +87,7 @@ export interface TestimonialSection {
 }
 
 export interface HotDealsSection {
+  enabled?: boolean;
   title: string;
   subtitle: string;
   viewAllText: string;
@@ -88,10 +99,10 @@ export interface HotDealsSection {
 }
 
 export interface HomePage {
-  featuresSection: FeaturesSection;
-  featuredCollections: FeaturedCollections;
-  hotDealsSection: HotDealsSection;
-  testimonialSection: TestimonialSection;
+  featuresSection?: FeaturesSection;
+  featuredCollections?: FeaturedCollections;
+  hotDealsSection?: HotDealsSection;
+  testimonialSection?: TestimonialSection;
 }
 
 export interface SocialMediaLink {
