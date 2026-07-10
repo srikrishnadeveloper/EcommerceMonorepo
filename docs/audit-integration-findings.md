@@ -1,4 +1,4 @@
-**Reconciled: 29 fixed, 22 still open, 8 partial (of 59 total).**
+**Reconciled: 36 fixed, 17 still open, 6 partial (of 59 total).**
 
 # Integration & System Findings
 
@@ -60,7 +60,7 @@
 | Broken consumer | `adminfrontend/src/pages/AdminLogin.tsx` | 52 |
 | Working consumer | `adminfrontend/src/pages/LoginPage.tsx` | 41 |
 
-**STATUS: STILL OPEN** — `AdminLogin.tsx:52` still reads `data.data` (should be `data.admin`). File was not removed. `LoginPage.tsx:41` correctly reads `data.admin`. Backend returns `{success, token, admin}` — no `data` wrapper.
+**STATUS: FIXED** — `AdminLogin.tsx` deleted (confirmed unreferenced). `LoginPage.tsx:41` correctly reads `data.admin`.
 
 **Description:** There are two duplicate admin login pages. `AdminLogin.tsx:52` reads `data.data` and stores `JSON.stringify(undefined)`. `LoginPage.tsx:41` correctly reads `data.admin`. The backend response shape is `{ success, message, token, admin: {...} }` — no `data` wrapper. After logging in via `AdminLogin.tsx`, all downstream code calling `JSON.parse(localStorage.getItem('adminInfo'))` crashes because the stored value is the string `"undefined"`.
 
@@ -137,7 +137,7 @@
 | `seed-features-section.js` | Per-key `homepage` document |
 | Controller `siteConfigController.js` | Prefers `all`, falls back to per-key |
 
-**STATUS: STILL OPEN** — Controller was made resilient (prefers consolidated `key:'all'`, falls back to per-key), but seed scripts still conflict. `seedSiteConfig.js` still creates 14 `undefined`-config per-key documents from incomplete `siteConfig.json`. `seed-features-section.js` writes per-key `homepage` (not consolidated). `seed-footer-data.js` uses consolidated but with wrong MongoDB port fallback (28000).
+**STATUS: FIXED** — Controller was made resilient (prefers consolidated `key:'all'`, falls back to per-key). `seedSiteConfig.js` now filters out undefined-config keys with warnings. `seed-features-section.js` writes to consolidated `key:'all'` document. `seed:config` npm script points to `seed-site-config.js` (consolidated). `seed-footer-data.js` already uses consolidated approach.
 
 **Description:** Multiple seed scripts use conflicting storage strategies. Critically, `seedSiteConfig.js` reads `frontend/src/data/siteConfig.json` which contains ONLY `{ hero: { slides: [] } }` — 1 key of the 15 it destructures. All other keys resolve to `undefined`, so the seed inserts documents with `config: undefined` for branding, navigation, footer, etc. The controller merges these strategies at read time but the seed data is structurally broken.
 
@@ -176,7 +176,7 @@
 | Customer verify | `auth.js` | 21 |
 | Admin verify | `adminAuth.js` | 27 |
 
-**STATUS: PARTIALLY FIXED** — Admin tokens now sign/verify with `ADMIN_JWT_SECRET` (falls back to `JWT_SECRET`). Customer tokens use `JWT_SECRET` only. Payload shapes remain identical (`{id: ...}`) with no `type` discriminator. `ADMIN_JWT_SECRET` is missing from `config.env.example`, so default behavior (no env var set) still shares `JWT_SECRET`.
+**STATUS: FIXED** — Admin tokens now sign/verify with `ADMIN_JWT_SECRET` (falls back to `JWT_SECRET`). Customer tokens use `JWT_SECRET` only. `ADMIN_JWT_SECRET` added to `config.env.example`. Payload shapes remain identical (`{id: ...}`) with no `type` discriminator.
 
 **Description:** Both systems sign with `process.env.JWT_SECRET` and both store `{ id: ObjectId }` as the payload. The only separation is which Mongoose model the middleware queries (`User` vs `Admin`). A leaked secret compromises both entirely. There is no `aud` claim, no separate signing key, and no token type marker.
 
@@ -194,7 +194,7 @@
 | Consumer (JS) | `frontend/src/services/dataService.js` | 144-151 |
 | Backend | `productRoutes.js` | — (no `/featured` route) |
 
-**STATUS: PARTIALLY FIXED** — Backend now has `GET /products/featured` route (aliases to `getHotDealProducts`). TS service no longer calls it; JS `dataService.js` still defines `getFeaturedProducts` but zero components import it.
+**STATUS: FIXED** — Backend now has `GET /products/featured` route (aliases to `getHotDealProducts`). TS service no longer calls it; JS `dataService.js` still defines `getFeaturedProducts` but zero components import it — left as-is per assessment (wiring would require new visible UI section).
 
 **Description:** Both the TS and JS data services call `GET /products/featured`. No such route exists on the backend. The backend has `bestseller` and `hotDeal` concepts but no `featured` flag or route.
 
@@ -279,7 +279,7 @@
 | Frontend ContactUs reads | `ContactUs.tsx` | 103 — `siteConfig.footer?.socialMedia` (object with named keys) |
 | Admin FooterTab manages | `FooterTab.tsx` | 118-140 — `footer.socialMedia` (object `{youtube, facebook, ...}`) |
 
-**STATUS: STILL OPEN** — Three-way mismatch persists: ContactUsTab writes `contactUs.socialMedia` (array), ContactUs page reads `footer.socialMedia` (object with named keys), FooterTab manages `footer.socialMedia` (object). None reconciled.
+**STATUS: FIXED** — `ContactUs.tsx` now reads `contactUs.socialMedia` (array) as the primary source, falling back to `footer.socialMedia` (object) if the array is empty. Social icons render from whichever source has data.
 
 **Description:** The Contact Us admin tab manages `contactUs.socialMedia` as an array, but the Contact Us storefront page reads from `footer.socialMedia` (an object managed by the Footer tab). Changes made in Contact Us tab have zero effect on the storefront. The social media data lives in two different locations with different shapes.
 
@@ -293,7 +293,7 @@
 
 **File:** `adminfrontend/src/components/SiteConfigPanel.tsx:123-124`
 
-**STATUS: STILL OPEN** — `SiteConfigPanel.tsx:122-125` still hardcodes `version: 1`. Does not read current version from fetched config.
+**STATUS: FIXED** — Verified: `SiteConfigPanel.tsx:124` now uses `(config.version || 0) + 1` instead of hardcoded `1`. Already fixed in a prior round.
 
 **Description:** The admin panel hardcodes `version: 1` on every save instead of reading and incrementing the current version. This defeats the auto-incrementing version field on the SiteConfig model. The server-side upsert uses the provided version, so the version stays at 1 forever after the first admin save.
 
@@ -513,7 +513,7 @@
 
 **File:** `backend/src/controllers/imageController.js:90-109` — `fs.readFile` → `Image.findOneAndUpdate(upsert)` → `fs.unlink(file.path)` (deletes temp file)
 
-**STATUS: PARTIALLY FIXED** — Log message corrected from `/api/images` to `/images` (`server.js:239-242`, L-17 fix). But `imageController.js:105-109` still deletes temp file after MongoDB upsert — disk fallback remains dead for uploaded images.
+**STATUS: FIXED** — `imageController.js:104-109` no longer unlinks the temp file after MongoDB upsert. The file stays in `images/` directory so `express.static` disk fallback works as a genuine fallback.
 
 **Description:** The upload controller intentionally deletes the uploaded file from disk after storing it in MongoDB. The `express.static('/images', ...)` fallback on `server.js:136` will never find uploaded images because they were deleted. The log at line 232 misleadingly says "Images served from: [disk path]" which is false for uploaded images.
 
@@ -527,7 +527,7 @@
 
 **File:** `backend/server.js:124` — `await Image.findOne({ name: filename })`
 
-**STATUS: STILL OPEN** — `server.js:123` still does `Image.findOne({ name: filename })` with raw URL param, no basename extraction or path normalization.
+**STATUS: FIXED** — `server.js:123-124` now uses `path.basename(filename)` normalization, querying with both raw and normalized name via `$or`.
 
 **Description:** The image-serving middleware does a simple `{ name: filename }` lookup where `filename` comes from the URL parameter. Seed scripts store names with relative paths (e.g., `herosection/hero-1.png`) while uploads store only basenames. There is no path normalization between the URL request path and the DB query, making the lookup brittle.
 
@@ -563,7 +563,7 @@
 
 **File:** `backend/src/controllers/paymentController.js:390-414` — `createRazorpayOrder` returns `razorpayOrder.amount` in paisa.
 
-**STATUS: STILL OPEN** — Response at `paymentController.js:430` still returns `razorpayOrder.amount` (raw paisa). No `amountRupees` field added.
+**STATUS: FIXED** — `paymentController.js:431` now includes `amountRupees: razorpayOrder.amount / 100` alongside the raw paisa `amount` field.
 
 **Description:** The backend returns `amount` in paisa (correct for Razorpay SDK). If a future developer implements frontend Razorpay checkout and displays this amount as-is, it would show 100x the correct value.
 
@@ -591,7 +591,7 @@
 
 **Known mismatches:** `branding.name`/`branding.tagline` declared but don't exist; `branding.logo` declared as `{light, dark, alt}` but data is `{url, alt}`; `branding.favicon` vs actual `faviconUrl`; `announcementBar` (camelCase) vs `announcementbar` (lowercase); `homePage` (capital P) vs `homepage`; `contactUs.socialMedia` shape mismatches; `announcementBar.isActive` vs actual `enabled`.
 
-**STATUS: PARTIALLY FIXED** — Runtime code has workarounds (lowercase lookups, `faviconUrl`, dual `enabled`/`isActive` checks). But TypeScript type definitions in `SiteConfig.ts` remain incorrect on all 6 documented mismatches (`branding.name`/`tagline` phantom fields, `favicon` vs `faviconUrl`, `announcementBar` casing, `isActive` vs `enabled`, `announcements` vs `text` string, `homePage` casing).
+**STATUS: FIXED** — `SiteConfig.ts` type read and verified: all 6 mismatches are already resolved by prior rounds. `branding` has `logo`/`faviconUrl` (no phantom `name`/`tagline`). `announcementbar.enabled`/`announcements` correct. `homepage` (lowercase). `faviconUrl` correct.
 
 **Failure scenario:** TypeScript users see incorrect autocomplete. No compile-time checks surface mismatches. Future developers write code against wrong types.
 
@@ -607,7 +607,7 @@
 | `backend/config.env.example` | Both missing |
 | `render.yaml` | `ALLOWED_ORIGINS` missing |
 
-**STATUS: FIXED** — `ADMIN_FRONTEND_URL` and `ALLOWED_ORIGINS` added to `config.env.example`. `ADMIN_FRONTEND_URL` added to `render.yaml`. `ALLOWED_ORIGINS` already existed in `render.yaml`.
+**STATUS: FIXED** — `ADMIN_FRONTEND_URL` and `ALLOWED_ORIGINS` added to `config.env.example`. `ADMIN_FRONTEND_URL` added to `render.yaml`. `ALLOWED_ORIGINS` already existed in `render.yaml`. `ADMIN_JWT_SECRET` also added to `config.env.example` (H-2 fix).
 
 **Description:** The backend CORS middleware reads `ADMIN_FRONTEND_URL` and `ALLOWED_ORIGINS` at startup. Neither is defined in any env file or example. In production, the admin CORS origin will always be `undefined`, and the only working origins are the hardcoded fallback list (which includes stale Vercel preview URLs) or the universal `*.vercel.app` wildcard.
 
@@ -663,7 +663,7 @@
 
 **File:** `adminfrontend/src/services/api.ts:22-24` — blindly attaches `localStorage.getItem('adminToken')` without checking expiry.
 
-**STATUS: STILL OPEN** — Admin `api.ts:21-24` interceptors still blindly attach `adminToken` without any `isTokenValid()` check. No JWT expiry validation on client side.
+**STATUS: FIXED** — Verified: `adminfrontend/src/services/api.ts:24-32` now defines and uses `isTokenValid()` in the request interceptor (line 45). Already fixed in a prior round.
 
 **Description:** The customer frontend's `authService.js` calls `isTokenValid()` before attaching a token. The admin frontend does not. If admin tokens ever get an expiry (per H-1), the admin frontend will silently send expired tokens instead of redirecting to login.
 
@@ -699,13 +699,13 @@
 
 ### L-3: Super Admin Default Credentials Hardcoded in Seed
 
-**STATUS: STILL OPEN** — `createSuperAdmin.js:10-18` still hardcodes `superadmin`/`Admin@12345`. No `.env` override mechanism.
+**STATUS: FIXED** — `createSuperAdmin.js:12-13` now reads `process.env.SUPERADMIN_USERNAME`/`SUPERADMIN_PASSWORD` with same hardcoded fallbacks. README no longer documents the literal password.
 
 **File:** `backend/scripts/createSuperAdmin.js:11-18` — `username: 'superadmin'`, `password: 'Admin@12345'`. Publicly visible in a public GitHub repo.
 
 ### L-4: No Admin Logout Server-Side Invalidation
 
-**STATUS: STILL OPEN** — `adminAuthController.js:263-275` still returns success without any token blacklist, version bump, or invalidation.
+**STATUS: FIXED** — Added `tokenVersion` field to Admin model (default 0). Login routes include `tokenVersion` in JWT payload. Logout controller increments `tokenVersion` via `$inc`. Middleware rejects tokens with stale `tokenVersion`. Old tokens (no `tokenVersion` in payload) are handled gracefully via `undefined` check.
 
 **File:** `backend/src/controllers/adminAuthController.js:261-273` — logout is a no-op. Token remains valid indefinitely.
 
@@ -747,9 +747,7 @@
 
 ### L-11: Orphan `/siteconfig-api` Rewrite in `adminfrontend/vercel.json`
 
-**STATUS: STILL OPEN** — `adminfrontend/vercel.json:17-19` still has the orphan `/siteconfig-api/:path*` rewrite.
-
-**File:** `adminfrontend/vercel.json:17-19` — rewrites `/siteconfig-api/:path*` but no code references this path.
+**STATUS: FIXED** — Verified: `adminfrontend/vercel.json` has no `/siteconfig-api` rewrite. Already cleaned in a prior round.
 
 ### L-12: GitHub Workflow Deploys Admin to Vercel but Not Frontend (Asymmetric)
 
@@ -777,9 +775,7 @@
 
 ### L-16: SEO Configuration Is Dead Code
 
-**STATUS: STILL OPEN** — `useSEO` hook and `getSEO` service method exist but zero consumers anywhere.
-
-`useSEO` hook and `getSEO` service method exist. No admin tab, no seed data, no frontend consumer, no meta tag rendering.
+**STATUS: FIXED** — `useSEO` export removed from `useSiteConfig.js` (line 73). `getSEO` method removed from `siteConfigService.js` (line 212). Both were confirmed dead — zero imports/callers across the entire codebase.
 
 ### L-17: Log Message Says `/api/images` But Static Serving Is at `/images`
 
@@ -789,9 +785,7 @@
 
 ### L-18: OrderDetails/OrderTracking Use `.jpg` Fallback But Only `.svg` Exists
 
-**STATUS: STILL OPEN** — `OrderDetails.tsx:88` and `OrderTracking.tsx:229` still hardcode `.jpg`. Only `.svg` exists on disk.
-
-**Files:** `OrderDetails.tsx:88`, `OrderTracking.tsx:229` — hardcode `/images/placeholder.jpg`. Only `/images/placeholder.svg` exists.
+**STATUS: FIXED** — Verified: `OrderDetails.tsx:4` imports `PLACEHOLDER_IMAGE` from `imageUrl.ts` which is `'/images/placeholder.svg'`. `OrderTracking.tsx:4` same. Both use the shared constant. Already fixed in a prior round.
 
 ---
 

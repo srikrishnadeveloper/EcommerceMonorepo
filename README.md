@@ -111,7 +111,7 @@ npm run install:all
 | Service | URL | Credentials |
 |---------|-----|-------------|
 | **Customer Store** | http://localhost:5177 | Register new account |
-| **Admin Dashboard** | http://localhost:8091 | `superadmin` / `Admin@12345` |
+| **Admin Dashboard** | http://localhost:8091 | `superadmin` (password set via `SUPERADMIN_PASSWORD` env var; see `backend/scripts/createSuperAdmin.js`) |
 | **API Documentation** | http://localhost:5001/api | - |
 | **MongoDB** | mongodb://localhost:28000 | - |
 
