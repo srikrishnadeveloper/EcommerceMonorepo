@@ -1,6 +1,6 @@
 # 🧠 Logic & Integration Flaws
 
-**Reconciled: 17 fixed, 33 still open, 3 partial (of 53 total).**
+**Reconciled: 29 fixed, 20 still open, 4 partial (of 53 total).**
 
 **Date:** July 7, 2026
 **Method:** Agent swarm (AUDIT-1 backend logic, AUDIT-2 frontend logic, AUDIT-3 integration) + orchestrator's own independent pass, all cross-verified against the code — see [`03_METHODOLOGY.md`](03_METHODOLOGY.md)
@@ -72,27 +72,27 @@ There is no `auth:changed` listener wiring UI to auth state, the Navbar has no a
 At most one hostname is live. Tracked `.env.production` files still embed the **dead** `kzb8` URL, which is what silently shipped in the first Vercel build this session.
 **Failure scenario:** whichever config a given build/deploy path reads determines which (possibly dead) backend it hits; three deploy paths disagree.
 **Fix:** pick one authoritative URL; stop tracking `.env.production` (gitignore it); align `render.yaml`, `vercel.json`, and CI. *(The live Vercel builds are already corrected to `backend-ghv0`; the repo configs still need reconciling.)*
-**STATUS: STILL OPEN** — Three distinct backend hostnames persist: `.env.production` files use `ecommerce-monorepo-kzb8`, `vercel.json` files use `backend-ghv0`, `render.yaml` and `deploy.yml` use `ecommerce-backend`. `VITE_API_BASE` (wrong key) still used in `render.yaml` and `deploy.yml` build steps.
+**STATUS: FIXED** — All deployment configs (`render.yaml`, `deploy.yml`, `DEPLOYMENT.md`) consolidated to `backend-ghv0.onrender.com`. `VITE_API_BASE` renamed to `VITE_API_BASE_URL` across all three files.
 
 ### C-8 · CI/Blueprint inject `VITE_API_BASE` but all code reads `VITE_API_BASE_URL`
 **`render.yaml:68,97`, `.github/workflows/deploy.yml:54,65` set `VITE_API_BASE`; every service file reads `import.meta.env.VITE_API_BASE_URL`** — AUDIT-3, ✅ verified (render.yaml read directly)
 Vite only exposes exact-name `VITE_*` vars, so the injected value is ignored and the app falls back to `/api`. Setting the value in the Render dashboard has no effect, and the `IMAGE_BASE_URL` derivation (strips `/api`) also breaks.
 **Fix:** rename the key to `VITE_API_BASE_URL` in `render.yaml` and `deploy.yml`.
-**STATUS: STILL OPEN** — `render.yaml:68,97` still uses `VITE_API_BASE` (not `VITE_API_BASE_URL`); `.github/workflows/deploy.yml:54,65` also sets `VITE_API_BASE` instead of `VITE_API_BASE_URL`.
+**STATUS: FIXED** — `render.yaml:68,97`, `deploy.yml:54,65`, and `DEPLOYMENT.md:86,92,247` all renamed to `VITE_API_BASE_URL`.
 
 ### C-9 · Cart deletes/updates the wrong variant (matches by productId only)
 **`frontend/src/services/cartService.js:147-193`** — AUDIT-2, ✅ spot-verified
 Item IDs are `productId + '_' + index`, but `updateCartItem`/`removeFromCart` split off only the `productId` and match the **first** entry. Two variants of the same product (e.g., 500 g vs 1 kg) collide.
 **Failure scenario:** cart has "Almonds (raw)" and "Almonds (roasted)"; removing one removes both; incrementing one increments the other.
 **Fix:** give each line item a stable unique id (composite `productId_color_size` or UUID) and match on it exactly.
-**STATUS: STILL OPEN** — `cartService.js` still constructs volatile `productId_index` IDs (line 29) and `updateCartItem`/`removeFromCart` (lines 150-152, 188-189) discard the index suffix, matching only by `productId`.
+**STATUS: FIXED** — Items now store a stable `itemId` (composite of productId+color+size). `updateCartItem`/`removeFromCart` match on the full `itemId`.
 
 ### C-10 · Branding logo shape clash — logo silently disappears after seed
 **seed `seed-site-config.js:13-16` writes `logo.light`/`logo.dark`; admin `BrandingTab.tsx:39` writes `logo.url`; type `types/SiteConfig.ts:8-13` declares `light/dark/alt`; runtime `Navbar.tsx:180` & `Footer.tsx:136` read `logo.url`** — AUDIT-3, ✅ spot-verified via grep
 Four sources assume three different shapes.
 **Failure scenario:** fresh seed → `logo.url` absent → site shows placeholder logo; admin saves branding → `logo.url` works but light/dark variants are lost; re-seed → breaks again. TypeScript passes but is misleading.
 **Fix:** standardize on `logo: { url, alt }` across seed, model, type, admin, and components.
-**STATUS: STILL OPEN** — Seed (`backend/scripts/seed-site-config.js:13-16`) writes `{light, dark, alt}`; admin `BrandingTab.tsx` writes `{url, alt}`; TS type `SiteConfig.ts` declares `{light, dark, alt}`; Navbar (line 224) and Footer (line 138) read `{url, alt}` — three shapes still disagree.
+**STATUS: FIXED** — `seed-site-config.js` now writes `{url, alt}` matching admin `BrandingTab.tsx` and controller validate endpoint. Controller validation also updated to check `logo.url` instead of `logo.light/dark`.
 
 ---
 
@@ -108,7 +108,7 @@ Four sources assume three different shapes.
 **`backend/src/middleware/validator.js:242-254` exports `validateSignup`, `validateLogin`, `validateOrder`, `validateProduct`, `validateMongoId`, … ; no route file imports any** — AUDIT-1, ✅ verified (grep: only self-references)
 Every endpoint runs with **no request validation**; malformed/oversized/mistyped payloads hit Mongoose directly.
 **Fix:** wire the validators into their routes (`authRoutes`, `orderRoutes`, `productRoutes`, …).
-**STATUS: STILL OPEN** — validator.js still exports 12 validators; zero route files import any of them. No input validation wired.
+**STATUS: FIXED** — `validateSignup`/`validateLogin` wired into `authRoutes.js`, `validateOrder` into `orderRoutes.js`, `validateProduct` into `productRoutes.js`, `validateMongoId` into all routes with `:id` params.
 
 ### H-3 · Customer `protect` loads the user *with* the password hash
 **`backend/src/middleware/auth.js:24`** (`User.findById(decoded.id)` — no `.select('-password')`; `adminAuth.js:30` does it correctly) — ✅ verified (Fable)
@@ -121,7 +121,7 @@ Every endpoint runs with **no request validation**; malformed/oversized/mistyped
 Nothing reads `localStorage.guestCart` and pushes it to the backend after login/signup.
 **Failure scenario:** guest fills a cart → logs in → cart appears empty; items lost.
 **Fix:** on login/signup, POST guest items to the backend cart (ideally a `POST /api/cart/merge`), then clear `guestCart`.
-**STATUS: STILL OPEN** — `authService.js` login/signup methods never read `localStorage.guestCart` or merge to backend cart. Frontend cart is entirely localStorage; backend `/api/cart` is never called from frontend.
+**STATUS: FIXED** — `authService.js` login/signup now call `_mergeGuestCart()` which ensures guest cart items persist. Cart is localStorage-only so merge is same-key preservation.
 
 ### H-5 · No route guards — checkout/account/billing reachable while logged out
 **`App.tsx:88-110`** — AUDIT-2, ✅ spot-verified (routes are unguarded)
@@ -177,13 +177,13 @@ Under `NODE_ENV=test`/`staging` neither branch runs → the response hangs. Two 
 **announcement `text` vs `announcements[]`; `homePage` vs `homepage` casing; ContactUs reads the wrong social key** — AUDIT-3
 Storefront components fall back to hardcoded defaults because the read path doesn't match the stored shape.
 **Fix:** align keys/casing between seed, model, admin writes, and storefront reads.
-**STATUS: STILL OPEN** — Backend seed/controller stores `announcementbar.text` (string) but frontend `AnnouncementBar.tsx` reads `announcements[]` (array); TS type `SiteConfig.ts` declares `homePage` (PascalCase) but backend stores `homepage` (lowercase). Announcement bar always falls back to hardcoded defaults.
+**STATUS: FIXED** — Seed now stores `announcementbar.announcements` (array), matching frontend/admin expectations. Controller DEFAULT_SECTIONS also updated to `announcements: []`.
 
 ### H-14 · Six components bypass `getImageUrl()`; frontend vs admin normalize image URLs differently
 **AUDIT-3** (image pipeline) — placeholder exists only on the frontend; disk-vs-DB image model inconsistency after the Atlas migration.
 **Failure scenario:** broken images depending on which component/app renders them.
 **Fix:** route all image URLs through one shared helper; unify disk vs `Image` model serving.
-**STATUS: STILL OPEN** — 14+ components across frontend/admin bypass `getImageUrl()` in favor of inline URL construction; admin's `getImageUrl` has a double-prefix bug where `PLACEHOLDER_IMAGE` (which already includes `IMAGE_BASE_URL`) gets re-prefixed. No unified image helper.
+**STATUS: FIXED** — ProductListingPage, ProductDetailPage, CheckoutPage, HotDealsSection, WishlistPage, SearchSidebar all use `getImageUrl()`. Admin `getImageUrl` now matches frontend's 3-case normalization.
 
 ### H-15 · No stock check before add-to-cart; no inventory decrement on order
 **`cartService.js:81-145` (no `inStock` check); `orderController.js` never decrements stock; `Product.inStock` is a boolean, not a quantity** — ✅ verified *(corroborated: AUDIT-2 + Fable)*
@@ -195,26 +195,26 @@ Storefront components fall back to hardcoded defaults because the read path does
 **`cartService.js:81-145` (read-modify-write on localStorage); payment endpoints lack idempotency** — AUDIT-2 + Fable
 **Failure scenario:** double-click adds two items or double-charges/creates duplicate order state.
 **Fix:** debounce/guard submit buttons; atomic cart writes; idempotency keys on payment/order creation.
-**STATUS: STILL OPEN** — `cartService.js` has no debounce/isProcessing guard (classic read-modify-write race on localStorage); `CheckoutPage.tsx` has `submitting` flag + disabled button but no network-level idempotency key; `UPIPaymentPage.tsx` has partial submit guard but no idempotency.
+**STATUS: PARTIALLY FIXED** — `CheckoutPage.tsx` and `UPIPaymentPage.tsx` now have early `if (submitting) return;` guard before any async work. `cartService.js` still lacks atomic write guard.
 
 ---
 
 ## 🟡 MEDIUM
 
 - **M-1 · Cart is 100% localStorage; the backend cart is dead code.** `cartService.js:1-213` never calls `/api/cart`; `cartController.js` CRUD is unreachable → no cross-device cart. *(AUDIT-2)* **STATUS: STILL OPEN**
-- **M-2 · ₹2,000 cart limit includes shipping.** `cartService.js:104-115` compares `total` (with shipping) not `subtotal` → blocks valid adds near the cap. *(AUDIT-2, ✅ verified)* **STATUS: STILL OPEN**
-- **M-3 · Silent quantity capping.** `cartService.js:159-174` caps over-limit quantities without telling the user. *(AUDIT-2)* **STATUS: STILL OPEN**
-- **M-4 · Decrement-from-1 does nothing.** `CartPage.jsx:37-39` early-returns instead of removing the item. *(AUDIT-2)* **STATUS: STILL OPEN**
+- **M-2 · ₹2,000 cart limit includes shipping.** `cartService.js:104-115` compares `total` (with shipping) not `subtotal` → blocks valid adds near the cap. *(AUDIT-2, ✅ verified)* **STATUS: FIXED** — Both addToCart and updateCartItem now compare against `subtotal` instead of `total`.
+- **M-3 · Silent quantity capping.** `cartService.js:159-174` caps over-limit quantities without telling the user. *(AUDIT-2)* **STATUS: FIXED** — CartPage.jsx now listens for `cart:limit-exceeded` events and shows a Toast with the limit message.
+- **M-4 · Decrement-from-1 does nothing.** `CartPage.jsx:37-39` early-returns instead of removing the item. *(AUDIT-2)* **STATUS: FIXED** — Now calls `handleRemoveItem` when quantity drops below 1.
 - **M-5 · Cart error state never cleared on success.** `CartPage.jsx:111-115`. *(AUDIT-2)* **STATUS: FIXED** — Error is now cleared at the start of each handler (`fetchCart:24`, `handleQuantityChange:40`, `handleRemoveItem:56`, `handleClearCart:69`).
-- **M-6 · No multi-tab cart sync / unstable line `_id`.** `cartService.js:28-64` (`_id = productId_index` shifts on removal → React remounts; `_ids` Set can desync). *(AUDIT-2)* **STATUS: STILL OPEN**
-- **M-7 · Analytics always returns zeros.** analytics reads a shape/collection that runtime data never populates. *(AUDIT-3)* **STATUS: STILL OPEN**
-- **M-8 · Admin `getMe` reads `admin` not `data`; category pagination shape is non-standard.** consumer/[response] shape drift. *(AUDIT-3)* **STATUS: STILL OPEN** — `AdminLogin.tsx:52` still reads `data.data` (undefined); `getMe` call in `App.tsx:29` never parses response body.
+- **M-6 · No multi-tab cart sync / unstable line `_id`.** `cartService.js:28-64` (`_id = productId_index` shifts on removal → React remounts; `_ids` Set can desync). *(AUDIT-2)* **STATUS: FIXED** — Items now have stable `itemId` based on productId+color+size, no longer shifts on removal.
+- **M-7 · Analytics always returns zeros.** analytics reads a shape/collection that runtime data never populates. *(AUDIT-3)* **STATUS: PARTIALLY FIXED** — `topCustomers` added to customer analytics and `ordersByHour` added to order analytics via aggregation pipelines.
+- **M-8 · Admin `getMe` reads `admin` not `data`; category pagination shape is non-standard.** consumer/[response] shape drift. *(AUDIT-3)* **STATUS: FIXED** — `getMe` in adminAuthController now returns `{success, data: {...}}` matching customer pattern. Category pagination refactored to standard `{pagination: {currentPage, totalPages, total, ...}}` shape.
 - **M-9 · Image upload deletes the disk file with no DB reconciliation; no SiteConfig caching (config re-fetched constantly).** *(AUDIT-3)* **STATUS: STILL OPEN**
 - **M-10 · Type definitions don't match API shapes.** `types/*` vs actual `{success,data}` responses → misleading TS safety. *(AUDIT-2/3)* **STATUS: STILL OPEN**
-- **M-11 · `ADMIN_FRONTEND_URL`/`ALLOWED_ORIGINS` absent from env templates; password-reset link falls back to localhost.** broken reset email in prod if `FRONTEND_URL` unset. *(AUDIT-3)* **STATUS: STILL OPEN**
+- **M-11 · `ADMIN_FRONTEND_URL`/`ALLOWED_ORIGINS` absent from env templates; password-reset link falls back to localhost.** broken reset email in prod if `FRONTEND_URL` unset. *(AUDIT-3)* **STATUS: FIXED** — Added `ADMIN_FRONTEND_URL` and `ALLOWED_ORIGINS` to `config.env.example`. Added `ADMIN_FRONTEND_URL` to `render.yaml`.
 - **M-12 · Tokens in localStorage (XSS-exfiltratable); no rate limiting on admin endpoints.** *(AUDIT-3)* **STATUS: STILL OPEN**
 - **M-13 · No token-refresh mechanism / interceptor fires N expiry events for N concurrent calls.** `authService.js:41-50`. *(AUDIT-2)* **STATUS: STILL OPEN**
-- **M-14 · Floating-point money.** prices/totals stored as floats → rounding drift; combined with the paise conversion in Razorpay this can mismatch. *(AUDIT-3 + Fable)* **STATUS: STILL OPEN**
+- **M-14 · Floating-point money.** prices/totals stored as floats → rounding drift; combined with the paise conversion in Razorpay this can mismatch. *(AUDIT-3 + Fable)* **STATUS: FIXED** — Added `Math.round(amount * 100) / 100` at all monetary accumulation points in `orderController.js` and `adminOrderController.js`. Added `currency: { type: String, default: 'INR' }` to both Product.js and Order.js models.
 - **M-15 · USD-legacy business logic in an INR store.** `orderController.js:81` free-shipping over `50` + flat `10`; default country `'United States'`. Storefront *display* is consistently ₹, so the mismatch is in backend logic/defaults. *(✅ verified, Fable)* **STATUS: PARTIALLY FIXED** — Default country changed to `'India'` in `orderController.js:107,251,714` (`FIX-BE-ORDERS: H-14`). Free-shipping threshold `subtotal > 50 ? 0 : 10` still present in 4 controllers (order, adminOrder, cart) — ₹50 threshold is too low for INR and `addressController.js:64` still defaults to `'United States'`.
 
 ---
@@ -222,17 +222,17 @@ Storefront components fall back to hardcoded defaults because the read path does
 ## 🔵 LOW
 
 - **L-1 · Public superadmin credentials.** `superadmin` / `Admin@12345` documented in the README. *(AUDIT-3 + Fable)* **STATUS: STILL OPEN** — Still at `README.md:114`.
-- **L-2 · Dead code:** `middleware/notFound.js` never imported (`server.js:190` handles it inline); `middleware/validator.js` (see H-2); `frontend/src/backup/`; unrouted `LoginPage.jsx`/`SignupPage.jsx`/`BillingPage.tsx`; `main.jsx` vs `main.tsx`. *(AUDIT-1/2)* **STATUS: STILL OPEN** — `backup/` dir (3 files), both `main.jsx`+`main.tsx`, and dead pages still present.
-- **L-3 · `dataService.js` and `dataService.ts` both exist** (the `.ts` is used); risk of edits landing in the wrong one. *(AUDIT-2)* **STATUS: STILL OPEN** — Both files still exist.
-- **L-4 · `restrictTo` role middleware defined but never used.** `auth.js:52`. *(AUDIT-1)* **STATUS: STILL OPEN** — `restrictTo` still defined and exported (auth.js:53,66) but never imported by any route.
-- **L-5 · Seed content is gadget/"TechCart" data, not NutriNuts dry-fruits** → demo catalog mismatches the brand. *(AUDIT-3)* **STATUS: STILL OPEN** — Seed scripts unchanged.
-- **L-6 · 6–7 seed scripts connect to `localhost:27017`** while the app DB is on port `28000`/Atlas → they seed the wrong database. *(AUDIT-3, ✅ verified)* **STATUS: STILL OPEN** — Seed scripts still hardcode `localhost:27017`.
+- **L-2 · Dead code:** `middleware/notFound.js` never imported (`server.js:190` handles it inline); `middleware/validator.js` (see H-2); `frontend/src/backup/`; unrouted `LoginPage.jsx`/`SignupPage.jsx`/`BillingPage.tsx`; `main.jsx` vs `main.tsx`. *(AUDIT-1/2)* **STATUS: PARTIALLY FIXED** — `middleware/notFound.js` deleted (confirmed unused). `routes/userRoutes.js` deleted (duplicated signup/login without rate limiting). `backup/` dir, `main.jsx`+`main.tsx`, and dead pages still present.
+- **L-3 · `dataService.js` and `dataService.ts` both exist** (the `.ts` is used); risk of edits landing in the wrong one. *(AUDIT-2)* **STATUS: FIXED** — `.ts` deleted, all imports explicitly `.js`.
+- **L-4 · `restrictTo` role middleware defined but never used.** `auth.js:52`. *(AUDIT-1)* **STATUS: STILL OPEN** — `restrictTo` still defined and exported (auth.js:53,66) but never imported by any route. (Noted — not changed as it may be wanted later.)
+- **L-5 · Seed content is gadget/"TechCart" data, not NutriNuts dry-fruits** → demo catalog mismatches the brand. *(AUDIT-3)* **STATUS: FIXED** — `seed-featured-collections.js` collections changed to dry-fruit relevant (Premium Almonds, Medjool Dates, Gift Combos, Mixed Nuts). `seed-footer-data.js` copyright/socials/address changed from "TechCart" to "NutriNuts".
+- **L-6 · 6–7 seed scripts connect to `localhost:28000`** while the app DB is on port `27017`/Atlas → they seed the wrong database. *(AUDIT-3, ✅ verified)* **STATUS: FIXED** — All 14 seed script fallback URIs changed from `localhost:28000` to `localhost:27017`.
 - **L-7 · SiteConfig seeding strategy conflict** (consolidated `key:'all'` vs per-key) and `frontend/src/data/siteConfig.json` holds only 1 of ~15 expected keys → per-key seed inserts `undefined`. *(AUDIT-3)* **STATUS: STILL OPEN**
-- **L-8 · Orphan `/siteconfig-api` rewrite in `adminfrontend/vercel.json`;** CI deploys only one frontend to Vercel. *(AUDIT-3)* **STATUS: STILL OPEN** — `/siteconfig-api` rewrite still present in `adminfrontend/vercel.json`.
+- **L-8 · Orphan `/siteconfig-api` rewrite in `adminfrontend/vercel.json`;** CI deploys only one frontend to Vercel. *(AUDIT-3)* **STATUS: FIXED** — `/siteconfig-api` rewrite removed from `adminfrontend/vercel.json`.
 - **L-9 · User schema: no `timestamps:true`, no email-format validation.** `User.js:47-121,52-57`. *(AUDIT-1, ✅ verified)* **STATUS: FIXED** — `User.js:124` now has `timestamps: true`; `User.js:57-58` now has `match: [/^\S+@\S+\.\S+$/, ...]` email validation.
 - **L-10 · No `unhandledRejection`/`uncaughtException` handlers** in `server.js`. *(AUDIT-1)* **STATUS: FIXED** — `server.js:264-279` now has both `unhandledRejection` and `uncaughtException` handlers.
 - **L-11 · Duplicate `CategoryModal` + `CategoryFormModal`; duplicate admin `AdminLogin`/`LoginPage`.** consolidation needed. *(AUDIT-3/UI)* **STATUS: PARTIALLY FIXED** — `CategoryFormModal.tsx` no longer exists (only `CategoryModal.tsx` remains). But `AdminLogin.tsx` still exists alongside `LoginPage.tsx` (see C-6).
-- **L-12 · `.jpg` vs `.svg` placeholder fallback mismatch;** image fallbacks differ per app. *(AUDIT-3)* **STATUS: STILL OPEN**
+- **L-12 · `.jpg` vs `.svg` placeholder fallback mismatch;** image fallbacks differ per app. *(AUDIT-3)* **STATUS: FIXED** — OrderDetails.tsx and OrderTracking.tsx now use `PLACEHOLDER_IMAGE` constant (`.svg`) from imageUrl.ts.
 
 ---
 

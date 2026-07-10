@@ -51,7 +51,7 @@ jobs:
         working-directory: ./frontend
         run: npm run build
         env:
-          VITE_API_BASE: https://ecommerce-backend.onrender.com/api
+          VITE_API_BASE_URL: https://backend-ghv0.onrender.com/api
 
       # Verify Admin builds
       - name: Install Admin Dependencies
@@ -62,7 +62,7 @@ jobs:
         working-directory: ./adminfrontend
         run: npm run build
         env:
-          VITE_API_BASE: https://ecommerce-backend.onrender.com/api
+          VITE_API_BASE_URL: https://backend-ghv0.onrender.com/api
 
   # -------------------------------------------------------------------------
   # 2. Deploy via Render API (optional - autoDeploy usually handles this)
@@ -125,7 +125,7 @@ jobs:
             --token=${{ secrets.VERCEL_TOKEN }} \
             --name="adminfrontend-pi" || true
         env:
-          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL || 'https://ecommerce-monorepo-kzb8.onrender.com/api' }}
+          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL || 'https://backend-ghv0.onrender.com/api' }}
         continue-on-error: true
 
       - name: Deployment Status

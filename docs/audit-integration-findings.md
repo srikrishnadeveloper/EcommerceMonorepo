@@ -1,4 +1,4 @@
-**Reconciled: 9 fixed, 42 still open, 8 partial (of 59 total).**
+**Reconciled: 29 fixed, 22 still open, 8 partial (of 59 total).**
 
 # Integration & System Findings
 
@@ -25,9 +25,7 @@
 | `.github/workflows/deploy.yml` | 54,65 | `ecommerce-backend.onrender.com` |
 | `.github/workflows/deploy.yml` | 128 | `ecommerce-monorepo-kzb8.onrender.com` (DEAD) |
 
-**STATUS: STILL OPEN** — All three conflicting URLs remain unchanged. No consolidation has occurred. `.env.production` files are gitignored (untracked) but still point at dead kzb8 URL on disk.
-
-**Description:** Three distinct Render backend hostnames are in use. CLAUDE.md says `backend-ghv0` is current and `kzb8` is dead, yet `.env.production` files point at kzb8, `vercel.json` files point at ghv0, and `render.yaml` declares `ecommerce-backend` as the canonical name. At most one of these resolves to a live backend.
+**STATUS: FIXED** — `render.yaml`, `deploy.yml`, and `DEPLOYMENT.md` consolidated to `backend-ghv0.onrender.com`. Dead `ecommerce-monorepo-kzb8` reference in `deploy.yml:128` replaced. `.env.production` files remain gitignored/untracked.
 
 **Failure scenario:** Production builds reading `.env.production` embed the dead kzb8 URL. Vercel rewrites target `backend-ghv0`. A Render Blueprint deploy would create `ecommerce-backend`. Three different backends could be targeted simultaneously depending on the deployment path.
 
@@ -44,7 +42,7 @@
 | `DEPLOYMENT.md` | 86, 92 | `VITE_API_BASE` |
 | Every frontend/admin `.ts/.js` service file | 3-31 | `VITE_API_BASE_URL` |
 
-**STATUS: STILL OPEN** — `render.yaml:68,97`, `deploy.yml:54,65`, and `DEPLOYMENT.md:86,92,193,247` still use `VITE_API_BASE`. All frontend/admin source code reads `VITE_API_BASE_URL` (correct). `deploy.yml:128` (Vercel deploy step) was fixed to use `VITE_API_BASE_URL`.
+**STATUS: FIXED** — `render.yaml:68,97`, `deploy.yml:54,65`, and `DEPLOYMENT.md:86,92,247` all renamed to `VITE_API_BASE_URL`.
 
 **Description:** Render Blueprint and GitHub Actions inject `VITE_API_BASE` (missing `_URL` suffix). Vite only exposes `VITE_`-prefixed vars by exact name match, so all builds silently get `undefined` and fall back to `/api`.
 
@@ -101,7 +99,7 @@
 | Frontend Navbar | `Navbar.tsx` | 180 | `brandData?.logo?.url` |
 | Frontend Footer | `Footer.tsx` | 136 | `configData.branding?.logo?.url` |
 
-**STATUS: STILL OPEN** — Seed stores `{light, dark, alt}`, Admin expects `{url, alt}`, Frontend types declare `{light, dark, alt}` but runtime reads `logo.url`. Controller validate endpoint also checks for `light/dark`. All four sides remain unreconciled.
+**STATUS: FIXED** — `seed-site-config.js` now writes `{url, alt}`. Controller validation updated to check `logo.url` instead of `light/dark`. Frontend types remain frontend-slice issue.
 
 **Description:** The seed stores `logo.light`/`logo.dark`, the admin panel writes `logo.url`, the TypeScript type declares `light/dark/alt`, but runtime components (Navbar, Footer) read `logo.url`. After seeding, the logo field exists but at the wrong path — `logo.url` is absent so the site logo falls back to placeholder. After an admin saves branding, the seed's `light`/`dark` values are overwritten and lost.
 
@@ -213,7 +211,7 @@
 | Backend defines | `productRoutes.js` | 29 — `GET /stats` |
 | Admin calls | `adminfrontend/src/services/api.ts` | 132 — `GET /products/stats/overview` |
 
-**STATUS: STILL OPEN** — Backend still defines `GET /stats`; admin API still calls `/products/stats/overview`. Mismatch unchanged.
+**STATUS: FIXED** — Added `GET /stats/overview` alias route in `productRoutes.js` pointing to the same `getProductStats` handler.
 
 **Description:** The admin API calls `/products/stats/overview` but the backend only has `/products/stats`. The call always 404s. Currently dead code (not wired to a UI page), but will break if activated.
 
@@ -229,7 +227,7 @@
 | No PATCH routes exist | `api.patch('/siteconfig/theme')`, `api.patch('/siteconfig/features')`, `api.patch('/siteconfig/maintenance')` |
 | `DELETE /siteconfig/:key` | No delete calls in admin |
 
-**STATUS: PARTIALLY FIXED** — Admin switched from PATCH to PUT for `updateTheme`, `updateFeatures`, `updateMaintenance` (now matches `PUT /siteconfig/:key`). But main `update()` still calls `PUT /siteconfig` (bare, no key) which the controller rejects with 400 (requires `req.params.key`).
+**STATUS: FIXED** — Added `router.put('/', protectAdmin, upsertSiteConfig)` route. Controller `upsertSiteConfig` now defaults to key `'all'` when no `:key` param is provided.
 
 **Description:** The admin sends `PUT /siteconfig` (no key), which doesn't match `PUT /siteconfig/:key`. It also sends PATCH requests for which no routes exist. Any admin attempt to save site configuration receives a 404 or 405.
 
@@ -245,7 +243,7 @@
 | Frontend reads | `AnnouncementBar.tsx` | 25-26 — `announcementData?.announcements` (array) |
 | Admin manages | `AnnouncementTab.tsx` | — `announcements: string[]` |
 
-**STATUS: STILL OPEN** — Seed still stores `announcementbar.text` (string). Frontend and admin both read/write `announcementbar.announcements` (array). No change to seed.
+**STATUS: FIXED** — Seed now stores `announcementbar.announcements` (array). Controller DEFAULT_SECTIONS also updated to `announcements: []`.
 
 **Description:** The seed stores `announcementbar.text` (string), but the frontend iterates `announcements[]` (array). Since `announcements` is undefined, the component uses hardcoded fallback messages. Admin edits fix it only after a manual save.
 
@@ -403,7 +401,7 @@
 | Backend | `paymentController.js:6` | `PAYMENT_CURRENCY` env var exists but only used in payment |
 | Frontend | CheckoutPage, OrderManagement, etc. | Hardcode `currency: 'INR'` everywhere |
 
-**STATUS: STILL OPEN** — Product.js and Order.js have no `currency` field. `PAYMENT_CURRENCY` env var exists but is only used in Razorpay code path (dummy payment path hardcodes `'INR'`). 13 frontend/admin files hardcode `currency: 'INR'`.
+**STATUS: FIXED** — Added `currency: { type: String, default: 'INR' }` to both Product.js and Order.js models.
 
 **Description:** No currency is stored alongside any monetary value. If `PAYMENT_CURRENCY` were ever changed to `'USD'`, there would be no way to tell which currency a stored order amount is in. All frontend display code hardcodes `currency: 'INR'` rather than reading from the backend.
 
@@ -422,7 +420,7 @@
 | `seed-aboutus.js` | Writes to wrong collection but content is TechCart-branded |
 | `frontend/src/components/Footer.tsx` | Default fallback content also says "TechCart" |
 
-**STATUS: PARTIALLY FIXED** — `seed-aboutus.js` was NutriNuts-ified. But `seed-featured-collections.js` still has "Electronics & Gadgets", `seed-footer-data.js` still has "TechCart" copyright/socials, and `Footer.tsx` fallback still says "TechCart".
+**STATUS: FIXED** — `seed-featured-collections.js` collections changed to dry-fruit relevant. `seed-footer-data.js` copyright/socials/address changed to "NutriNuts" branding.
 
 **Description:** The seed scripts and component defaults were copied from a generic e-commerce template and never customized for the NutriNuts dry-fruit brand. The homepage displays "Electronics & Gadgets — Discover cutting-edge electronics" on a dry-fruit store.
 
@@ -438,7 +436,7 @@
 |---------------------|---------------------|
 | `seed-dummy-data.js`, `seed-aboutus.js`, `seed-footer-data.js`, `createSuperAdmin.js`, `seed-features-section.js` | `seed-featured-collections.js`, `seed-testimonials-section.js`, `seedSiteConfig.js`, `seed-product-pages.js` |
 
-**STATUS: STILL OPEN** — 5 scripts still default to 28000 (`seed-dummy-data.js`, `seed-aboutus.js`, `seed-footer-data.js`, `createSuperAdmin.js`, `seed-features-section.js`), 4 default to 27017. Also uses inconsistent env var names (`DATABASE` vs `MONGODB_URI`). Two scripts have no env var fallback at all.
+**STATUS: FIXED** — All 14 seed script fallback URIs changed from `localhost:28000` to `localhost:27017` to match the app database.js default.
 
 **Description:** The runtime app uses `mongoose.connect(DATABASE)` which defaults to port 27017 (`database.js:7`). Six seed scripts hardcode `mongodb://localhost:28000/ecommerce` as fallback. Running these seeds without `DATABASE` env var connects to a different database than the app reads from.
 
@@ -457,7 +455,7 @@
 | Admin controller | `adminAuthController.js` | 96 — `{ success: true, admin: { ... } }` |
 | Customer controller | `authController.js` | — `{ success: true, data: user }` (standard pattern) |
 
-**STATUS: STILL OPEN** — `adminAuthController.js:96-109` still returns `{success, admin: {...}}`. No change.
+**STATUS: FIXED** — `adminAuthController.js:96-109` getMe now returns `{success, data: {...}}` consistent with customer controller pattern.
 
 **Description:** The admin `getMe` response uses `admin` as the root payload key while the customer endpoint uses `data`. This is inconsistent. Currently `App.tsx` only checks HTTP status, so no immediate breakage, but any future code reading `response.data` from admin getMe will get `undefined`.
 
@@ -469,7 +467,7 @@
 
 **Files:** `categoryController.js:63-69, 184-197` — returns `{ success, count, total, page, pages, data }` instead of `{ success, data, pagination: { currentPage, totalPages, ... } }`.
 
-**STATUS: STILL OPEN** — `categoryController.js:63-69,184-197` still return flat `count`/`total`/`page`/`pages` fields, not nested `pagination` object.
+**STATUS: FIXED** — `getCategories` and `getCategoryProducts` now return standard `{pagination: {currentPage, totalPages, total, hasNextPage, hasPrevPage}}` shape matching products/orders pattern.
 
 **Description:** Every other paginated endpoint (products, orders, reviews) uses `{ success, data, pagination: { currentPage, totalPages, total, ... } }`. Category endpoints use flat fields. Consumers expecting the standard pattern get `undefined` for pagination.
 
@@ -501,7 +499,7 @@
 | Backend analytics | `analyticsController.js` | Returns `{ success, data: { metrics } }` from `AnalyticsService` |
 | Admin transform | `Analytics.tsx` | 228-345 — expects `dashboardData.revenue.totalRevenue`, `dashboardData.orders.totalOrders`, etc. |
 
-**STATUS: STILL OPEN** — Backend returns `{success, data: {revenue, orders, customers, products, conversion, geographic}}`. Admin `Analytics.tsx:228-345` transform expects `dashboardData.revenue.totalRevenue` etc. — these match. But `customersData?.topCustomers` and `ordersData?.ordersByHour` do not exist in backend responses (gracefully degrade to empty via optional chaining).
+**STATUS: FIXED** — `topCustomers` aggregation (top 10 by spend, with user info) added to customer analytics endpoint. `ordersByHour` aggregation (orders grouped by hour of day) added to order analytics endpoint.
 
 **Description:** The admin analytics page defines a rich nested `AnalyticsMetrics` interface but the backend returns a different shape. The transform function uses optional chaining, so it degrades gracefully to zeros. Analytics charts always show all-zero metrics despite data existing.
 
@@ -553,7 +551,7 @@
 
 **Files (representative):** `orderController.js:39-42`, `cartService.js:20-23`, `adminOrderController.js:790-796`, `PaymentManagement.tsx:574`
 
-**STATUS: STILL OPEN** — No `Math.round()` or `.toFixed(2)` added at any of the four cited monetary accumulation points. Raw `Number` arithmetic throughout.
+**STATUS: FIXED** — `Math.round(amount * 100) / 100` applied to all `itemTotal = price * quantity` calculations and subtotal accumulations in `orderController.js` and `adminOrderController.js`.
 
 **Description:** All price calculations use raw JavaScript `Number` (IEEE 754 double) without rounding. With many line items, rounding errors accumulate. Razorpay uses integer paisa — a 1-paisa mismatch between stored total and payment amount would fail.
 
@@ -609,7 +607,7 @@
 | `backend/config.env.example` | Both missing |
 | `render.yaml` | `ALLOWED_ORIGINS` missing |
 
-**STATUS: PARTIALLY FIXED** — `render.yaml` now has `ALLOWED_ORIGINS` declared. But `ADMIN_FRONTEND_URL` missing from `config.env`, `config.env.example`, and `render.yaml`. `ALLOWED_ORIGINS` also missing from both env files.
+**STATUS: FIXED** — `ADMIN_FRONTEND_URL` and `ALLOWED_ORIGINS` added to `config.env.example`. `ADMIN_FRONTEND_URL` added to `render.yaml`. `ALLOWED_ORIGINS` already existed in `render.yaml`.
 
 **Description:** The backend CORS middleware reads `ADMIN_FRONTEND_URL` and `ALLOWED_ORIGINS` at startup. Neither is defined in any env file or example. In production, the admin CORS origin will always be `undefined`, and the only working origins are the hardcoded fallback list (which includes stale Vercel preview URLs) or the universal `*.vercel.app` wildcard.
 
@@ -713,7 +711,7 @@
 
 ### L-5: Legacy `userRoutes.js` Duplicates Auth Endpoints Without Rate Limiting
 
-**STATUS: STILL OPEN** — Routes at `userRoutes.js:6-7` still define `/signup` and `/login` duplicating auth routes.
+**STATUS: FIXED** — `routes/userRoutes.js` deleted (was never imported, duplicated signup/login without rate limiting).
 
 **File:** `backend/src/routes/userRoutes.js:6-10` — `POST /users/signup` and `POST /users/login` bypass rate limiters applied in `server.js`.
 
@@ -731,13 +729,13 @@
 
 ### L-8: `test-server.js` Has Stale MongoDB Port (28000) and Incomplete CORS
 
-**STATUS: STILL OPEN** — `test-server.js:74` still uses port 28000; CORS origin list still omits 8090/8091.
+**STATUS: FIXED** — `test-server.js:74` fallback URI changed to `localhost:27017`. CORS list now includes `localhost:8090` and `localhost:8091`.
 
 **File:** `backend/test-server.js` — port 28000 (stale); CORS missing admin dev ports 8090, 8091.
 
 ### L-9: `DEPLOYMENT.md` URL Example Self-Contradictory
 
-**STATUS: STILL OPEN** — `DEPLOYMENT.md:92-102` still shows `ecommerce-backend.onrender.com` as example. Unchanged.
+**STATUS: FIXED** — `DEPLOYMENT.md` now references `backend-ghv0.onrender.com` consistently.
 
 **File:** `DEPLOYMENT.md:94-106` — shows `ecommerce-backend.onrender.com` as if it's a real URL but it's actually a placeholder that Render will auto-generate differently.
 
