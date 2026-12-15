@@ -41,3 +41,14 @@ test('high-value customer segment uses the order total field', () => {
   assert.match(source, /\$match: \{ total: \{ \$gte: 50000 \} \}/);
   assert.equal(source.includes('totalAmount'), false);
 });
+
+test('user auth validates scalar credential and profile types', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/authController.js'), 'utf8');
+  assert.match(source, /Validate scalar input before it reaches bcrypt or MongoDB query APIs/);
+  assert.equal((source.match(/isNonEmptyString\(email, 254\)/g) || []).length >= 5, true);
+  assert.match(source, /isNonEmptyString\(password, 500\)/);
+  assert.match(source, /isNonEmptyString\(currentPassword, 500\)/);
+  assert.match(source, /Please provide valid profile values/);
+});

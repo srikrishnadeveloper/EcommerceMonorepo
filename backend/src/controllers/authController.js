@@ -10,6 +10,11 @@ const USER_TOKEN_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '90d';
 // Store pending registrations temporarily (email -> { otp, otpExpires, verified })
 const pendingVerifications = new Map();
 
+const isNonEmptyString = (value, maxLength = 1000) => (
+  typeof value === 'string' && value.trim().length > 0 && value.length <= maxLength
+);
+
+
 // Clean up expired verifications every 5 minutes
 setInterval(() => {
   const now = Date.now();
@@ -27,10 +32,10 @@ const sendOTP = async (req, res) => {
   try {
     const { email } = req.body;
 
-    if (!email) {
+    if (!isNonEmptyString(email, 254)) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide an email address'
+        message: 'Please provide a valid email address'
       });
     }
 
@@ -135,10 +140,10 @@ const verifyOTP = async (req, res) => {
   try {
     const { email, otp } = req.body;
 
-    if (!email || !otp) {
+    if (!isNonEmptyString(email, 254) || !isNonEmptyString(otp, 20)) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide email and OTP'
+        message: 'Please provide valid email and OTP values'
       });
     }
 
@@ -210,10 +215,10 @@ const resendOTP = async (req, res) => {
   try {
     const { email } = req.body;
 
-    if (!email) {
+    if (!isNonEmptyString(email, 254)) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide an email address'
+        message: 'Please provide a valid email address'
       });
     }
 
@@ -306,14 +311,14 @@ const signup = async (req, res) => {
     const { name, email, password, passwordConfirm } = req.body;
 
     // Basic input validations for clearer client feedback
-    if (!name || !email || !password || !passwordConfirm) {
+    if (!isNonEmptyString(name, 200) || !isNonEmptyString(email, 254) || typeof password !== 'string' || typeof passwordConfirm !== 'string') {
       return res.status(400).json({
         success: false,
-        message: 'Please provide name, email, password, and passwordConfirm'
+        message: 'Please provide valid name, email, password, and passwordConfirm values'
       });
     }
 
-    if (typeof password !== 'string' || password.length < 8) {
+    if (password.length < 8 || password.length > 500 || passwordConfirm.length > 500) {
       return res.status(400).json({
         success: false,
         message: 'Password must be at least 8 characters long'
@@ -398,15 +403,15 @@ const signup = async (req, res) => {
 const login = async (req, res) => {
   try {
     const { email, password } = req.body;
-    const normalizedEmail = (email || '').trim().toLowerCase();
 
-    // Check if email and password exist
-    if (!normalizedEmail || !password) {
+    // Validate scalar input before it reaches bcrypt or MongoDB query APIs.
+    if (!isNonEmptyString(email, 254) || !isNonEmptyString(password, 500)) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide email and password'
+        message: 'Please provide valid email and password values'
       });
     }
+    const normalizedEmail = email.trim().toLowerCase();
 
     // Check if user exists && password is correct
     const user = await User.findOne({ email: normalizedEmail }).select('+password');
@@ -544,6 +549,13 @@ const resetPassword = async (req, res) => {
     const { token } = req.params;
     const { password, passwordConfirm } = req.body;
 
+    if (!isNonEmptyString(token, 500) || typeof password !== 'string' || typeof passwordConfirm !== 'string' || password.length < 8 || password.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid reset token and password values'
+      });
+    }
+
     // Get user based on token
     const hashedToken = crypto
       .createHash('sha256')
@@ -622,10 +634,17 @@ const updateMe = async (req, res) => {
   try {
     const { name, email } = req.body;
 
+    if ((name !== undefined && !isNonEmptyString(name, 200)) || (email !== undefined && !isNonEmptyString(email, 254))) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide valid profile values'
+      });
+    }
+
     // Create filtered object
     const filteredBody = {};
-    if (name) filteredBody.name = name;
-    if (email) filteredBody.email = email;
+    if (name) filteredBody.name = name.trim();
+    if (email) filteredBody.email = email.trim().toLowerCase();
 
     // Update user document
     const updatedUser = await User.findByIdAndUpdate(
@@ -657,6 +676,13 @@ const updateMe = async (req, res) => {
 const updatePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword, newPasswordConfirm } = req.body;
+
+    if (!isNonEmptyString(currentPassword, 500) || typeof newPassword !== 'string' || typeof newPasswordConfirm !== 'string' || newPassword.length < 8 || newPassword.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide valid password values'
+      });
+    }
 
     // Get user from collection
     const user = await User.findById(req.user.id).select('+password');
