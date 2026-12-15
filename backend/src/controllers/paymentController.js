@@ -3,6 +3,7 @@ const { sendEmail } = require('../utils/email');
 const Razorpay = require('razorpay');
 const crypto = require('crypto');
 const { guestAccessTokenMatches } = require('../utils/guestAccess');
+const { ensureProcessingReservation } = require('../utils/orderInventory');
 
 const PAYMENT_CURRENCY = process.env.PAYMENT_CURRENCY || 'INR';
 
@@ -38,6 +39,20 @@ const requireOrderAccess = (req, res, order, guestEmailProof = '', guestAccessTo
   if (canAccessOrder(req, order, guestEmailProof, guestAccessTokenProof)) return true;
   res.status(403).json({ success: false, message: 'You do not have access to this order' });
   return false;
+};
+
+
+const reserveForProcessingOrRespond = async (res, order) => {
+  try {
+    await ensureProcessingReservation(order);
+    return true;
+  } catch (inventoryError) {
+    res.status(409).json({
+      success: false,
+      message: `Payment cannot be completed because inventory is insufficient: ${inventoryError.message}`
+    });
+    return false;
+  }
 };
 
 const secureHexEqual = (expected, actual) => {
@@ -241,6 +256,7 @@ const processPayment = async (req, res) => {
 
     // Payment successful
     const transactionId = generateTransactionId();
+    if (!(await reserveForProcessingOrRespond(res, order))) return;
     
     order.paymentStatus = 'paid';
     order.status = 'processing'; // Auto-move to processing after payment
@@ -378,6 +394,8 @@ const processCOD = async (req, res) => {
     }
 
     if (!requireOrderAccess(req, res, order, guestEmail, guestAccessToken)) return;
+
+    if (!(await reserveForProcessingOrRespond(res, order))) return;
 
     // COD orders remain unpaid until delivery
     order.paymentInfo = {
@@ -539,6 +557,8 @@ const verifyRazorpayPayment = async (req, res) => {
     ) {
       return res.status(400).json({ success: false, message: 'Payment amount or status does not match this order' });
     }
+
+    if (!(await reserveForProcessingOrRespond(res, order))) return;
 
     // Mark order as paid
     order.paymentStatus = 'paid';

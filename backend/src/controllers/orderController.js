@@ -6,6 +6,7 @@ const { generateGuestAccessToken, hashGuestAccessToken, guestAccessTokenMatches 
 const { parseOrderQuantity, resolveItemUnitPrice } = require('../utils/orderPricing');
 const { buildOrderTrackingPayload } = require('../utils/orderTracking');
 const { validateOrderInventory } = require('../utils/inventory');
+const { createOrderWithInventory, releaseOrderInventory } = require('../utils/orderInventory');
 
 // Create order directly from product selection (for direct checkout)
 const createDirectOrder = async (req, res) => {
@@ -75,7 +76,7 @@ const createDirectOrder = async (req, res) => {
     };
 
     // Create order
-    const order = await Order.create({
+    const order = await createOrderWithInventory({
       user: req.user.id,
       items: [orderItem],
       subtotal,
@@ -108,9 +109,9 @@ const createDirectOrder = async (req, res) => {
     });
   } catch (error) {
     console.error('Create direct order error:', error);
-    return res.status(500).json({
+    return res.status(error.statusCode || 500).json({
       success: false,
-      message: 'Server Error',
+      message: error.statusCode ? error.message : 'Server Error',
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
   }
@@ -137,14 +138,14 @@ const createOrderFromCart = async (req, res) => {
     if (!user) {
       return res.status(400).json({ success: false, message: 'User not found' });
     }
-    
+
     if (!user.cart || user.cart.length === 0) {
       return res.status(400).json({ success: false, message: 'Cart is empty' });
     }
 
     // Filter out any cart items with null products
     const validCartItems = user.cart.filter(item => item.product && item.product._id);
-    
+
     if (validCartItems.length === 0) {
       return res.status(400).json({ success: false, message: 'No valid items in cart' });
     }
@@ -206,7 +207,7 @@ const createOrderFromCart = async (req, res) => {
       };
     }
 
-    const order = await Order.create(orderData);
+    const order = await createOrderWithInventory(orderData);
 
     // Populate the order with product details and user info for email
     await order.populate('items.product', 'name images category');
@@ -226,9 +227,9 @@ const createOrderFromCart = async (req, res) => {
     return res.status(201).json({ success: true, data: order });
   } catch (error) {
     console.error('Create order error:', error);
-    return res.status(500).json({ 
-      success: false, 
-      message: 'Server Error',
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode ? error.message : 'Server Error',
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
   }
@@ -269,6 +270,10 @@ const cancelMyOrder = async (req, res) => {
     }
     if (order.status !== 'pending') {
       return res.status(400).json({ success: false, message: 'Only pending orders can be cancelled' });
+    }
+    if (order.inventoryReserved && !order.inventoryUpdated) {
+      await releaseOrderInventory(order);
+      order.inventoryReserved = false;
     }
     order.status = 'cancelled';
     await order.save();
@@ -464,7 +469,7 @@ const requestReturn = async (req, res) => {
     // Check if within 30 days of delivery
     const deliveredDate = order.shippingInfo?.actualDelivery || order.updatedAt;
     const daysSinceDelivery = Math.floor((Date.now() - new Date(deliveredDate)) / (1000 * 60 * 60 * 24));
-    
+
     if (daysSinceDelivery > 30) {
       return res.status(400).json({
         success: false,
@@ -567,7 +572,7 @@ const createGuestOrder = async (req, res) => {
 
     const normalizedGuestEmail = String(customerEmail).trim().toLowerCase();
     const guestAccessToken = generateGuestAccessToken();
-    const order = await Order.create({
+    const order = await createOrderWithInventory({
       items: orderItems,
       subtotal,
       shipping,
@@ -594,9 +599,9 @@ const createGuestOrder = async (req, res) => {
     return res.status(201).json({ success: true, data: responseOrder });
   } catch (error) {
     console.error('Create guest order error:', error);
-    return res.status(500).json({
+    return res.status(error.statusCode || 500).json({
       success: false,
-      message: 'Server Error',
+      message: error.statusCode ? error.message : 'Server Error',
       error: process.env.NODE_ENV === 'development' ? error.message : undefined
     });
   }

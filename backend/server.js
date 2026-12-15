@@ -14,6 +14,7 @@ const path = require('path');
 const helmet = require('helmet');
 const AppError = require('./src/utils/appError');
 const globalErrorHandler = require('./src/controllers/errorController');
+const { releaseStaleOrderReservations } = require('./src/utils/orderInventory');
 const { apiLimiter, authLimiter, createAccountLimiter, passwordResetLimiter, otpLimiter, contactLimiter, orderLimiter, reviewLimiter, searchLimiter } = require('./src/middleware/rateLimiter');
 
 const app = express();
@@ -232,6 +233,25 @@ const describeDatabase = (dbUri) => {
   }
 };
 
+
+let inventorySweeperStarted = false;
+function startInventoryReservationSweeper() {
+  if (inventorySweeperStarted) return;
+  inventorySweeperStarted = true;
+  const run = async () => {
+    try {
+      const released = await releaseStaleOrderReservations();
+      if (released) console.log(`Released ${released} expired inventory reservation(s)`);
+    } catch (error) {
+      console.error('Inventory reservation sweeper error:', error);
+    }
+  };
+  const initialTimer = setTimeout(run, 30 * 1000);
+  const interval = setInterval(run, 15 * 60 * 1000);
+  initialTimer.unref?.();
+  interval.unref?.();
+}
+
 const connectDatabase = async () => {
   let lastError = null;
 
@@ -239,6 +259,7 @@ const connectDatabase = async () => {
     try {
       await mongoose.connect(dbUri);
       console.log(`DB connection successful! (${describeDatabase(dbUri)})`);
+      startInventoryReservationSweeper();
       return;
     } catch (err) {
       lastError = err;

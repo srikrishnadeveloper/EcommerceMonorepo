@@ -4,95 +4,16 @@ const Product = require('../models/Product');
 const mongoose = require('mongoose');
 const escapeRegExp = require('../utils/escapeRegExp');
 const {
-  reserveInventoryForItem,
-  releaseInventoryForItem,
-  consumeInventoryForItem,
-} = require('../utils/inventory');
+  reserveOrderInventory,
+  consumeOrderInventory,
+  releaseOrderInventory,
+} = require('../utils/orderInventory');
 const {
   sendOrderStatusUpdateEmail,
   sendShippingNotificationEmail,
   sendOrderCancellationEmail,
   sendDeliveryConfirmationEmail
 } = require('../utils/orderEmails');
-
-async function reserveOrderInventory(order) {
-  const reservedItems = [];
-  const reservationErrors = [];
-  for (const item of order.items) {
-    try {
-      const productId = item.product?._id || item.product;
-      if (!productId) {
-        reservationErrors.push(`${item.name || 'An item'} has no product reference`);
-        continue;
-      }
-      const product = await Product.findById(productId);
-      if (!product) {
-        reservationErrors.push(`${item.name || 'A product'} no longer exists`);
-        continue;
-      }
-      await reserveInventoryForItem(product, item);
-      reservedItems.push({ product, item });
-    } catch (inventoryError) {
-      reservationErrors.push(`${item.name || 'An item'}: ${inventoryError.message}`);
-    }
-  }
-
-  if (reservationErrors.length > 0) {
-    for (const { product, item } of reservedItems) {
-      try {
-        await releaseInventoryForItem(product, item);
-      } catch (rollbackError) {
-        console.error('Inventory reservation rollback error:', rollbackError);
-      }
-    }
-    throw new Error(reservationErrors.join('; '));
-  }
-}
-
-async function consumeOrderInventory(order) {
-  const stockTargets = [];
-  const stockValidationErrors = [];
-  for (const item of order.items) {
-    const productId = item.product?._id || item.product;
-    if (!productId) {
-      stockValidationErrors.push(`${item.name || 'An item'} has no product reference`);
-      continue;
-    }
-    const product = await Product.findById(productId);
-    if (!product) {
-      stockValidationErrors.push(`${item.name || 'A product'} no longer exists`);
-      continue;
-    }
-    stockTargets.push({ product, item });
-  }
-
-  if (stockValidationErrors.length > 0) {
-    throw new Error(stockValidationErrors.join('; '));
-  }
-
-  for (const { product, item } of stockTargets) {
-    await consumeInventoryForItem(product, item);
-  }
-}
-
-async function releaseOrderInventory(order) {
-  const releaseErrors = [];
-  for (const item of order.items) {
-    try {
-      const productId = item.product?._id || item.product;
-      if (productId) {
-        const product = await Product.findById(productId);
-        if (product && product.trackInventory) {
-          await releaseInventoryForItem(product, item);
-        }
-      }
-    } catch (inventoryError) {
-      releaseErrors.push(inventoryError);
-      console.error('Inventory release error:', inventoryError);
-    }
-  }
-  return releaseErrors;
-}
 
 const VALID_STATUS_TRANSITIONS = {
   pending: ['processing', 'shipped', 'cancelled'],

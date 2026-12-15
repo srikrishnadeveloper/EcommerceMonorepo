@@ -1,0 +1,166 @@
+const Order = require('../models/Order');
+const Product = require('../models/Product');
+const {
+  reserveInventoryForItem,
+  releaseInventoryForItem,
+  consumeInventoryForItem,
+} = require('./inventory');
+
+async function reserveOrderInventory(order) {
+  const reservedItems = [];
+  const reservationErrors = [];
+  for (const item of order.items) {
+    try {
+      const productId = item.product?._id || item.product;
+      if (!productId) {
+        reservationErrors.push(`${item.name || 'An item'} has no product reference`);
+        continue;
+      }
+      const product = await Product.findById(productId);
+      if (!product) {
+        reservationErrors.push(`${item.name || 'A product'} no longer exists`);
+        continue;
+      }
+      await reserveInventoryForItem(product, item);
+      reservedItems.push({ product, item });
+    } catch (inventoryError) {
+      reservationErrors.push(`${item.name || 'An item'}: ${inventoryError.message}`);
+    }
+  }
+
+  if (reservationErrors.length > 0) {
+    for (const { product, item } of reservedItems) {
+      try {
+        await releaseInventoryForItem(product, item);
+      } catch (rollbackError) {
+        console.error('Inventory reservation rollback error:', rollbackError);
+      }
+    }
+    const error = new Error(reservationErrors.join('; '));
+    error.statusCode = 409;
+    throw error;
+  }
+}
+
+async function consumeOrderInventory(order) {
+  const stockTargets = [];
+  const stockValidationErrors = [];
+  for (const item of order.items) {
+    const productId = item.product?._id || item.product;
+    if (!productId) {
+      stockValidationErrors.push(`${item.name || 'An item'} has no product reference`);
+      continue;
+    }
+    const product = await Product.findById(productId);
+    if (!product) {
+      stockValidationErrors.push(`${item.name || 'A product'} no longer exists`);
+      continue;
+    }
+    stockTargets.push({ product, item });
+  }
+
+  if (stockValidationErrors.length > 0) {
+    throw new Error(stockValidationErrors.join('; '));
+  }
+
+  for (const { product, item } of stockTargets) {
+    await consumeInventoryForItem(product, item);
+  }
+}
+
+async function releaseOrderInventory(order) {
+  const releaseErrors = [];
+  for (const item of order.items) {
+    try {
+      const productId = item.product?._id || item.product;
+      if (productId) {
+        const product = await Product.findById(productId);
+        if (product && product.trackInventory) {
+          await releaseInventoryForItem(product, item);
+        }
+      }
+    } catch (inventoryError) {
+      releaseErrors.push(inventoryError);
+      console.error('Inventory release error:', inventoryError);
+    }
+  }
+  return releaseErrors;
+}
+
+async function createOrderWithInventory(orderData) {
+  let reserved = false;
+  try {
+    await reserveOrderInventory(orderData);
+    reserved = true;
+    return await Order.create({ ...orderData, inventoryReserved: true });
+  } catch (error) {
+    if (reserved) {
+      try {
+        await releaseOrderInventory(orderData);
+      } catch (rollbackError) {
+        console.error('Order creation inventory rollback error:', rollbackError);
+      }
+    }
+    throw error;
+  }
+}
+
+async function ensureProcessingReservation(order) {
+  if (order.status === 'pending' && !order.inventoryReserved) {
+    await reserveOrderInventory(order);
+    order.inventoryReserved = true;
+  }
+}
+
+function staleReservationMinutes() {
+  const parsed = parseInt(process.env.ORDER_INVENTORY_RESERVATION_MINUTES || '120', 10);
+  return Number.isFinite(parsed) && parsed >= 5 ? parsed : 120;
+}
+
+async function releaseStaleOrderReservations() {
+  const cutoff = new Date(Date.now() - staleReservationMinutes() * 60 * 1000);
+  const staleOrders = await Order.find({
+    status: 'pending',
+    paymentStatus: 'unpaid',
+    inventoryReserved: true,
+    inventoryUpdated: { $ne: true },
+    createdAt: { $lt: cutoff },
+  }).limit(50);
+
+  let released = 0;
+  for (const order of staleOrders) {
+    try {
+      await releaseOrderInventory(order);
+      order.inventoryReserved = false;
+      order.status = 'cancelled';
+      order.cancellation = {
+        reason: 'Automatically cancelled after the unpaid inventory reservation expired',
+        cancelledAt: new Date(),
+        cancelledBy: 'system',
+        refundStatus: 'not_applicable',
+      };
+      if (!order.timeline) order.timeline = [];
+      order.timeline.push({
+        action: 'Reservation Expired',
+        details: 'Unpaid order inventory reservation expired and the order was cancelled',
+        performedAt: new Date(),
+        performedBy: 'System',
+      });
+      await order.save();
+      released += 1;
+    } catch (error) {
+      console.error(`Failed to release stale inventory reservation for order ${order._id}:`, error);
+    }
+  }
+  return released;
+}
+
+module.exports = {
+  reserveOrderInventory,
+  consumeOrderInventory,
+  releaseOrderInventory,
+  createOrderWithInventory,
+  ensureProcessingReservation,
+  releaseStaleOrderReservations,
+  staleReservationMinutes,
+};

@@ -263,7 +263,7 @@ const orderSchema = new mongoose.Schema(
       cancelledBy: String,
       refundStatus: {
         type: String,
-        enum: ['pending', 'processed', 'failed'],
+        enum: ['pending', 'processed', 'failed', 'not_applicable'],
         default: 'pending'
       },
       canCancel: {

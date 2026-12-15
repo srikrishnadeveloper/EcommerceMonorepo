@@ -85,6 +85,7 @@ async function request(path, options = {}) {
   });
 
   let orderId;
+  let trackedOrderReserved = false;
   try {
     const overstock = await request('/api/orders/guest', {
       method: 'POST',
@@ -136,6 +137,33 @@ async function request(path, options = {}) {
     refreshedVariant = await Product.findById(trackedVariantProduct._id);
     assertEqual(refreshedVariant.variants[0].reservedQuantity, 0, 'variant release reserved quantity');
     assertEqual(refreshedVariant.variants[0].inStock, true, 'variant release stock flag');
+
+    const trackedOrder = await request('/api/orders/guest', {
+      method: 'POST',
+      body: JSON.stringify({
+        items: [{ productId: trackedProduct._id.toString(), quantity: 1 }],
+        customerEmail: 'GuestSmoke@Example.com',
+        customerName: 'CI Guest',
+        shippingAddress: {
+          fullName: 'CI Guest',
+          addressLine1: '1 Test Street',
+          city: 'Chennai',
+          state: 'TN',
+          postalCode: '600001',
+          phone: '9999999999',
+        },
+      }),
+    });
+    assert(trackedOrder.status === 201, `tracked guest order status ${trackedOrder.status}: ${JSON.stringify(trackedOrder.body)}`);
+    trackedOrderReserved = true;
+    assertEqual(trackedOrder.body?.data?.inventoryReserved, true, 'new order reservation flag');
+    refreshedTracked = await Product.findById(trackedProduct._id);
+    assertEqual(refreshedTracked.reservedQuantity, 1, 'checkout reservation quantity');
+    await mongoose.connection.collection('orders').deleteOne({ _id: new mongoose.Types.ObjectId(trackedOrder.body.data._id) });
+    await refreshedTracked.releaseInventory(1);
+    trackedOrderReserved = false;
+    refreshedTracked = await Product.findById(trackedProduct._id);
+    assertEqual(refreshedTracked.reservedQuantity, 0, 'manual smoke reservation cleanup');
 
     const create = await request('/api/orders/guest', {
       method: 'POST',
@@ -196,6 +224,10 @@ async function request(path, options = {}) {
   } finally {
     if (orderId) {
       await mongoose.connection.collection('orders').deleteOne({ _id: new mongoose.Types.ObjectId(orderId) });
+    }
+    if (trackedOrderReserved) {
+      const cleanupTracked = await Product.findById(trackedProduct._id);
+      if (cleanupTracked) await cleanupTracked.releaseInventory(1);
     }
     await Product.deleteOne({ _id: product._id });
     await Product.deleteOne({ _id: trackedProduct._id });

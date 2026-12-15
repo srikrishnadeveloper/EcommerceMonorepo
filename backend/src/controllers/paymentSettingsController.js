@@ -1,5 +1,6 @@
 const PaymentSettings = require('../models/PaymentSettings');
 const Order = require('../models/Order');
+const { ensureProcessingReservation } = require('../utils/orderInventory');
 const { guestAccessTokenMatches } = require('../utils/guestAccess');
 const { sendEmail } = require('../utils/email');
 
@@ -273,6 +274,15 @@ const verifyUPIPayment = async (req, res) => {
     }
     
     if (verified) {
+      try {
+        await ensureProcessingReservation(order);
+      } catch (inventoryError) {
+        return res.status(409).json({
+          success: false,
+          message: `Payment cannot be verified because inventory is insufficient: ${inventoryError.message}`
+        });
+      }
+
       // Mark payment as completed
       order.paymentStatus = 'paid';
       order.status = 'processing';
