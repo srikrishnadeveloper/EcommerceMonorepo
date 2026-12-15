@@ -24,7 +24,7 @@ router.get('/', optionalAdmin, getCategories);
 // @route   GET /api/categories/stats/overview
 // @desc    Get category statistics
 // @access  Public
-router.get('/stats/overview', getCategoryStats);
+router.get('/stats/overview', protectAdmin, getCategoryStats);
 
 // @route   POST /api/categories/migrate
 // @desc    Migrate existing product categories to new category system

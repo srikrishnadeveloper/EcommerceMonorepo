@@ -27,7 +27,7 @@ router.get('/bestsellers', getBestsellerProducts);
 router.get('/search', searchProducts);
 
 // Route: GET /api/products/stats
-router.get('/stats', getProductStats);
+router.get('/stats', protectAdmin, getProductStats);
 
 // Route: GET /api/products/category/:categoryId
 router.get('/category/:categoryId', getProductsByCategory);

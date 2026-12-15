@@ -84,3 +84,12 @@ test('public merchandising endpoints filter disabled categories', () => {
   assert.match(source, /bestseller: true, inStock: true, categoryId: \{ \$in: activeCategoryIds \}/);
   assert.match(source, /Product not available/);
 });
+
+test('catalog business statistics require admin authentication', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const productRoutes = fs.readFileSync(path.resolve(__dirname, '../src/routes/productRoutes.js'), 'utf8');
+  const categoryRoutes = fs.readFileSync(path.resolve(__dirname, '../src/routes/categoryRoutes.js'), 'utf8');
+  assert.match(productRoutes, /router\.get\('\/stats', protectAdmin, getProductStats\)/);
+  assert.match(categoryRoutes, /router\.get\('\/stats\/overview', protectAdmin, getCategoryStats\)/);
+});
