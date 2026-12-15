@@ -15,6 +15,93 @@ const {
   sendDeliveryConfirmationEmail
 } = require('../utils/orderEmails');
 
+async function reserveOrderInventory(order) {
+  const reservedItems = [];
+  const reservationErrors = [];
+  for (const item of order.items) {
+    try {
+      const productId = item.product?._id || item.product;
+      if (!productId) {
+        reservationErrors.push(`${item.name || 'An item'} has no product reference`);
+        continue;
+      }
+      const product = await Product.findById(productId);
+      if (!product) {
+        reservationErrors.push(`${item.name || 'A product'} no longer exists`);
+        continue;
+      }
+      await reserveInventoryForItem(product, item);
+      reservedItems.push({ product, item });
+    } catch (inventoryError) {
+      reservationErrors.push(`${item.name || 'An item'}: ${inventoryError.message}`);
+    }
+  }
+
+  if (reservationErrors.length > 0) {
+    for (const { product, item } of reservedItems) {
+      try {
+        await releaseInventoryForItem(product, item);
+      } catch (rollbackError) {
+        console.error('Inventory reservation rollback error:', rollbackError);
+      }
+    }
+    throw new Error(reservationErrors.join('; '));
+  }
+}
+
+async function consumeOrderInventory(order) {
+  const stockTargets = [];
+  const stockValidationErrors = [];
+  for (const item of order.items) {
+    const productId = item.product?._id || item.product;
+    if (!productId) {
+      stockValidationErrors.push(`${item.name || 'An item'} has no product reference`);
+      continue;
+    }
+    const product = await Product.findById(productId);
+    if (!product) {
+      stockValidationErrors.push(`${item.name || 'A product'} no longer exists`);
+      continue;
+    }
+    stockTargets.push({ product, item });
+  }
+
+  if (stockValidationErrors.length > 0) {
+    throw new Error(stockValidationErrors.join('; '));
+  }
+
+  for (const { product, item } of stockTargets) {
+    await consumeInventoryForItem(product, item);
+  }
+}
+
+async function releaseOrderInventory(order) {
+  const releaseErrors = [];
+  for (const item of order.items) {
+    try {
+      const productId = item.product?._id || item.product;
+      if (productId) {
+        const product = await Product.findById(productId);
+        if (product && product.trackInventory) {
+          await releaseInventoryForItem(product, item);
+        }
+      }
+    } catch (inventoryError) {
+      releaseErrors.push(inventoryError);
+      console.error('Inventory release error:', inventoryError);
+    }
+  }
+  return releaseErrors;
+}
+
+const VALID_STATUS_TRANSITIONS = {
+  pending: ['processing', 'shipped', 'cancelled'],
+  processing: ['shipped', 'delivered', 'cancelled'],
+  shipped: ['delivered', 'cancelled'],
+  delivered: ['cancelled'],
+  cancelled: [],
+};
+
 // @desc    Get all orders with filtering and pagination
 // @route   GET /api/admin/orders
 // @access  Private (Admin)
@@ -268,13 +355,7 @@ const updateOrderStatus = async (req, res) => {
     }
 
     // Validate status transition (but be more lenient for admin)
-    const validTransitions = {
-      'pending': ['processing', 'shipped', 'cancelled'],
-      'processing': ['shipped', 'delivered', 'cancelled'],
-      'shipped': ['delivered', 'cancelled'],
-      'delivered': ['cancelled'], // Allow cancel even after delivery for refund cases
-      'cancelled': [] // Final state - no further changes
-    };
+    const validTransitions = VALID_STATUS_TRANSITIONS;
 
     if (!validTransitions[oldStatus].includes(status)) {
       return res.status(400).json({
@@ -287,76 +368,22 @@ const updateOrderStatus = async (req, res) => {
 
     // Handle inventory management based on status change
     if (status === 'processing' && oldStatus === 'pending' && !order.inventoryReserved) {
-      // Reserve inventory when processing starts. Unlike the previous
-      // best-effort flow, a failed reservation blocks the transition so an
-      // oversold order cannot silently enter fulfillment.
-      const reservedItems = [];
-      const reservationErrors = [];
-      for (const item of order.items) {
-        try {
-          const productId = item.product?._id || item.product;
-          if (!productId) {
-            reservationErrors.push(`${item.name || 'An item'} has no product reference`);
-            continue;
-          }
-          const product = await Product.findById(productId);
-          if (!product) {
-            reservationErrors.push(`${item.name || 'A product'} no longer exists`);
-            continue;
-          }
-          await reserveInventoryForItem(product, item);
-          reservedItems.push({ product, item });
-        } catch (inventoryError) {
-          reservationErrors.push(`${item.name || 'An item'}: ${inventoryError.message}`);
-        }
-      }
-
-      if (reservationErrors.length > 0) {
-        for (const { product, item } of reservedItems) {
-          try {
-            await releaseInventoryForItem(product, item);
-          } catch (rollbackError) {
-            console.error('Inventory reservation rollback error:', rollbackError);
-          }
-        }
+      // A failed reservation blocks the transition so an oversold order cannot
+      // silently enter fulfillment.
+      try {
+        await reserveOrderInventory(order);
+      } catch (inventoryError) {
         return res.status(409).json({
           success: false,
-          message: `Cannot process order because inventory is insufficient: ${reservationErrors.join('; ')}`
+          message: `Cannot process order because inventory is insufficient: ${inventoryError.message}`
         });
       }
       order.inventoryReserved = true;
     }
 
     if ((status === 'shipped' && oldStatus === 'processing') || (status === 'shipped' && oldStatus === 'pending')) {
-      // Validate every stock target before consuming any inventory. This avoids
-      // partially decrementing an order when a product/variant disappeared.
-      const stockTargets = [];
-      const stockValidationErrors = [];
-      for (const item of order.items) {
-        const productId = item.product?._id || item.product;
-        if (!productId) {
-          stockValidationErrors.push(`${item.name || 'An item'} has no product reference`);
-          continue;
-        }
-        const product = await Product.findById(productId);
-        if (!product) {
-          stockValidationErrors.push(`${item.name || 'A product'} no longer exists`);
-          continue;
-        }
-        stockTargets.push({ product, item });
-      }
-
-      if (stockValidationErrors.length > 0) {
-        return res.status(409).json({
-          success: false,
-          message: `Cannot ship order because inventory records are incomplete: ${stockValidationErrors.join('; ')}`
-        });
-      }
-
       try {
-        for (const { product, item } of stockTargets) {
-          await consumeInventoryForItem(product, item);
-        }
+        await consumeOrderInventory(order);
       } catch (inventoryError) {
         console.error('Stock update error:', inventoryError);
         return res.status(409).json({
@@ -383,19 +410,7 @@ const updateOrderStatus = async (req, res) => {
     if (status === 'cancelled') {
       // Release reserved inventory
       if (order.inventoryReserved && !order.inventoryUpdated) {
-        for (const item of order.items) {
-          try {
-            const productId = item.product?._id || item.product;
-            if (productId) {
-              const product = await Product.findById(productId);
-              if (product && product.trackInventory) {
-                await releaseInventoryForItem(product, item);
-              }
-            }
-          } catch (inventoryError) {
-            console.error('Inventory release error:', inventoryError);
-          }
-        }
+        await releaseOrderInventory(order);
       }
 
       // Set cancellation info
@@ -670,31 +685,85 @@ const bulkUpdateStatus = async (req, res) => {
       });
     }
 
-    // Update all orders
-    const updatePromises = orders.map(async (order) => {
+    // Apply the same transition and inventory rules as individual updates.
+    // Orders are independent, so valid updates are not rolled back when an
+    // unrelated order fails; every failure is reported explicitly.
+    const updatedOrders = [];
+    const failedOrders = [];
+    for (const order of orders) {
       const oldStatus = order.status;
-      order.status = status;
+      try {
+        if (oldStatus !== status && !VALID_STATUS_TRANSITIONS[oldStatus].includes(status)) {
+          throw new Error(`invalid transition ${oldStatus} → ${status}`);
+        }
 
-      // Add timeline entry
-      if (!order.timeline) order.timeline = [];
-      order.timeline.push({
-        action: 'Bulk Status Update',
-        details: notes || `Status changed from ${oldStatus} to ${status}`,
-        performedAt: new Date(),
-        performedBy: 'Admin', // Required field - fixed bug
-        oldValue: oldStatus,
-        newValue: status
+        if (status === 'processing' && oldStatus === 'pending' && !order.inventoryReserved) {
+          await reserveOrderInventory(order);
+          order.inventoryReserved = true;
+        }
+
+        if ((status === 'shipped' && oldStatus === 'processing') || (status === 'shipped' && oldStatus === 'pending')) {
+          await consumeOrderInventory(order);
+          order.inventoryUpdated = true;
+          if (!order.shippingInfo) order.shippingInfo = {};
+          if (!order.shippingInfo.shippedAt) order.shippingInfo.shippedAt = new Date();
+        }
+
+        if (status === 'cancelled') {
+          if (order.inventoryReserved && !order.inventoryUpdated) {
+            await releaseOrderInventory(order);
+          }
+          order.cancellation = {
+            reason: notes || 'Cancelled by admin',
+            cancelledAt: new Date(),
+            cancelledBy: 'Admin',
+            refundStatus: order.paymentStatus === 'paid' ? 'pending' : 'not_applicable'
+          };
+        }
+
+        if (status === 'delivered') {
+          if (!order.shippingInfo) order.shippingInfo = {};
+          order.shippingInfo.actualDelivery = new Date();
+        }
+
+        order.status = status;
+
+        if (!order.timeline) order.timeline = [];
+        order.timeline.push({
+          action: 'Bulk Status Update',
+          details: notes || `Status changed from ${oldStatus} to ${status}`,
+          performedAt: new Date(),
+          performedBy: 'Admin',
+          oldValue: oldStatus,
+          newValue: status
+        });
+
+        await order.save();
+        updatedOrders.push(order._id);
+      } catch (orderError) {
+        failedOrders.push({ orderId: order._id, error: orderError.message });
+      }
+    }
+
+    if (updatedOrders.length === 0) {
+      return res.status(409).json({
+        success: false,
+        message: `No orders could be updated: ${failedOrders.map((failure) => `${failure.orderId}: ${failure.error}`).join('; ')}`,
+        data: { updatedCount: 0, failedCount: failedOrders.length, failedOrders }
       });
-
-      return order.save();
-    });
-
-    await Promise.all(updatePromises);
+    }
 
     res.json({
       success: true,
-      data: { updatedCount: orders.length },
-      message: `${orders.length} orders updated successfully`
+      data: {
+        updatedCount: updatedOrders.length,
+        failedCount: failedOrders.length,
+        updatedOrders,
+        failedOrders,
+      },
+      message: failedOrders.length
+        ? `${updatedOrders.length} orders updated; ${failedOrders.length} failed validation or inventory checks`
+        : `${updatedOrders.length} orders updated successfully`
     });
   } catch (error) {
     console.error('Bulk update status error:', error);
