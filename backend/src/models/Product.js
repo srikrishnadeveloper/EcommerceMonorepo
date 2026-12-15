@@ -253,37 +253,116 @@ productSchema.methods.isLowStock = function() {
   return this.getAvailableQuantity() <= this.lowStockThreshold;
 };
 
-// Instance method to reserve inventory
+// Instance method to reserve inventory using one atomic conditional write.
+// The availability predicate is evaluated by MongoDB in the same operation as
+// the increment, so concurrent checkouts cannot both reserve the final unit.
 productSchema.methods.reserveInventory = async function(quantity) {
   if (!this.trackInventory) return true;
+  if (!Number.isInteger(quantity) || quantity < 1) throw new Error('Quantity must be a positive integer');
 
-  const available = this.getAvailableQuantity();
-  if (available < quantity && !this.allowBackorder) {
+  const updated = await this.constructor.findOneAndUpdate({
+    _id: this._id,
+    trackInventory: true,
+    $or: [
+      { allowBackorder: true },
+      {
+        $expr: {
+          $gte: [
+            { $subtract: [{ $ifNull: ['$stockQuantity', 0] }, { $ifNull: ['$reservedQuantity', 0] }] },
+            quantity,
+          ],
+        },
+      },
+    ],
+  }, [
+    {
+      $set: {
+        reservedQuantity: { $add: [{ $ifNull: ['$reservedQuantity', 0] }, quantity] },
+      },
+    },
+    {
+      $set: {
+        inStock: {
+          $or: [
+            '$allowBackorder',
+            { $gt: [{ $subtract: [{ $ifNull: ['$stockQuantity', 0] }, '$reservedQuantity'] }, 0] },
+          ],
+        },
+      },
+    },
+  ], { returnDocument: 'after', updatePipeline: true });
+
+  if (!updated) {
+    const available = this.getAvailableQuantity();
     throw new Error(`Insufficient inventory. Available: ${available}, Requested: ${quantity}`);
   }
 
-  this.reservedQuantity += quantity;
-  await this.save();
+  this.stockQuantity = updated.stockQuantity;
+  this.reservedQuantity = updated.reservedQuantity;
+  this.inStock = updated.inStock;
   return true;
 };
 
-// Instance method to release reserved inventory
+// Instance method to release reserved inventory atomically
 productSchema.methods.releaseInventory = async function(quantity) {
   if (!this.trackInventory) return true;
+  if (!Number.isInteger(quantity) || quantity < 1) throw new Error('Quantity must be a positive integer');
 
-  this.reservedQuantity = Math.max(0, this.reservedQuantity - quantity);
-  await this.save();
+  const updated = await this.constructor.findOneAndUpdate({ _id: this._id }, [
+    {
+      $set: {
+        reservedQuantity: {
+          $max: [0, { $subtract: [{ $ifNull: ['$reservedQuantity', 0] }, quantity] }],
+        },
+      },
+    },
+    {
+      $set: {
+        inStock: {
+          $or: [
+            '$allowBackorder',
+            { $gt: [{ $subtract: [{ $ifNull: ['$stockQuantity', 0] }, '$reservedQuantity'] }, 0] },
+          ],
+        },
+      },
+    },
+  ], { returnDocument: 'after', updatePipeline: true });
+
+  if (!updated) throw new Error('Product not found');
+  this.stockQuantity = updated.stockQuantity;
+  this.reservedQuantity = updated.reservedQuantity;
+  this.inStock = updated.inStock;
   return true;
 };
 
-// Instance method to update stock after order fulfillment
+// Instance method to update stock after order fulfillment atomically
 productSchema.methods.updateStock = async function(quantity) {
   if (!this.trackInventory) return true;
+  if (!Number.isInteger(quantity) || quantity < 1) throw new Error('Quantity must be a positive integer');
 
-  this.stockQuantity = Math.max(0, this.stockQuantity - quantity);
-  this.reservedQuantity = Math.max(0, this.reservedQuantity - quantity);
-  this.inStock = this.getAvailableQuantity() > 0 || this.allowBackorder;
-  await this.save();
+  const updated = await this.constructor.findOneAndUpdate({ _id: this._id }, [
+    {
+      $set: {
+        stockQuantity: { $max: [0, { $subtract: [{ $ifNull: ['$stockQuantity', 0] }, quantity] }] },
+        reservedQuantity: { $max: [0, { $subtract: [{ $ifNull: ['$reservedQuantity', 0] }, quantity] }] },
+      },
+    },
+    {
+      $set: {
+        inStock: {
+          $or: [
+            '$allowBackorder',
+            { $gt: [{ $subtract: ['$stockQuantity', '$reservedQuantity'] }, 0] },
+          ],
+        },
+      },
+    },
+  ], { returnDocument: 'after', updatePipeline: true });
+
+  if (!updated) throw new Error('Product not found');
+  this.stockQuantity = updated.stockQuantity;
+  this.reservedQuantity = updated.reservedQuantity;
+  this.inStock = updated.inStock;
   return true;
 };
 
@@ -320,38 +399,336 @@ productSchema.methods.getVariantAvailableQuantity = function(variantId) {
   return Math.max(0, variant.stockQuantity - variant.reservedQuantity);
 };
 
-// Instance method to reserve variant inventory
+// Instance method to reserve variant inventory atomically
 productSchema.methods.reserveVariantInventory = async function(variantId, quantity) {
   if (!this.hasVariants) return this.reserveInventory(quantity);
-  
-  const variant = this.variants.id(variantId);
+  if (!Number.isInteger(quantity) || quantity < 1) throw new Error('Quantity must be a positive integer');
+
+  const variantObjectId = typeof variantId === 'string' ? new mongoose.Types.ObjectId(variantId) : variantId;
+  const variant = this.variants.id(variantObjectId);
   if (!variant) throw new Error('Variant not found');
-  
-  const available = variant.stockQuantity - variant.reservedQuantity;
-  if (available < quantity) {
+
+  const updated = await this.constructor.findOneAndUpdate({
+    _id: this._id,
+    hasVariants: true,
+    $expr: {
+      $gt: [
+        {
+          $size: {
+            $filter: {
+              input: '$variants',
+              as: 'variant',
+              cond: {
+                $and: [
+                  { $eq: ['$$variant._id', variantObjectId] },
+                  { $eq: ['$$variant.isActive', true] },
+                  { $eq: ['$$variant.inStock', true] },
+                  {
+                    $gte: [
+                      { $subtract: [{ $ifNull: ['$$variant.stockQuantity', 0] }, { $ifNull: ['$$variant.reservedQuantity', 0] }] },
+                      quantity,
+                    ],
+                  },
+                ],
+              },
+            },
+          },
+        },
+        0,
+      ],
+    },
+  }, [
+    {
+      $set: {
+        variants: {
+          $map: {
+            input: '$variants',
+            as: 'variant',
+            in: {
+              $cond: [
+                { $eq: ['$$variant._id', variantObjectId] },
+                {
+                  $mergeObjects: [
+                    '$$variant',
+                    {
+                      reservedQuantity: { $add: [{ $ifNull: ['$$variant.reservedQuantity', 0] }, quantity] },
+                      inStock: {
+                        $gt: [
+                          {
+                            $subtract: [
+                              { $ifNull: ['$$variant.stockQuantity', 0] },
+                              { $add: [{ $ifNull: ['$$variant.reservedQuantity', 0] }, quantity] },
+                            ],
+                          },
+                          0,
+                        ],
+                      },
+                    },
+                  ],
+                },
+                '$$variant',
+              ],
+            },
+          },
+        },
+      },
+    },
+    {
+      $set: {
+        inStock: {
+          $or: [
+            '$allowBackorder',
+            {
+              $gt: [
+                {
+                  $size: {
+                    $filter: {
+                      input: '$variants',
+                      as: 'variant',
+                      cond: {
+                        $and: [
+                          { $eq: ['$$variant.isActive', true] },
+                          { $eq: ['$$variant.inStock', true] },
+                        ],
+                      },
+                    },
+                  },
+                },
+                0,
+              ],
+            },
+          ],
+        },
+      },
+    },
+  ], { returnDocument: 'after', updatePipeline: true });
+
+  if (!updated) {
+    const available = variant.stockQuantity - variant.reservedQuantity;
     throw new Error(`Insufficient variant inventory. Available: ${available}, Requested: ${quantity}`);
   }
-  
-  variant.reservedQuantity += quantity;
-  await this.save();
+
+  const updatedVariant = updated.variants.id(variantObjectId);
+  if (updatedVariant) {
+    variant.stockQuantity = updatedVariant.stockQuantity;
+    variant.reservedQuantity = updatedVariant.reservedQuantity;
+    variant.inStock = updatedVariant.inStock;
+  }
+  this.inStock = updated.inStock;
   return true;
 };
 
-// Instance method to update variant stock after order fulfillment
+// Instance method to release reserved variant inventory atomically
+productSchema.methods.releaseVariantInventory = async function(variantId, quantity) {
+  if (!this.hasVariants) return this.releaseInventory(quantity);
+  if (!Number.isInteger(quantity) || quantity < 1) throw new Error('Quantity must be a positive integer');
+
+  const variantObjectId = typeof variantId === 'string' ? new mongoose.Types.ObjectId(variantId) : variantId;
+  const variant = this.variants.id(variantObjectId);
+  if (!variant) throw new Error('Variant not found');
+
+  const updated = await this.constructor.findOneAndUpdate({ _id: this._id, hasVariants: true }, [
+    {
+      $set: {
+        variants: {
+          $map: {
+            input: '$variants',
+            as: 'variant',
+            in: {
+              $cond: [
+                { $eq: ['$$variant._id', variantObjectId] },
+                {
+                  $mergeObjects: [
+                    '$$variant',
+                    {
+                      reservedQuantity: {
+                        $max: [0, { $subtract: [{ $ifNull: ['$$variant.reservedQuantity', 0] }, quantity] }],
+                      },
+                    },
+                  ],
+                },
+                '$$variant',
+              ],
+            },
+          },
+        },
+      },
+    },
+    {
+      $set: {
+        variants: {
+          $map: {
+            input: '$variants',
+            as: 'variant',
+            in: {
+              $cond: [
+                { $eq: ['$$variant._id', variantObjectId] },
+                {
+                  $mergeObjects: [
+                    '$$variant',
+                    {
+                      inStock: {
+                        $gt: [
+                          { $subtract: [{ $ifNull: ['$$variant.stockQuantity', 0] }, { $ifNull: ['$$variant.reservedQuantity', 0] }] },
+                          0,
+                        ],
+                      },
+                    },
+                  ],
+                },
+                '$$variant',
+              ],
+            },
+          },
+        },
+      },
+    },
+    {
+      $set: {
+        inStock: {
+          $or: [
+            '$allowBackorder',
+            {
+              $gt: [
+                {
+                  $size: {
+                    $filter: {
+                      input: '$variants',
+                      as: 'variant',
+                      cond: {
+                        $and: [
+                          { $eq: ['$$variant.isActive', true] },
+                          { $eq: ['$$variant.inStock', true] },
+                        ],
+                      },
+                    },
+                  },
+                },
+                0,
+              ],
+            },
+          ],
+        },
+      },
+    },
+  ], { returnDocument: 'after', updatePipeline: true });
+
+  if (!updated) throw new Error('Product not found');
+  const updatedVariant = updated.variants.id(variantObjectId);
+  if (updatedVariant) {
+    variant.reservedQuantity = updatedVariant.reservedQuantity;
+    variant.inStock = updatedVariant.inStock;
+  }
+  this.inStock = updated.inStock;
+  return true;
+};
+
+// Instance method to update variant stock after order fulfillment atomically
 productSchema.methods.updateVariantStock = async function(variantId, quantity) {
   if (!this.hasVariants) return this.updateStock(quantity);
-  
-  const variant = this.variants.id(variantId);
+  if (!Number.isInteger(quantity) || quantity < 1) throw new Error('Quantity must be a positive integer');
+
+  const variantObjectId = typeof variantId === 'string' ? new mongoose.Types.ObjectId(variantId) : variantId;
+  const variant = this.variants.id(variantObjectId);
   if (!variant) throw new Error('Variant not found');
-  
-  variant.stockQuantity = Math.max(0, variant.stockQuantity - quantity);
-  variant.reservedQuantity = Math.max(0, variant.reservedQuantity - quantity);
-  variant.inStock = (variant.stockQuantity - variant.reservedQuantity) > 0;
-  
-  // Update parent product stock status
-  this.inStock = this.variants.some(v => v.inStock && v.isActive);
-  
-  await this.save();
+
+  const updated = await this.constructor.findOneAndUpdate({ _id: this._id, hasVariants: true }, [
+    {
+      $set: {
+        variants: {
+          $map: {
+            input: '$variants',
+            as: 'variant',
+            in: {
+              $cond: [
+                { $eq: ['$$variant._id', variantObjectId] },
+                {
+                  $mergeObjects: [
+                    '$$variant',
+                    {
+                      stockQuantity: {
+                        $max: [0, { $subtract: [{ $ifNull: ['$$variant.stockQuantity', 0] }, quantity] }],
+                      },
+                      reservedQuantity: {
+                        $max: [0, { $subtract: [{ $ifNull: ['$$variant.reservedQuantity', 0] }, quantity] }],
+                      },
+                    },
+                  ],
+                },
+                '$$variant',
+              ],
+            },
+          },
+        },
+      },
+    },
+    {
+      $set: {
+        variants: {
+          $map: {
+            input: '$variants',
+            as: 'variant',
+            in: {
+              $cond: [
+                { $eq: ['$$variant._id', variantObjectId] },
+                {
+                  $mergeObjects: [
+                    '$$variant',
+                    {
+                      inStock: {
+                        $gt: [
+                          { $subtract: [{ $ifNull: ['$$variant.stockQuantity', 0] }, { $ifNull: ['$$variant.reservedQuantity', 0] }] },
+                          0,
+                        ],
+                      },
+                    },
+                  ],
+                },
+                '$$variant',
+              ],
+            },
+          },
+        },
+      },
+    },
+    {
+      $set: {
+        inStock: {
+          $or: [
+            '$allowBackorder',
+            {
+              $gt: [
+                {
+                  $size: {
+                    $filter: {
+                      input: '$variants',
+                      as: 'variant',
+                      cond: {
+                        $and: [
+                          { $eq: ['$$variant.isActive', true] },
+                          { $eq: ['$$variant.inStock', true] },
+                        ],
+                      },
+                    },
+                  },
+                },
+                0,
+              ],
+            },
+          ],
+        },
+      },
+    },
+  ], { returnDocument: 'after', updatePipeline: true });
+
+  if (!updated) throw new Error('Product not found');
+  const updatedVariant = updated.variants.id(variantObjectId);
+  if (updatedVariant) {
+    variant.stockQuantity = updatedVariant.stockQuantity;
+    variant.reservedQuantity = updatedVariant.reservedQuantity;
+    variant.inStock = updatedVariant.inStock;
+  }
+  this.inStock = updated.inStock;
   return true;
 };
 

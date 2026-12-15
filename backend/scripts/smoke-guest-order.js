@@ -64,6 +64,26 @@ async function request(path, options = {}) {
     reservedQuantity: 0,
   });
 
+  const trackedVariantProduct = await Product.create({
+    name: `CI Variant Inventory Smoke ${suffix}`,
+    price: 90,
+    description: 'Temporary CI variant inventory smoke-test product',
+    category: 'ci-smoke',
+    categoryId: new mongoose.Types.ObjectId(),
+    images: ['/ci-smoke.png'],
+    inStock: true,
+    trackInventory: true,
+    hasVariants: true,
+    variants: [{
+      size: 'M',
+      color: { name: 'Blue', value: '#0000ff' },
+      stockQuantity: 1,
+      reservedQuantity: 0,
+      inStock: true,
+      isActive: true,
+    }],
+  });
+
   let orderId;
   try {
     const overstock = await request('/api/orders/guest', {
@@ -84,6 +104,38 @@ async function request(path, options = {}) {
     });
     assert(overstock.status === 400, `overstock guest order status ${overstock.status}: ${JSON.stringify(overstock.body)}`);
     assert(String(overstock.body?.message || '').includes('Only 1 unit'), 'overstock inventory message missing');
+
+    const [baseA, baseB] = await Promise.all([
+      Product.findById(trackedProduct._id),
+      Product.findById(trackedProduct._id),
+    ]);
+    const baseRace = await Promise.allSettled([baseA.reserveInventory(1), baseB.reserveInventory(1)]);
+    assertEqual(baseRace.filter((result) => result.status === 'fulfilled').length, 1, 'base inventory race winners');
+    assertEqual(baseRace.filter((result) => result.status === 'rejected').length, 1, 'base inventory race losers');
+    let refreshedTracked = await Product.findById(trackedProduct._id);
+    assertEqual(refreshedTracked.reservedQuantity, 1, 'base race reserved quantity');
+    await refreshedTracked.releaseInventory(1);
+    refreshedTracked = await Product.findById(trackedProduct._id);
+    assertEqual(refreshedTracked.reservedQuantity, 0, 'base release reserved quantity');
+    assertEqual(refreshedTracked.inStock, true, 'base release stock flag');
+
+    const variantId = trackedVariantProduct.variants[0]._id.toString();
+    const [variantA, variantB] = await Promise.all([
+      Product.findById(trackedVariantProduct._id),
+      Product.findById(trackedVariantProduct._id),
+    ]);
+    const variantRace = await Promise.allSettled([
+      variantA.reserveVariantInventory(variantId, 1),
+      variantB.reserveVariantInventory(variantId, 1),
+    ]);
+    assertEqual(variantRace.filter((result) => result.status === 'fulfilled').length, 1, 'variant inventory race winners');
+    assertEqual(variantRace.filter((result) => result.status === 'rejected').length, 1, 'variant inventory race losers');
+    let refreshedVariant = await Product.findById(trackedVariantProduct._id);
+    assertEqual(refreshedVariant.variants[0].reservedQuantity, 1, 'variant race reserved quantity');
+    await refreshedVariant.releaseVariantInventory(variantId, 1);
+    refreshedVariant = await Product.findById(trackedVariantProduct._id);
+    assertEqual(refreshedVariant.variants[0].reservedQuantity, 0, 'variant release reserved quantity');
+    assertEqual(refreshedVariant.variants[0].inStock, true, 'variant release stock flag');
 
     const create = await request('/api/orders/guest', {
       method: 'POST',
@@ -147,6 +199,7 @@ async function request(path, options = {}) {
     }
     await Product.deleteOne({ _id: product._id });
     await Product.deleteOne({ _id: trackedProduct._id });
+    await Product.deleteOne({ _id: trackedVariantProduct._id });
     await mongoose.disconnect();
   }
 })().catch((error) => {

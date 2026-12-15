@@ -56,11 +56,7 @@ async function releaseInventoryForItem(product, item) {
   const selection = inventorySelection(product, item.selectedSize, item.selectedColor);
   if (!selection.tracked) return;
   if (selection.variant) {
-    const variant = product.variants.id(selection.variant._id);
-    if (variant) {
-      variant.reservedQuantity = Math.max(0, Number(variant.reservedQuantity || 0) - item.quantity);
-      await product.save();
-    }
+    await product.releaseVariantInventory(selection.variant._id, item.quantity);
   } else {
     await product.releaseInventory(item.quantity);
   }
