@@ -4,24 +4,24 @@ import Toast from './components/Toast'
 import AnnouncementBar from './components/AnnouncementBar.tsx'
 import Navbar from './components/Navbar.tsx'
 import HeroCarousel from './components/HeroCarousel.tsx'
-import ServiceFeaturesSection from './components/ServiceFeaturesSection.tsx'
-import HotDealsSection from './components/HotDealsSection.tsx'
-import TwoBoxSection from './components/TwoBoxSection.tsx'
-import TestimonialSection from './components/TestimonialSection.tsx'
+const ServiceFeaturesSection = React.lazy(() => import('./components/ServiceFeaturesSection.tsx'));
+const HotDealsSection = React.lazy(() => import('./components/HotDealsSection.tsx'));
+const TwoBoxSection = React.lazy(() => import('./components/TwoBoxSection.tsx'));
+const TestimonialSection = React.lazy(() => import('./components/TestimonialSection.tsx'));
 import Footer from './components/Footer.tsx'
-import ContactUs from './components/ContactUs.tsx'
-import AboutUs from './components/AboutUs.tsx'
-import FAQPage from './components/FAQPage.tsx'
-import ProductListingPage from './components/ProductListingPage.tsx'
-import ProductDetailPage from './components/ProductDetailPage.tsx'
-import WishlistPage from './pages/WishlistPage'
-import CartPage from './pages/CartPage'
-import CheckoutPage from './pages/CheckoutPage'
-import UPIPaymentPage from './pages/UPIPaymentPage'
-import OrderConfirmationPage from './pages/OrderConfirmationPage'
-import OrderTracking from './components/OrderTracking'
-import PoliciesPage from './pages/PoliciesPage'
-import NotFoundPage from './pages/NotFoundPage'
+const ContactUs = React.lazy(() => import('./components/ContactUs.tsx'));
+const AboutUs = React.lazy(() => import('./components/AboutUs.tsx'));
+const FAQPage = React.lazy(() => import('./components/FAQPage.tsx'));
+const ProductListingPage = React.lazy(() => import('./components/ProductListingPage.tsx'));
+const ProductDetailPage = React.lazy(() => import('./components/ProductDetailPage.tsx'));
+const WishlistPage = React.lazy(() => import('./pages/WishlistPage'));
+const CartPage = React.lazy(() => import('./pages/CartPage'));
+const CheckoutPage = React.lazy(() => import('./pages/CheckoutPage'));
+const UPIPaymentPage = React.lazy(() => import('./pages/UPIPaymentPage'));
+const OrderConfirmationPage = React.lazy(() => import('./pages/OrderConfirmationPage'));
+const OrderTracking = React.lazy(() => import('./components/OrderTracking'));
+const PoliciesPage = React.lazy(() => import('./pages/PoliciesPage'));
+const NotFoundPage = React.lazy(() => import('./pages/NotFoundPage'));
 import './App.css'
 import { useFavicon } from './hooks/useFavicon'
 
@@ -44,10 +44,12 @@ const ScrollToTop: React.FC = () => {
 const HomePage: React.FC = () => (
   <>
     <HeroCarousel />
-    <ServiceFeaturesSection />
-    <HotDealsSection />
-    <TwoBoxSection />
-    <TestimonialSection />
+    <React.Suspense fallback={null}>
+      <ServiceFeaturesSection />
+      <HotDealsSection />
+      <TwoBoxSection />
+      <TestimonialSection />
+    </React.Suspense>
   </>
 );
 
@@ -85,6 +87,7 @@ const App: React.FC = () => {
       <div className="min-h-screen bg-white">
         <AnnouncementBar />
         <Navbar />
+        <React.Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center text-gray-500">Loading…</div>}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/contact" element={<ContactUs />} />
@@ -108,6 +111,7 @@ const App: React.FC = () => {
           {/* Catch-all route for 404 */}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
+        </React.Suspense>
         <Footer />
       </div>
       <Toast

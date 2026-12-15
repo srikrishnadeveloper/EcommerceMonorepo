@@ -1,7 +1,20 @@
 import React, { useState, useEffect } from "react";
 import siteConfigService from '../services/siteConfigService';
 import type { FeaturesSection, FeatureItem } from '../types';
-import * as Icons from 'lucide-react';
+import { Award, Clock, CreditCard, Headphones, HelpCircle, RefreshCcw, Shield, ShieldCheck, Truck } from 'lucide-react';
+
+
+const FEATURE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  Award,
+  Clock,
+  CreditCard,
+  Headphones,
+  HelpCircle,
+  RefreshCcw,
+  Shield,
+  ShieldCheck,
+  Truck,
+};
 
 const ServiceFeaturesSection: React.FC = () => {
   const [featuresSection, setFeaturesSection] = useState<FeaturesSection | null>(null);
@@ -48,12 +61,12 @@ const ServiceFeaturesSection: React.FC = () => {
 
   // Render icon dynamically from Lucide
   const renderIcon = (iconName: string, className: string = "w-10 h-10") => {
-    const IconComponent = Icons[iconName as keyof typeof Icons] as React.ComponentType<{ className?: string }> | undefined;
+    const IconComponent = FEATURE_ICONS[iconName];
     if (IconComponent) {
       return <IconComponent className={className} />;
     }
     // Fallback if icon not found
-    return <Icons.HelpCircle className={className} />;
+    return <HelpCircle className={className} />;
   };
 
   return (
