@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const PendingVerification = require('../models/PendingVerification');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
@@ -7,23 +8,10 @@ const { OTP_MAX_ATTEMPTS, generateOtp, hashOtp, otpMatches } = require('../utils
 
 const USER_TOKEN_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '90d';
 
-// Store pending registrations temporarily (email -> { otp, otpExpires, verified })
-const pendingVerifications = new Map();
-
 const isNonEmptyString = (value, maxLength = 1000) => (
   typeof value === 'string' && value.trim().length > 0 && value.length <= maxLength
 );
 
-
-// Clean up expired verifications every 5 minutes
-setInterval(() => {
-  const now = Date.now();
-  for (const [email, data] of pendingVerifications.entries()) {
-    if (data.otpExpires < now) {
-      pendingVerifications.delete(email);
-    }
-  }
-}, 5 * 60 * 1000);
 
 // @desc    Send OTP for email verification (before registration)
 // @route   POST /api/auth/send-otp
@@ -50,18 +38,17 @@ const sendOTP = async (req, res) => {
 
     // Generate 6-digit OTP
     const otp = generateOtp();
-    const otpExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
+    const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
 
     // Store hashed OTP
     const hashedOTP = hashOtp(otp);
 
-    // Store in pending verifications
-    pendingVerifications.set(email.toLowerCase(), {
-      otp: hashedOTP,
-      otpExpires,
-      verified: false,
-      attempts: 0
-    });
+    // Store in MongoDB so verification survives restarts/multiple instances.
+    await PendingVerification.findOneAndUpdate(
+      { email: email.toLowerCase() },
+      { otp: hashedOTP, otpExpires, verified: false, attempts: 0 },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
 
     // Email content
     const message = `Your verification code is: ${otp}\n\nThis code will expire in 10 minutes.\n\nIf you didn't request this code, please ignore this email.`;
@@ -112,7 +99,7 @@ const sendOTP = async (req, res) => {
         });
       }
 
-      pendingVerifications.delete(email.toLowerCase());
+      await PendingVerification.deleteOne({ email: email.toLowerCase() });
       return res.status(500).json({
         success: false,
         message: 'Failed to send verification email. Please try again.'
@@ -147,7 +134,7 @@ const verifyOTP = async (req, res) => {
       });
     }
 
-    const pending = pendingVerifications.get(email.toLowerCase());
+    const pending = await PendingVerification.findOne({ email: email.toLowerCase() });
 
     if (!pending) {
       return res.status(400).json({
@@ -156,8 +143,8 @@ const verifyOTP = async (req, res) => {
       });
     }
 
-    if (pending.otpExpires < Date.now()) {
-      pendingVerifications.delete(email.toLowerCase());
+    if (pending.otpExpires.getTime() < Date.now()) {
+      await PendingVerification.deleteOne({ email: email.toLowerCase() });
       return res.status(400).json({
         success: false,
         message: 'Verification code has expired. Please request a new code.'
@@ -167,7 +154,7 @@ const verifyOTP = async (req, res) => {
     // Verify OTP with a bounded attempt count. Exhausted entries are removed,
     // forcing a fresh code rather than allowing distributed brute-force retries.
     if ((pending.attempts || 0) >= OTP_MAX_ATTEMPTS) {
-      pendingVerifications.delete(email.toLowerCase());
+      await PendingVerification.deleteOne({ email: email.toLowerCase() });
       return res.status(429).json({
         success: false,
         message: 'Too many invalid verification attempts. Please request a new code.'
@@ -177,13 +164,13 @@ const verifyOTP = async (req, res) => {
     if (!otpMatches(pending.otp, otp)) {
       pending.attempts = (pending.attempts || 0) + 1;
       if (pending.attempts >= OTP_MAX_ATTEMPTS) {
-        pendingVerifications.delete(email.toLowerCase());
+        await PendingVerification.deleteOne({ email: email.toLowerCase() });
         return res.status(429).json({
           success: false,
           message: 'Too many invalid verification attempts. Please request a new code.'
         });
       }
-      pendingVerifications.set(email.toLowerCase(), pending);
+      await pending.save();
       return res.status(400).json({
         success: false,
         message: 'Invalid verification code. Please try again.'
@@ -192,7 +179,8 @@ const verifyOTP = async (req, res) => {
 
     // Mark as verified
     pending.verified = true;
-    pendingVerifications.set(email.toLowerCase(), pending);
+    pending.attempts = 0;
+    await pending.save();
 
     res.status(200).json({
       success: true,
@@ -233,16 +221,15 @@ const resendOTP = async (req, res) => {
 
     // Generate new OTP
     const otp = generateOtp();
-    const otpExpires = Date.now() + 10 * 60 * 1000;
+    const otpExpires = new Date(Date.now() + 10 * 60 * 1000);
 
     const hashedOTP = hashOtp(otp);
 
-    pendingVerifications.set(email.toLowerCase(), {
-      otp: hashedOTP,
-      otpExpires,
-      verified: false,
-      attempts: 0
-    });
+    await PendingVerification.findOneAndUpdate(
+      { email: email.toLowerCase() },
+      { otp: hashedOTP, otpExpires, verified: false, attempts: 0 },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
 
     // Email content
     const html = `
@@ -342,9 +329,9 @@ const signup = async (req, res) => {
     }
 
     // Check if email was verified via OTP
-    const pending = pendingVerifications.get(email.toLowerCase());
+    const pending = await PendingVerification.findOne({ email: email.toLowerCase() });
     if (!pending || !pending.verified || pending.otpExpires < Date.now()) {
-      if (pending && pending.otpExpires < Date.now()) pendingVerifications.delete(email.toLowerCase());
+      if (pending && pending.otpExpires < Date.now()) await PendingVerification.deleteOne({ email: email.toLowerCase() });
       return res.status(400).json({
         success: false,
         message: 'Please verify your email first before completing registration'
@@ -362,7 +349,7 @@ const signup = async (req, res) => {
     });
 
     // Clean up pending verification
-    pendingVerifications.delete(email.toLowerCase());
+    await PendingVerification.deleteOne({ email: email.toLowerCase() });
 
     // Generate JWT token
     const token = jwt.sign(

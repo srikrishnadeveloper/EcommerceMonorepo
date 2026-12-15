@@ -35,7 +35,7 @@ async function waitForServer(child) {
   throw new Error('auth smoke server did not become healthy');
 }
 
-(async () => {
+function startServer() {
   const child = spawn(process.execPath, ['server.js'], {
     cwd: __dirname + '/..',
     env: {
@@ -50,6 +50,19 @@ async function waitForServer(child) {
   });
   child.stdout.on('data', () => {});
   child.stderr.on('data', () => {});
+  return child;
+}
+
+async function restartServer(child) {
+  child.kill();
+  await new Promise((resolve) => child.once('exit', resolve));
+  const restarted = startServer();
+  await waitForServer(restarted);
+  return restarted;
+}
+
+(async () => {
+  let child = startServer();
 
   const email = `otp-smoke-${Date.now()}@example.com`;
   try {
@@ -70,7 +83,13 @@ async function waitForServer(child) {
 
     result = await post('/api/auth/resend-otp', { email });
     assert(result.status === 200 && result.body?.devOtp, `resend-otp failed: ${JSON.stringify(result.body)}`);
-    result = await post('/api/auth/verify-otp', { email, otp: result.body.devOtp });
+    const persistedOtp = result.body.devOtp;
+
+    // Verification state is durable: a process restart must not strand users
+    // who received a valid code just before a deploy/restart.
+    child = await restartServer(child);
+
+    result = await post('/api/auth/verify-otp', { email, otp: persistedOtp });
     assert(result.status === 200, `correct OTP returned ${result.status}`);
 
     result = await post('/api/auth/signup', {
@@ -93,6 +112,7 @@ async function waitForServer(child) {
     try {
       await mongoose.connect(database);
       await mongoose.connection.collection('users').deleteOne({ email });
+      await mongoose.connection.collection('pendingverifications').deleteOne({ email });
       await mongoose.disconnect();
     } catch { /* best-effort cleanup */ }
   }

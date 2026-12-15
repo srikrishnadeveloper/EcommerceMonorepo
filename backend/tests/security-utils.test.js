@@ -291,3 +291,15 @@ test('review input is validated and helpful votes are identity safe', () => {
   assert.match(source, /Invalid report reason/);
   assert.equal(source.includes('review.helpful.users.includes(req.user.id)'), false);
 });
+
+test('pending otp verification is durable in mongodb', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const controller = fs.readFileSync(path.resolve(__dirname, '../src/controllers/authController.js'), 'utf8');
+  const model = fs.readFileSync(path.resolve(__dirname, '../src/models/PendingVerification.js'), 'utf8');
+  const smoke = fs.readFileSync(path.resolve(__dirname, '../scripts/smoke-auth-otp.js'), 'utf8');
+  assert.match(controller, /PendingVerification\.findOneAndUpdate/);
+  assert.equal(controller.includes('pendingVerifications'), false);
+  assert.match(model, /expireAfterSeconds: 0/);
+  assert.match(smoke, /restartServer/);
+});
