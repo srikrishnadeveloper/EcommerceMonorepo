@@ -222,8 +222,9 @@ const configuredDB = process.env.DATABASE || process.env.MONGODB_URI;
 const defaultLocalDB = 'mongodb://localhost:27017/ecommerce';
 
 // Try configured DB first, then fall back to default local MongoDB for easier setup on new machines.
+const allowLocalDatabaseFallback = process.env.NODE_ENV !== 'production';
 const dbCandidates = configuredDB
-  ? [configuredDB, ...(configuredDB !== defaultLocalDB ? [defaultLocalDB] : [])]
+  ? [configuredDB, ...(allowLocalDatabaseFallback && configuredDB !== defaultLocalDB ? [defaultLocalDB] : [])]
   : [defaultLocalDB];
 
 if (!configuredDB) {

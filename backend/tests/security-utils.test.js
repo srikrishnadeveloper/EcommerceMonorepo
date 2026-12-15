@@ -373,3 +373,11 @@ test('cart and wishlist validate object ids quantities and variants', () => {
   assert.match(cart, /isObjectIdString\(itemId\)/);
   assert.match(wishlist, /isObjectIdString\(productId\)/);
 });
+
+test('production database never silently falls back to local mongo', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../server.js'), 'utf8');
+  assert.match(source, /allowLocalDatabaseFallback = process\.env\.NODE_ENV !== 'production'/);
+  assert.match(source, /allowLocalDatabaseFallback && configuredDB !== defaultLocalDB/);
+});
