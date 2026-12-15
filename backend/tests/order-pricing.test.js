@@ -1,0 +1,47 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { parseOrderQuantity, resolveItemUnitPrice, findMatchingVariant } = require('../src/utils/orderPricing');
+
+test('parseOrderQuantity accepts positive integers within the cap', () => {
+  assert.equal(parseOrderQuantity(undefined), 1);
+  assert.equal(parseOrderQuantity(1), 1);
+  assert.equal(parseOrderQuantity('2'), 2);
+  assert.equal(parseOrderQuantity(99), 99);
+});
+
+test('parseOrderQuantity rejects zero, negative, fractional, malformed, and excessive quantities', () => {
+  for (const value of [0, -1, 1.5, 'abc', '1.5', 100, 1000]) {
+    assert.equal(parseOrderQuantity(value), null, String(value));
+  }
+});
+
+test('resolveItemUnitPrice prefers matching active variant price', () => {
+  const product = {
+    price: 100,
+    sizes: [{ name: 'M', price: 120 }],
+    variants: [{ size: 'M', color: { name: 'Red' }, price: 130, isActive: true }],
+  };
+  assert.equal(resolveItemUnitPrice(product, 'M', 'Red'), 130);
+  assert.equal(resolveItemUnitPrice(product, 'm', 'red'), 130);
+});
+
+test('resolveItemUnitPrice falls back to size price then base price', () => {
+  const product = {
+    price: 100,
+    sizes: [{ name: 'M', price: 120 }],
+    variants: [{ size: 'M', color: { name: 'Red' }, price: 130, isActive: true }],
+  };
+  assert.equal(resolveItemUnitPrice(product, 'M', 'Blue'), 120);
+  assert.equal(resolveItemUnitPrice(product, '', ''), 100);
+});
+
+test('findMatchingVariant ignores inactive variants', () => {
+  const product = {
+    variants: [
+      { size: 'M', color: { name: 'Red' }, price: 130, isActive: false },
+      { size: 'M', color: { name: 'Blue' }, price: 140, isActive: true },
+    ],
+  };
+  assert.equal(findMatchingVariant(product, 'M', 'Red'), null);
+  assert.equal(findMatchingVariant(product, 'M', 'Blue').price, 140);
+});

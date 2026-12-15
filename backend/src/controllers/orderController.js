@@ -3,6 +3,7 @@ const User = require('../models/User');
 const Product = require('../models/Product');
 const { sendOrderConfirmationEmail } = require('../utils/orderEmails');
 const { generateGuestAccessToken, hashGuestAccessToken, guestAccessTokenMatches } = require('../utils/guestAccess');
+const { parseOrderQuantity, resolveItemUnitPrice } = require('../utils/orderPricing');
 
 // Create order directly from product selection (for direct checkout)
 const createDirectOrder = async (req, res) => {
@@ -27,6 +28,14 @@ const createDirectOrder = async (req, res) => {
       });
     }
 
+    const quantityValue = parseOrderQuantity(quantity);
+    if (!quantityValue) {
+      return res.status(400).json({
+        success: false,
+        message: 'Quantity must be a whole number within the allowed order limit'
+      });
+    }
+
     // Get product details
     const product = await Product.findById(productId);
     if (!product || !product.inStock) {
@@ -37,7 +46,8 @@ const createDirectOrder = async (req, res) => {
     }
 
     // Calculate totals
-    const itemTotal = product.price * quantity;
+    const unitPrice = resolveItemUnitPrice(product, selectedSize, selectedColor);
+    const itemTotal = unitPrice * quantityValue;
     const subtotal = itemTotal;
     const shipping = subtotal > 50 ? 0 : 10; // Free shipping over ₹50
     const total = subtotal + shipping;
@@ -46,9 +56,9 @@ const createDirectOrder = async (req, res) => {
     const orderItem = {
       product: product._id,
       name: product.name,
-      price: product.price,
+      price: unitPrice,
       image: Array.isArray(product.images) && product.images.length > 0 ? product.images[0] : undefined,
-      quantity: parseInt(quantity),
+      quantity: quantityValue,
       itemTotal,
       selectedColor,
       selectedSize
@@ -130,10 +140,19 @@ const createOrderFromCart = async (req, res) => {
     }
 
     let subtotal = 0;
+    for (const item of validCartItems) {
+      if (!parseOrderQuantity(item.quantity)) {
+        return res.status(400).json({
+          success: false,
+          message: `Invalid quantity for ${item.product.name || 'a cart item'}. Update the cart and try again.`
+        });
+      }
+    }
+
     const items = validCartItems.map((item) => {
       const product = item.product;
-      const price = product.price || 0;
-      const quantity = item.quantity || 1;
+      const price = resolveItemUnitPrice(product, item.selectedSize, item.selectedColor);
+      const quantity = parseOrderQuantity(item.quantity);
       const itemTotal = price * quantity;
       subtotal += itemTotal;
       return {
@@ -553,45 +572,6 @@ const createGuestOrder = async (req, res) => {
       });
     }
 
-    const resolveItemUnitPrice = (product, selectedSize, selectedColor) => {
-      const basePrice = Number(product.price) || 0;
-      const normalizedSize = (selectedSize || '').toString().trim().toLowerCase();
-      const normalizedColor = (selectedColor || '').toString().trim().toLowerCase();
-
-      // Prefer active variant pricing when variant data exists.
-      if (Array.isArray(product.variants) && product.variants.length > 0) {
-        let matchedVariant = null;
-
-        if (normalizedSize || normalizedColor) {
-          matchedVariant = product.variants.find((variant) => {
-            const variantSize = (variant.size || '').toString().trim().toLowerCase();
-            const variantColor = (variant.color?.name || '').toString().trim().toLowerCase();
-            const sizeMatches = !normalizedSize || variantSize === normalizedSize;
-            const colorMatches = !normalizedColor || variantColor === normalizedColor;
-            return variant.isActive !== false && sizeMatches && colorMatches;
-          });
-        }
-
-        if (matchedVariant && Number.isFinite(Number(matchedVariant.price))) {
-          return Number(matchedVariant.price);
-        }
-      }
-
-      // Fallback to size-based pricing.
-      if (normalizedSize && Array.isArray(product.sizes) && product.sizes.length > 0) {
-        const matchedSize = product.sizes.find((sizeOption) => {
-          const optionName = (sizeOption.name || '').toString().trim().toLowerCase();
-          return optionName === normalizedSize;
-        });
-
-        if (matchedSize && Number.isFinite(Number(matchedSize.price)) && Number(matchedSize.price) > 0) {
-          return Number(matchedSize.price);
-        }
-      }
-
-      return basePrice;
-    };
-
     // Validate and build order items from product IDs
     let subtotal = 0;
     const orderItems = [];
@@ -601,8 +581,10 @@ const createGuestOrder = async (req, res) => {
         return res.status(400).json({ success: false, message: `Product not found: ${item.productId}` });
       }
       const price = resolveItemUnitPrice(product, item.selectedSize, item.selectedColor);
-      const parsedQty = parseInt(item.quantity, 10);
-      const quantity = Number.isFinite(parsedQty) && parsedQty > 0 ? parsedQty : 1;
+      const quantity = parseOrderQuantity(item.quantity);
+      if (!quantity) {
+        return res.status(400).json({ success: false, message: `Invalid quantity for ${product.name}` });
+      }
       const itemTotal = price * quantity;
       subtotal += itemTotal;
       orderItems.push({
