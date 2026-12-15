@@ -248,3 +248,13 @@ test('payment and refund emails escape user-controlled HTML', () => {
   assert.match(upi, /escapeHtml\(order\.paymentInfo\.upiTransactionId\)/);
   assert.match(upi, /escapeHtml\(notes \|\| 'Transaction ID could not be verified'\)/);
 });
+
+test('upi verification emails use the supported recipient field', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentSettingsController.js'), 'utf8');
+  const mailer = fs.readFileSync(path.resolve(__dirname, '../src/utils/email.js'), 'utf8');
+  assert.equal(/sendEmail\(\{\s*to:/.test(source), false);
+  assert.match(source, /sendEmail\(\{\s*email: order\.user\.email/);
+  assert.match(mailer, /options\.email \|\| options\.to/);
+});

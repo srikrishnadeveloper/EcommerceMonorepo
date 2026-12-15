@@ -332,7 +332,7 @@ const verifyUPIPayment = async (req, res) => {
         ).join('');
 
         await sendEmail({
-          to: order.user.email,
+          email: order.user.email,
           subject: `Order Confirmed - #${order._id.toString().slice(-8).toUpperCase()}`,
           html: `
             <div style="font-family: 'Arial', sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">
@@ -411,7 +411,7 @@ const verifyUPIPayment = async (req, res) => {
       // Send rejection email to customer
       try {
         await sendEmail({
-          to: order.user.email,
+          email: order.user.email,
           subject: `Payment Verification Failed - Order #${order._id.toString().slice(-8).toUpperCase()}`,
           html: `
             <div style="font-family: 'Arial', sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">

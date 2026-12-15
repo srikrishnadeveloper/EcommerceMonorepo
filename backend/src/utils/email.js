@@ -13,7 +13,7 @@ const sendEmail = async options => {
 
   try {
     const msg = {
-      to: options.email,
+      to: options.email || options.to,
       from: {
         email: process.env.EMAIL_FROM || 'srikrishnawebdeveloper@gmail.com',
         name: process.env.EMAIL_FROM_NAME || 'E-Commerce Store'
