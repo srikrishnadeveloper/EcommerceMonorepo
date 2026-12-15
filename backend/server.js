@@ -97,6 +97,7 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
+app.use('/api/payments/razorpay/webhook', express.raw({ type: 'application/json', limit: process.env.JSON_BODY_LIMIT || '1mb' }));
 app.use(express.json({ limit: process.env.JSON_BODY_LIMIT || '1mb' }));
 
 // Apply general API rate limiting, but keep admin login and stats paths unblocked.

@@ -6,7 +6,8 @@ const {
   processCOD,
   getPaymentMethods,
   createRazorpayOrder,
-  verifyRazorpayPayment
+  verifyRazorpayPayment,
+  handleRazorpayWebhook
 } = require('../controllers/paymentController');
 const { protect, optionalUser } = require('../middleware/auth');
 
@@ -29,6 +30,7 @@ router.get('/methods', getPaymentMethods);
 router.post('/cod', optionalUser, processCOD);
 router.post('/razorpay/order', optionalUser, createRazorpayOrder);
 router.post('/razorpay/verify', optionalUser, verifyRazorpayPayment);
+router.post('/razorpay/webhook', handleRazorpayWebhook);
 
 // Protected routes (legacy - kept for admin use)
 router.post('/initiate', protect, requireDummyPaymentsEnabled, initiatePayment);

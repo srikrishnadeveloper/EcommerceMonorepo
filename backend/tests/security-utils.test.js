@@ -311,3 +311,25 @@ test('razorpay signature uses exact unescaped payment id', () => {
   assert.match(source, /const body = `\$\{razorpayOrderId\}\|\$\{razorpayPaymentId\}`;/);
   assert.equal(source.includes('${razorpayOrderId}|${escapeHtml(razorpayPaymentId)}'), false);
 });
+
+test('razorpay webhook requires signed raw body and exact order binding', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const controller = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentController.js'), 'utf8');
+  const routes = fs.readFileSync(path.resolve(__dirname, '../src/routes/paymentRoutes.js'), 'utf8');
+  const server = fs.readFileSync(path.resolve(__dirname, '../server.js'), 'utf8');
+  assert.match(controller, /x-razorpay-signature/);
+  assert.match(controller, /event !== 'payment\.captured'/);
+  assert.match(controller, /payment\.order_id/);
+  assert.match(routes, /router\.post\('\/razorpay\/webhook', handleRazorpayWebhook\)/);
+  assert.match(server, /express\.raw\(\{ type: 'application\/json'/);
+});
+
+test('razorpay completion is idempotent and reconciles cancelled orders', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const controller = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentController.js'), 'utf8');
+  assert.match(controller, /alreadyCompleted: true/);
+  assert.match(controller, /paid_cancelled_review/);
+  assert.match(controller, /conflictingPayment: true/);
+});

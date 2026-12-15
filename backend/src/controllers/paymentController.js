@@ -90,6 +90,107 @@ const recordPaymentInventoryConflict = async (order, razorpayPaymentId, razorpay
   await order.save();
 };
 
+const completeRazorpayPayment = async (order, razorpayPaymentId, razorpayOrderId) => {
+  if (
+    order.paymentStatus === 'paid' &&
+    order.paymentInfo?.paymentId === razorpayPaymentId &&
+    order.paymentInfo?.transactionId === razorpayOrderId
+  ) {
+    return { alreadyCompleted: true };
+  }
+
+  if (order.paymentStatus === 'paid') {
+    return { conflictingPayment: true };
+  }
+
+  if (order.status === 'cancelled') {
+    order.paymentStatus = 'paid';
+    order.paymentInfo = {
+      paymentId: razorpayPaymentId,
+      transactionId: razorpayOrderId,
+      method: 'razorpay',
+      status: 'paid_cancelled_review',
+      paidAt: new Date(),
+      amount: order.total
+    };
+    order.paymentReconciliation = {
+      required: true,
+      reason: 'Payment was captured after the order had been cancelled',
+      paymentId: razorpayPaymentId,
+      detectedAt: new Date(),
+      resolution: 'pending_refund_or_manual_fulfillment'
+    };
+    if (!order.timeline) order.timeline = [];
+    order.timeline.push({
+      action: 'Payment Reconciliation Required',
+      details: `Payment ${razorpayPaymentId} was captured after cancellation and requires refund review`,
+      performedAt: new Date(),
+      performedBy: 'System'
+    });
+    await order.save();
+    return { cancelledConflict: true };
+  }
+
+  try {
+    await ensureProcessingReservation(order);
+  } catch (inventoryError) {
+    await recordPaymentInventoryConflict(order, razorpayPaymentId, razorpayOrderId, inventoryError);
+    return { inventoryConflict: true, message: inventoryError.message };
+  }
+
+  order.paymentStatus = 'paid';
+  order.status = 'processing';
+  order.paymentInfo = {
+    paymentId: razorpayPaymentId,
+    transactionId: razorpayOrderId,
+    method: 'razorpay',
+    status: 'completed',
+    paidAt: new Date(),
+    amount: order.total
+  };
+
+  if (!order.timeline) order.timeline = [];
+  order.timeline.push({
+    action: 'Payment Received',
+    details: `Payment of ${order.total.toFixed(2)} ${PAYMENT_CURRENCY} received via Razorpay`,
+    performedAt: new Date(),
+    performedBy: 'System'
+  });
+
+  await order.save();
+
+  if (order.user?.email) {
+    try {
+      await sendEmail({
+        email: order.user.email,
+        subject: `Payment Confirmed - Order #${order._id.toString().slice(-8)}`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #28a745;">Payment Successful!</h2>
+            <p>Hi ${escapeHtml(order.user.name || 'there')},</p>
+            <p>Your payment has been successfully processed.</p>
+            <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
+              <h3>Payment Details</h3>
+              <p><strong>Order #:</strong> ${order._id.toString().slice(-8)}</p>
+              <p><strong>Transaction ID:</strong> ${escapeHtml(razorpayPaymentId)}</p>
+              <p><strong>Amount:</strong> ${order.total.toFixed(2)} ${PAYMENT_CURRENCY}</p>
+              <p><strong>Payment Method:</strong> Razorpay</p>
+              <p><strong>Date:</strong> ${new Date().toLocaleString()}</p>
+            </div>
+            <p>Your order is now being processed and will be shipped soon.</p>
+            <p>Thank you for your purchase!</p>
+          </div>
+        `,
+        message: `Payment confirmed for Order #${order._id.toString().slice(-8)}`
+      });
+    } catch (emailError) {
+      console.error('Payment confirmation email failed:', emailError);
+    }
+  }
+
+  return { completed: true };
+};
+
 const secureHexEqual = (expected, actual) => {
   try {
     const a = Buffer.from(String(expected || ''), 'hex');
@@ -607,66 +708,18 @@ const verifyRazorpayPayment = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Payment amount or status does not match this order' });
     }
 
-    try {
-      await ensureProcessingReservation(order);
-    } catch (inventoryError) {
-      await recordPaymentInventoryConflict(order, razorpayPaymentId, razorpayOrderId, inventoryError);
+    const completion = await completeRazorpayPayment(order, razorpayPaymentId, razorpayOrderId);
+    if (completion.conflictingPayment) {
+      return res.status(409).json({ success: false, message: 'Order is already associated with a different payment' });
+    }
+    if (completion.cancelledConflict) {
+      return res.status(409).json({ success: false, message: 'Payment was captured after cancellation and recorded for refund review' });
+    }
+    if (completion.inventoryConflict) {
       return res.status(409).json({
         success: false,
         message: 'Payment was accepted but inventory became insufficient. The order has been recorded for refund or manual fulfilment reconciliation.'
       });
-    }
-
-    // Mark order as paid
-    order.paymentStatus = 'paid';
-    order.status = 'processing';
-    order.paymentInfo = {
-      paymentId: razorpayPaymentId,
-      transactionId: razorpayOrderId,
-      method: 'razorpay',
-      status: 'completed',
-      paidAt: new Date(),
-      amount: order.total
-    };
-
-    if (!order.timeline) order.timeline = [];
-    order.timeline.push({
-      action: 'Payment Received',
-      details: `Payment of ${order.total.toFixed(2)} ${PAYMENT_CURRENCY} received via Razorpay`,
-      performedAt: new Date(),
-      performedBy: 'System'
-    });
-
-    await order.save();
-
-    // Send confirmation email (best-effort)
-    if (order.user?.email) {
-      try {
-        await sendEmail({
-          email: order.user.email,
-          subject: `Payment Confirmed - Order #${order._id.toString().slice(-8)}`,
-          html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-              <h2 style="color: #28a745;">Payment Successful!</h2>
-              <p>Hi ${escapeHtml(order.user.name || 'there')},</p>
-              <p>Your payment has been successfully processed.</p>
-              <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
-                <h3>Payment Details</h3>
-                <p><strong>Order #:</strong> ${order._id.toString().slice(-8)}</p>
-                <p><strong>Transaction ID:</strong> ${escapeHtml(razorpayPaymentId)}</p>
-                <p><strong>Amount:</strong> ${order.total.toFixed(2)} ${PAYMENT_CURRENCY}</p>
-                <p><strong>Payment Method:</strong> Razorpay</p>
-                <p><strong>Date:</strong> ${new Date().toLocaleString()}</p>
-              </div>
-              <p>Your order is now being processed and will be shipped soon.</p>
-              <p>Thank you for your purchase!</p>
-            </div>
-          `,
-          message: `Payment confirmed for Order #${order._id.toString().slice(-8)}`
-        });
-      } catch (emailError) {
-        console.error('Payment confirmation email failed:', emailError);
-      }
     }
 
     return res.status(200).json({
@@ -692,6 +745,77 @@ const verifyRazorpayPayment = async (req, res) => {
       ? 'Payment gateway is not configured'
       : rzpDescription || 'Failed to verify payment';
     return res.status(500).json({ success: false, message });
+  }
+};
+
+// @desc    Razorpay webhook receiver for payments captured after client checkout interruptions
+// @route   POST /api/payments/razorpay/webhook
+// @access  Public, authenticated by Razorpay webhook signature
+const handleRazorpayWebhook = async (req, res) => {
+  try {
+    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    if (!webhookSecret) {
+      return res.status(503).json({ success: false, message: 'Razorpay webhook secret is not configured' });
+    }
+
+    const signature = req.headers['x-razorpay-signature'];
+    if (!isNonEmptyString(signature, 500) || !Buffer.isBuffer(req.body)) {
+      return res.status(400).json({ success: false, message: 'Invalid webhook request' });
+    }
+
+    const expectedSignature = crypto
+      .createHmac('sha256', webhookSecret)
+      .update(req.body)
+      .digest('hex');
+
+    if (!secureHexEqual(expectedSignature, signature)) {
+      return res.status(400).json({ success: false, message: 'Invalid webhook signature' });
+    }
+
+    let event;
+    try {
+      event = JSON.parse(req.body.toString('utf8'));
+    } catch {
+      return res.status(400).json({ success: false, message: 'Invalid webhook payload' });
+    }
+
+    if (event?.event !== 'payment.captured') {
+      return res.status(200).json({ success: true, ignored: true });
+    }
+
+    const payment = event?.payload?.payment?.entity;
+    const razorpayPaymentId = payment?.id;
+    const razorpayOrderId = payment?.order_id;
+    const orderId = payment?.notes?.orderId;
+    if (!isObjectIdString(orderId) || !isNonEmptyString(razorpayPaymentId, 200) || !isNonEmptyString(razorpayOrderId, 200)) {
+      return res.status(200).json({ success: true, ignored: true });
+    }
+
+    const order = await Order.findOne({ _id: orderId }).populate('user', 'name email');
+    if (!order || !order.paymentInfo || order.paymentInfo.paymentId !== razorpayOrderId) {
+      return res.status(200).json({ success: true, ignored: true });
+    }
+
+    if (
+      payment.status !== 'captured' ||
+      Number(payment.amount) !== toSubUnit(order.total) ||
+      payment.currency !== PAYMENT_CURRENCY
+    ) {
+      return res.status(400).json({ success: false, message: 'Webhook payment does not match this order' });
+    }
+
+    const completion = await completeRazorpayPayment(order, razorpayPaymentId, razorpayOrderId);
+    if (completion.conflictingPayment) {
+      return res.status(409).json({ success: false, message: 'Order is already associated with a different payment' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      processed: Boolean(completion.completed || completion.alreadyCompleted || completion.inventoryConflict || completion.cancelledConflict)
+    });
+  } catch (error) {
+    console.error('Razorpay webhook error:', error);
+    return res.status(500).json({ success: false, message: 'Webhook processing failed' });
   }
 };
 
@@ -765,5 +889,6 @@ module.exports = {
   processCOD,
   getPaymentMethods,
   createRazorpayOrder,
-  verifyRazorpayPayment
+  verifyRazorpayPayment,
+  handleRazorpayWebhook
 };
