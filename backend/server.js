@@ -120,6 +120,12 @@ app.get('/images/:filename(*)', async (req, res, next) => {
     const img = await Image.findOne({ name: filename });
     if (img) {
       res.set('Content-Type', img.contentType);
+      res.set('X-Content-Type-Options', 'nosniff');
+      // Legacy databases may already contain SVG. SVG is an active document
+      // format when opened directly, so explicitly disable scripts/plugins.
+      if (img.contentType === 'image/svg+xml') {
+        res.set('Content-Security-Policy', "script-src 'none'; object-src 'none'; base-uri 'none'");
+      }
       return res.send(img.data);
     }
   } catch (err) {

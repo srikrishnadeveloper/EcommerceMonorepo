@@ -1,7 +1,9 @@
 const fs = require('fs').promises;
 const path = require('path');
 const multer = require('multer');
+const crypto = require('crypto');
 const Image = require('../models/Image');
+const { detectImageMime, extensionForImageMime, isAllowedImageMime, safeImageDiskPath } = require('../utils/imageSecurity');
 
 // @desc    Get all available images from the images directory
 // @route   GET /api/images
@@ -44,21 +46,20 @@ const storage = multer.diskStorage({
     cb(null, imagesPath);
   },
   filename: (req, file, cb) => {
-    // Generate unique filename to avoid conflicts
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    const ext = path.extname(file.originalname);
-    const name = path.basename(file.originalname, ext);
-    cb(null, `${name}-${uniqueSuffix}${ext}`);
+    // Generate an extension from the declared image type, not from attacker-
+    // controlled original filenames. SVG is deliberately not accepted because
+    // active SVG markup can become stored XSS when opened directly.
+    const ext = extensionForImageMime(file.mimetype);
+    cb(null, `${Date.now()}-${crypto.randomUUID()}${ext}`);
   }
 });
 
 // File filter to only allow image files
 const fileFilter = (req, file, cb) => {
-  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'];
-  if (allowedTypes.includes(file.mimetype)) {
+  if (isAllowedImageMime(file.mimetype)) {
     cb(null, true);
   } else {
-    cb(new Error('Invalid file type. Only JPEG, PNG, GIF, WebP, and SVG files are allowed.'), false);
+    cb(new Error('Invalid file type. Only JPEG, PNG, GIF, and WebP files are allowed.'), false);
   }
 };
 
@@ -88,6 +89,15 @@ const uploadImages = async (req, res) => {
     for (const file of req.files) {
       // Read the file buffer
       const fileData = await fs.readFile(file.path);
+      const detectedMime = detectImageMime(fileData);
+      const declaredMime = file.mimetype === 'image/jpg' ? 'image/jpeg' : file.mimetype;
+      if (!detectedMime || detectedMime !== declaredMime) {
+        try { await fs.unlink(file.path); } catch (_) {}
+        return res.status(400).json({
+          success: false,
+          message: `Invalid or mismatched image content in ${file.originalname}`
+        });
+      }
       
       // Save/Upsert to MongoDB Atlas
       await Image.findOneAndUpdate(
@@ -153,10 +163,12 @@ const deleteImage = async (req, res) => {
 
     // Also delete from local disk if it exists
     const imagesPath = path.join(__dirname, '..', '..', '..', 'images');
-    const filePath = path.join(imagesPath, decodedFilename);
-    try {
-      await fs.unlink(filePath);
-    } catch (_) {}
+    const filePath = safeImageDiskPath(imagesPath, decodedFilename);
+    if (filePath) {
+      try {
+        await fs.unlink(filePath);
+      } catch (_) {}
+    }
 
     if (result.deletedCount === 0) {
       return res.status(404).json({
