@@ -105,3 +105,11 @@ test('public site configuration redacts credential-shaped values', () => {
   assert.match(controller, /req\.admin \? consolidated\.config : sanitizePublicConfig/);
   assert.match(routes, /router\.get\('\/', optionalAdmin, getSiteConfig\)/);
 });
+
+test('legacy duplicate user auth routes stay unmounted', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const server = fs.readFileSync(path.resolve(__dirname, '../server.js'), 'utf8');
+  assert.equal(server.includes("app.use('/api/users'"), false);
+  assert.equal(fs.existsSync(path.resolve(__dirname, '../src/routes/userRoutes.js')), false);
+});
