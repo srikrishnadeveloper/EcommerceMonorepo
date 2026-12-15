@@ -74,3 +74,13 @@ test('category mongoose hooks do not use removed next callbacks', () => {
   assert.equal(/pre\('save', function\(next\)/.test(source), false);
   assert.match(source, /pre\('save', async function\(\)/);
 });
+
+test('public merchandising endpoints filter disabled categories', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/productController.js'), 'utf8');
+  assert.match(source, /getActiveCategoryIds/);
+  assert.match(source, /hotDeal: true, inStock: true, categoryId: \{ \$in: activeCategoryIds \}/);
+  assert.match(source, /bestseller: true, inStock: true, categoryId: \{ \$in: activeCategoryIds \}/);
+  assert.match(source, /Product not available/);
+});

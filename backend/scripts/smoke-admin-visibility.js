@@ -27,7 +27,9 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
     categoryId: cat._id,
     images: ['test.jpg'],
     stockQuantity: 1,
-    inStock: true
+    inStock: true,
+    hotDeal: true,
+    bestseller: true
   });
   const token = jwt.sign({ id: admin._id, type: 'admin' }, process.env.JWT_SECRET || 'ci-test-secret-with-at-least-32-characters', { audience: 'admin' });
   try {
@@ -39,6 +41,12 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
     assert(!JSON.stringify(r.body).includes(product.name), 'unauthenticated admin=true exposed hidden product');
     r = await json(`/products/${product._id}?admin=true`);
     assert(r.status === 404, `unauthenticated hidden product returned ${r.status}`);
+    r = await json('/products/hotdeals?limit=100');
+    assert(!JSON.stringify(r.body).includes(product.name), 'public hotdeals exposed hidden product');
+    r = await json('/products/bestsellers?limit=100');
+    assert(!JSON.stringify(r.body).includes(product.name), 'public bestsellers exposed hidden product');
+    r = await json(`/products/category/${cat._id}`);
+    assert(r.status === 404, `disabled category product listing returned ${r.status}`);
     r = await json('/products?admin=true&limit=100', token);
     assert(JSON.stringify(r.body).includes(product.name), 'authenticated admin did not receive hidden product');
     r = await json('/categories', token);

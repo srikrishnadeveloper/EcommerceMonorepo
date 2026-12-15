@@ -2,6 +2,11 @@ const Product = require('../models/Product');
 const Category = require('../models/Category');
 const escapeRegExp = require('../utils/escapeRegExp');
 
+const getActiveCategoryIds = async () => {
+  const activeCategories = await Category.find({ status: 'active' }).select('_id');
+  return activeCategories.map(cat => cat._id);
+};
+
 // @desc    Get all products with optional filtering and pagination
 // @route   GET /api/products
 // @access  Public
@@ -242,6 +247,14 @@ const getProductsByCategory = async (req, res) => {
     const { categoryId } = req.params;
     const { page = 1, limit = 10, sort = 'createdAt', order = 'desc' } = req.query;
 
+    const category = await Category.findById(categoryId);
+    if (!category || category.status !== 'active') {
+      return res.status(404).json({
+        success: false,
+        message: 'Category not found or not available'
+      });
+    }
+
     // Build sort object
     const sortObj = {};
     sortObj[sort] = order === 'desc' ? -1 : 1;
@@ -286,8 +299,9 @@ const getProductsByCategory = async (req, res) => {
 const getHotDealProducts = async (req, res) => {
   try {
     const { limit = 8 } = req.query;
+    const activeCategoryIds = await getActiveCategoryIds();
 
-    const products = await Product.find({ hotDeal: true, inStock: true })
+    const products = await Product.find({ hotDeal: true, inStock: true, categoryId: { $in: activeCategoryIds } })
       .sort({ createdAt: -1 })
       .limit(parseInt(limit));
 
@@ -312,8 +326,9 @@ const getHotDealProducts = async (req, res) => {
 const getBestsellerProducts = async (req, res) => {
   try {
     const { limit = 8 } = req.query;
+    const activeCategoryIds = await getActiveCategoryIds();
 
-    const products = await Product.find({ bestseller: true, inStock: true })
+    const products = await Product.find({ bestseller: true, inStock: true, categoryId: { $in: activeCategoryIds } })
       .sort({ rating: -1, reviews: -1 })
       .limit(parseInt(limit));
 
@@ -441,6 +456,14 @@ const getRelatedProducts = async (req, res) => {
       return res.status(404).json({
         success: false,
         message: 'Product not found'
+      });
+    }
+
+    const currentCategory = await Category.findById(currentProduct.categoryId);
+    if (!currentCategory || currentCategory.status !== 'active') {
+      return res.status(404).json({
+        success: false,
+        message: 'Product not available'
       });
     }
 
