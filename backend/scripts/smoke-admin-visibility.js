@@ -1,8 +1,8 @@
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
-const Category = require('/home/ubuntu/repos/EcommerceMonorepo/backend/src/models/Category');
-const Product = require('/home/ubuntu/repos/EcommerceMonorepo/backend/src/models/Product');
-const Admin = require('/home/ubuntu/repos/EcommerceMonorepo/backend/src/models/Admin');
+const Category = require('../src/models/Category');
+const Product = require('../src/models/Product');
+const Admin = require('../src/models/Admin');
 
 const base = `${process.env.BASE_URL || 'http://localhost:5099'}/api`;
 const slug = `ci-hidden-${Date.now()}`;
