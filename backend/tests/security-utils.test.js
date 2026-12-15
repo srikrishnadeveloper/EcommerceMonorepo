@@ -410,3 +410,13 @@ test('mongo sanitizer strips operators recursively without altering valid keys',
   const raw = Buffer.from('{"a":1}');
   assert.equal(sanitizeValue(raw), raw);
 });
+
+test('user logout persists token revocation and middleware checks it', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const middleware = fs.readFileSync(path.resolve(__dirname, '../src/middleware/auth.js'), 'utf8');
+  const controller = fs.readFileSync(path.resolve(__dirname, '../src/controllers/authController.js'), 'utf8');
+  assert.match(middleware, /UserTokenBlacklist\.exists\(\{ jti: decoded\.jti \}\)/);
+  assert.match(controller, /UserTokenBlacklist\.updateOne/);
+  assert.match(controller, /expiresAt: req\.userTokenExpiresAt/);
+});

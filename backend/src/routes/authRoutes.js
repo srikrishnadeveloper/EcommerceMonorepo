@@ -9,7 +9,8 @@ const {
   resetPassword,
   getMe,
   updateMe,
-  updatePassword
+  updatePassword,
+  logout
 } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
 
@@ -28,6 +29,7 @@ router.patch('/resetPassword/:token', resetPassword);
 
 // Protected routes
 router.get('/me', protect, getMe);
+router.post('/logout', protect, logout);
 router.patch('/updateMe', protect, updateMe);
 router.patch('/updatePassword', protect, updatePassword);
 

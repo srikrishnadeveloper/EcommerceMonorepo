@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const UserTokenBlacklist = require('../models/UserTokenBlacklist');
 
 const protect = async (req, res, next) => {
   try {
@@ -28,6 +29,23 @@ const protect = async (req, res, next) => {
       });
     }
 
+    // Stateless legacy tokens without a session id cannot be revoked reliably,
+    // so they are rejected after this security upgrade.
+    if (typeof decoded.jti !== 'string' || decoded.jti.length < 16 || decoded.jti.length > 100) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid token session. Please log in again.'
+      });
+    }
+
+    const revoked = await UserTokenBlacklist.exists({ jti: decoded.jti });
+    if (revoked) {
+      return res.status(401).json({
+        success: false,
+        message: 'This session has been revoked. Please log in again.'
+      });
+    }
+
     // Check if user still exists
     const currentUser = await User.findById(decoded.id);
     if (!currentUser) {
@@ -47,6 +65,8 @@ const protect = async (req, res, next) => {
 
     // Grant access to protected route
     req.user = currentUser;
+    req.userTokenJti = decoded.jti;
+    req.userTokenExpiresAt = decoded.exp ? new Date(decoded.exp * 1000) : null;
     next();
   } catch (error) {
     console.error('Auth middleware error:', error);

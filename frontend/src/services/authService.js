@@ -201,6 +201,10 @@ class AuthService {
 
   // Logout
   logout() {
+    // Best-effort server-side revocation. The request interceptor attaches the
+    // current bearer token before storage is cleared; local logout still wins
+    // even if the network is unavailable.
+    api.post('/auth/logout').catch(() => {});
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     // Clear remember me data on logout

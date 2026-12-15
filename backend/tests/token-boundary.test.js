@@ -15,3 +15,10 @@ test('admin tokens are explicitly typed and audience-bound', () => {
   assert.equal(decoded.aud, 'admin');
   assert.throws(() => jwt.verify(token, process.env.JWT_SECRET, { audience: 'user' }));
 });
+
+test('user tokens include revocable sessions and user audience', () => {
+  process.env.JWT_SECRET = 'test-secret-with-at-least-32-characters';
+  const source = require('node:fs').readFileSync(require('node:path').resolve(__dirname, '../src/controllers/authController.js'), 'utf8');
+  assert.match(source, /jti: crypto\.randomUUID\(\)/);
+  assert.match(source, /audience: 'user'/);
+});

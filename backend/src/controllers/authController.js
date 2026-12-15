@@ -1,5 +1,6 @@
 const User = require('../models/User');
 const PendingVerification = require('../models/PendingVerification');
+const UserTokenBlacklist = require('../models/UserTokenBlacklist');
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
@@ -7,6 +8,12 @@ const { sendEmail } = require('../utils/email');
 const { OTP_MAX_ATTEMPTS, generateOtp, hashOtp, otpMatches } = require('../utils/otp');
 
 const USER_TOKEN_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '90d';
+
+const signUserToken = (user) => jwt.sign(
+  { id: user._id, type: 'user', jti: crypto.randomUUID() },
+  process.env.JWT_SECRET,
+  { expiresIn: USER_TOKEN_EXPIRES_IN, audience: 'user' }
+);
 
 const isNonEmptyString = (value, maxLength = 1000) => (
   typeof value === 'string' && value.trim().length > 0 && value.length <= maxLength
@@ -352,11 +359,7 @@ const signup = async (req, res) => {
     await PendingVerification.deleteOne({ email: email.toLowerCase() });
 
     // Generate JWT token
-    const token = jwt.sign(
-      { id: user._id, type: 'user' },
-      process.env.JWT_SECRET,
-      { expiresIn: USER_TOKEN_EXPIRES_IN, audience: 'user' }
-    );
+    const token = signUserToken(user);
 
     // Remove password from output
     user.password = undefined;
@@ -410,11 +413,7 @@ const login = async (req, res) => {
     }
 
     // Generate JWT token
-    const token = jwt.sign(
-      { id: user._id, type: 'user' },
-      process.env.JWT_SECRET,
-      { expiresIn: USER_TOKEN_EXPIRES_IN, audience: 'user' }
-    );
+    const token = signUserToken(user);
 
     // Remove password from output
     user.password = undefined;
@@ -569,11 +568,7 @@ const resetPassword = async (req, res) => {
     await user.save();
 
     // Generate JWT token
-    const jwtToken = jwt.sign(
-      { id: user._id, type: 'user' },
-      process.env.JWT_SECRET,
-      { expiresIn: USER_TOKEN_EXPIRES_IN, audience: 'user' }
-    );
+    const jwtToken = signUserToken(user);
 
     // Remove password from output
     user.password = undefined;
@@ -657,6 +652,38 @@ const updateMe = async (req, res) => {
   }
 };
 
+// @desc    Logout and revoke current user token
+// @route   POST /api/auth/logout
+// @access  Private
+const logout = async (req, res) => {
+  try {
+    if (req.userTokenJti && req.userTokenExpiresAt) {
+      await UserTokenBlacklist.updateOne(
+        { jti: req.userTokenJti },
+        {
+          $setOnInsert: {
+            jti: req.userTokenJti,
+            user: req.user._id,
+            expiresAt: req.userTokenExpiresAt
+          }
+        },
+        { upsert: true }
+      );
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Logout successful'
+    });
+  } catch (error) {
+    console.error('User logout error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server Error'
+    });
+  }
+};
+
 // @desc    Update password
 // @route   PATCH /api/auth/updatePassword
 // @access  Private
@@ -688,11 +715,7 @@ const updatePassword = async (req, res) => {
     await user.save();
 
     // Generate JWT token
-    const token = jwt.sign(
-      { id: user._id, type: 'user' },
-      process.env.JWT_SECRET,
-      { expiresIn: USER_TOKEN_EXPIRES_IN, audience: 'user' }
-    );
+    const token = signUserToken(user);
 
     // Remove password from output
     user.password = undefined;
@@ -722,5 +745,6 @@ module.exports = {
   resetPassword,
   getMe,
   updateMe,
-  updatePassword
+  updatePassword,
+  logout
 };
