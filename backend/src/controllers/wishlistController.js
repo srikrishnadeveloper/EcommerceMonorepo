@@ -1,5 +1,6 @@
 const User = require('../models/User');
 const Product = require('../models/Product');
+const { isObjectIdString } = require('../utils/inputValidation');
 
 // @desc    Get user wishlist
 // @route   GET /api/wishlist
@@ -29,6 +30,9 @@ const getWishlist = async (req, res) => {
 const addToWishlist = async (req, res) => {
   try {
     const { productId } = req.params;
+    if (!isObjectIdString(productId)) {
+      return res.status(400).json({ success: false, message: 'A valid product ID is required' });
+    }
 
     // Verify product exists
     const product = await Product.findById(productId);
@@ -71,6 +75,9 @@ const addToWishlist = async (req, res) => {
 const removeFromWishlist = async (req, res) => {
   try {
     const { productId } = req.params;
+    if (!isObjectIdString(productId)) {
+      return res.status(400).json({ success: false, message: 'A valid product ID is required' });
+    }
 
     // Remove from wishlist
     const user = await User.findByIdAndUpdate(

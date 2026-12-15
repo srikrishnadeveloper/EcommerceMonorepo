@@ -1,6 +1,8 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const Product = require('../models/Product');
+const { parseOrderQuantity } = require('../utils/orderPricing');
+const { isObjectIdString } = require('../utils/inputValidation');
 
 // Get user cart
 const getCart = async (req, res) => {
@@ -66,10 +68,22 @@ const getCart = async (req, res) => {
 const addToCart = async (req, res) => {
   try {
     const { productId } = req.params;
-    const qty = parseInt(req.body?.quantity ?? 1, 10);
-    const quantity = Number.isFinite(qty) && qty > 0 ? qty : 1;
-    const selectedColor = req.body?.selectedColor || '';
-    const selectedSize = req.body?.selectedSize || '';
+    const quantity = parseOrderQuantity(req.body?.quantity ?? 1);
+    const selectedColor = req.body?.selectedColor ?? '';
+    const selectedSize = req.body?.selectedSize ?? '';
+
+    if (!isObjectIdString(productId) || !quantity) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid product and quantity are required'
+      });
+    }
+    if (typeof selectedColor !== 'string' || selectedColor.length > 100 || typeof selectedSize !== 'string' || selectedSize.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid variant selection'
+      });
+    }
 
     // Validate product exists and is in stock; lean for speed
     const product = await Product.findById(productId).select('price inStock').lean();
@@ -147,13 +161,12 @@ const addToCart = async (req, res) => {
 const updateCartItem = async (req, res) => {
   try {
     const { itemId } = req.params;
-    const qty = parseInt(req.body?.quantity, 10);
-    const quantity = Number.isFinite(qty) && qty > 0 ? qty : null;
+    const quantity = parseOrderQuantity(req.body?.quantity);
 
-    if (!quantity) {
+    if (!quantity || !isObjectIdString(itemId)) {
       return res.status(400).json({
         success: false,
-        message: 'Quantity must be at least 1'
+        message: 'A valid cart item and quantity are required'
       });
     }
 
@@ -218,6 +231,12 @@ const updateCartItem = async (req, res) => {
 const removeFromCart = async (req, res) => {
   try {
     const { itemId } = req.params;
+    if (!isObjectIdString(itemId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid cart item is required'
+      });
+    }
     const itemObjectId = new mongoose.Types.ObjectId(itemId);
 
     const pullRes = await User.updateOne(

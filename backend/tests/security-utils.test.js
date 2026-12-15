@@ -362,3 +362,14 @@ test('guest checkout bounds and validates input shapes', () => {
   assert.match(source, /normalizedVariantSelection/);
   assert.match(source, /shippingAddressIsValid/);
 });
+
+test('cart and wishlist validate object ids quantities and variants', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const cart = fs.readFileSync(path.resolve(__dirname, '../src/controllers/cartController.js'), 'utf8');
+  const wishlist = fs.readFileSync(path.resolve(__dirname, '../src/controllers/wishlistController.js'), 'utf8');
+  assert.match(cart, /parseOrderQuantity/);
+  assert.match(cart, /Invalid variant selection/);
+  assert.match(cart, /isObjectIdString\(itemId\)/);
+  assert.match(wishlist, /isObjectIdString\(productId\)/);
+});
