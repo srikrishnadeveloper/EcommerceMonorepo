@@ -420,3 +420,12 @@ test('user logout persists token revocation and middleware checks it', () => {
   assert.match(controller, /UserTokenBlacklist\.updateOne/);
   assert.match(controller, /expiresAt: req\.userTokenExpiresAt/);
 });
+
+test('razorpay authorized payments are captured before fulfillment', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentController.js'), 'utf8');
+  assert.match(source, /payments\.capture\(razorpayPaymentId, expectedAmount, PAYMENT_CURRENCY\)/);
+  assert.match(source, /captured: payment\?\.status === 'captured'/);
+  assert.doesNotMatch(source, /acceptableStatuses/);
+});

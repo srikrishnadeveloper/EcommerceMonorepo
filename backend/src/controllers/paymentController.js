@@ -645,6 +645,40 @@ const createRazorpayOrder = async (req, res) => {
   }
 };
 
+const fetchCapturedRazorpayPayment = async (razorpayPaymentId, razorpayOrderId, order) => {
+  let payment = await razorpayClient.payments.fetch(razorpayPaymentId);
+  const expectedAmount = toSubUnit(order.total);
+  const bindingMatches = payment &&
+    payment.order_id === razorpayOrderId &&
+    Number(payment.amount) === expectedAmount &&
+    payment.currency === PAYMENT_CURRENCY;
+
+  if (!bindingMatches) {
+    return { payment, bindingMatches: false, captured: false };
+  }
+
+  // An authorized payment is only a hold, not money received. Capture the exact
+  // order amount server-side before marking the order paid; if another worker
+  // captured it concurrently, refetch and continue from the captured state.
+  if (payment.status === 'authorized') {
+    try {
+      await razorpayClient.payments.capture(razorpayPaymentId, expectedAmount, PAYMENT_CURRENCY);
+    } catch (captureError) {
+      console.error('Razorpay capture attempt error:', captureError?.error?.description || captureError.message);
+    }
+    payment = await razorpayClient.payments.fetch(razorpayPaymentId);
+  }
+
+  return {
+    payment,
+    bindingMatches: true,
+    captured: payment?.status === 'captured' &&
+      payment.order_id === razorpayOrderId &&
+      Number(payment.amount) === expectedAmount &&
+      payment.currency === PAYMENT_CURRENCY
+  };
+};
+
 // @desc    Verify Razorpay payment signature and mark order paid
 // @route   POST /api/payments/razorpay/verify
 // @access  Private
@@ -694,18 +728,15 @@ const verifyRazorpayPayment = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Payment verification failed' });
     }
 
-    // A valid signature alone is not enough: fetch the payment and prove that
-    // Razorpay recorded it for this exact gateway order, amount, and currency.
-    const payment = await razorpayClient.payments.fetch(razorpayPaymentId);
-    const acceptableStatuses = new Set(['authorized', 'captured']);
-    if (
-      !payment ||
-      payment.order_id !== razorpayOrderId ||
-      !acceptableStatuses.has(payment.status) ||
-      Number(payment.amount) !== toSubUnit(order.total) ||
-      payment.currency !== PAYMENT_CURRENCY
-    ) {
+    // A valid signature alone is not enough: prove Razorpay recorded the
+    // payment for this exact gateway order/amount/currency, capture authorized
+    // funds server-side when needed, and mark paid only after capture.
+    const paymentState = await fetchCapturedRazorpayPayment(razorpayPaymentId, razorpayOrderId, order);
+    if (!paymentState.bindingMatches) {
       return res.status(400).json({ success: false, message: 'Payment amount or status does not match this order' });
+    }
+    if (!paymentState.captured) {
+      return res.status(409).json({ success: false, message: 'Payment is authorized but not captured yet. Please wait for capture confirmation.' });
     }
 
     const completion = await completeRazorpayPayment(order, razorpayPaymentId, razorpayOrderId);
