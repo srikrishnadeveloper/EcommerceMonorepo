@@ -2,6 +2,11 @@ const Category = require('../models/Category');
 const Product = require('../models/Product');
 const escapeRegExp = require('../utils/escapeRegExp');
 
+const parsePositivePage = (value) => Math.max(1, Number.parseInt(value, 10) || 1);
+const parseBoundedLimit = (value, fallback = 50, max = 100) => Math.min(max, Math.max(1, Number.parseInt(value, 10) || fallback));
+const SAFE_CATEGORY_SORT_FIELDS = new Set(['name', 'displayOrder', 'createdAt', 'updatedAt']);
+const SAFE_PRODUCT_SORT_FIELDS = new Set(['createdAt', 'updatedAt', 'price', 'rating', 'reviews', 'name']);
+
 // @desc    Get all categories with filtering and pagination
 // @route   GET /api/categories
 // @access  Public
@@ -16,6 +21,13 @@ const getCategories = async (req, res) => {
       sortOrder = 'asc',
       includeProductCount = 'false'
     } = req.query;
+
+    if ((search !== undefined && (typeof search !== 'string' || search.length > 300)) ||
+        typeof status !== 'string' || typeof sortBy !== 'string' || typeof sortOrder !== 'string') {
+      return res.status(400).json({ success: false, message: 'Invalid category filter input' });
+    }
+    const pageNumber = parsePositivePage(page);
+    const pageSize = parseBoundedLimit(limit, 50, 100);
 
     // Build query
     const query = {};
@@ -38,7 +50,7 @@ const getCategories = async (req, res) => {
 
     // Sorting
     const sortOptions = {};
-    sortOptions[sortBy] = sortOrder === 'desc' ? -1 : 1;
+    sortOptions[SAFE_CATEGORY_SORT_FIELDS.has(sortBy) ? sortBy : 'displayOrder'] = sortOrder === 'desc' ? -1 : 1;
 
     // If sorting by displayOrder, add name as secondary sort
     if (sortBy === 'displayOrder') {
@@ -46,19 +58,19 @@ const getCategories = async (req, res) => {
     }
 
     // Pagination
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const skip = (pageNumber - 1) * pageSize;
 
     // Execute query
     let categories;
     if (includeProductCount === 'true') {
       categories = await Category.findWithProductCounts(query);
       // Apply pagination to the result
-      categories = categories.slice(skip, skip + parseInt(limit));
+      categories = categories.slice(skip, skip + pageSize);
     } else {
       categories = await Category.find(query)
         .sort(sortOptions)
         .skip(skip)
-        .limit(parseInt(limit));
+        .limit(pageSize);
     }
 
     // Get total count for pagination
@@ -68,8 +80,8 @@ const getCategories = async (req, res) => {
       success: true,
       count: categories.length,
       total,
-      page: parseInt(page),
-      pages: Math.ceil(total / parseInt(limit)),
+      page: pageNumber,
+      pages: Math.ceil(total / pageSize),
       data: categories
     });
   } catch (error) {
@@ -155,6 +167,13 @@ const getCategoryProducts = async (req, res) => {
       bestseller
     } = req.query;
 
+    if ((search !== undefined && (typeof search !== 'string' || search.length > 300)) ||
+        typeof sortBy !== 'string' || typeof sortOrder !== 'string') {
+      return res.status(400).json({ success: false, message: 'Invalid product filter input' });
+    }
+    const productPageNumber = parsePositivePage(page);
+    const productPageSize = parseBoundedLimit(limit, 20, 100);
+
     // Build product query
     const productQuery = { categoryId: category._id.toString() };
 
@@ -180,15 +199,15 @@ const getCategoryProducts = async (req, res) => {
 
     // Sorting
     const sortOptions = {};
-    sortOptions[sortBy] = sortOrder === 'desc' ? -1 : 1;
+    sortOptions[SAFE_PRODUCT_SORT_FIELDS.has(sortBy) ? sortBy : 'name'] = sortOrder === 'desc' ? -1 : 1;
 
     // Pagination
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const skip = (productPageNumber - 1) * productPageSize;
 
     const products = await Product.find(productQuery)
       .sort(sortOptions)
       .skip(skip)
-      .limit(parseInt(limit));
+      .limit(productPageSize);
 
     const total = await Product.countDocuments(productQuery);
 
@@ -196,8 +215,8 @@ const getCategoryProducts = async (req, res) => {
       success: true,
       count: products.length,
       total,
-      page: parseInt(page),
-      pages: Math.ceil(total / parseInt(limit)),
+      page: productPageNumber,
+      pages: Math.ceil(total / productPageSize),
       category: {
         id: category._id,
         name: category.name,

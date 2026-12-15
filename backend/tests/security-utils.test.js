@@ -271,3 +271,12 @@ test('public product filters bound pagination and escape regex input', () => {
   assert.equal(source.includes("new RegExp(c, 'i')"), false);
   assert.equal(source.includes("new RegExp(t, 'i')"), false);
 });
+
+test('public category filters are typed bounded and allowlisted', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/categoryController.js'), 'utf8');
+  assert.match(source, /Invalid category filter input/);
+  assert.match(source, /parseBoundedLimit/);
+  assert.match(source, /SAFE_CATEGORY_SORT_FIELDS/);
+});
