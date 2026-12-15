@@ -5,6 +5,48 @@ const crypto = require('crypto');
 
 const PAYMENT_CURRENCY = process.env.PAYMENT_CURRENCY || 'INR';
 
+const normalizeEmail = (value) => String(value || '').trim().toLowerCase();
+
+const orderOwnerId = (order) => {
+  if (!order?.user) return null;
+  return String(order.user._id || order.user);
+};
+
+const requestUserId = (req) => {
+  if (!req.user) return null;
+  return String(req.user._id || req.user.id || '');
+};
+
+const canAccessOrder = (req, order, guestEmailProof = '') => {
+  const ownerId = orderOwnerId(order);
+  if (ownerId) return requestUserId(req) === ownerId;
+  const expectedGuestEmail = normalizeEmail(order.guestEmail);
+  return Boolean(expectedGuestEmail) && normalizeEmail(guestEmailProof) === expectedGuestEmail;
+};
+
+const requireOrderOwnership = (req, res, order) => {
+  const ownerId = orderOwnerId(order);
+  if (ownerId && requestUserId(req) === ownerId) return true;
+  res.status(403).json({ success: false, message: 'You do not have access to this order' });
+  return false;
+};
+
+const requireOrderAccess = (req, res, order, guestEmailProof = '') => {
+  if (canAccessOrder(req, order, guestEmailProof)) return true;
+  res.status(403).json({ success: false, message: 'You do not have access to this order' });
+  return false;
+};
+
+const secureHexEqual = (expected, actual) => {
+  try {
+    const a = Buffer.from(String(expected || ''), 'hex');
+    const b = Buffer.from(String(actual || ''), 'hex');
+    return a.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch {
+    return false;
+  }
+};
+
 // Create Razorpay client when keys are present
 const razorpayClient = (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET)
   ? new Razorpay({
@@ -78,6 +120,8 @@ const initiatePayment = async (req, res) => {
         message: 'Order not found'
       });
     }
+
+    if (!requireOrderOwnership(req, res, order)) return;
 
     if (order.paymentStatus === 'paid') {
       return res.status(400).json({
@@ -155,6 +199,8 @@ const processPayment = async (req, res) => {
         message: 'Order not found'
       });
     }
+
+    if (!requireOrderOwnership(req, res, order)) return;
 
     if (order.paymentStatus === 'paid') {
       return res.status(400).json({
@@ -286,6 +332,8 @@ const getPaymentStatus = async (req, res) => {
       });
     }
 
+    if (!requireOrderOwnership(req, res, order)) return;
+
     res.status(200).json({
       success: true,
       data: {
@@ -309,7 +357,7 @@ const getPaymentStatus = async (req, res) => {
 // @access  Private
 const processCOD = async (req, res) => {
   try {
-    const { orderId } = req.body;
+    const { orderId, guestEmail = '' } = req.body;
 
     if (!orderId) {
       return res.status(400).json({
@@ -325,6 +373,8 @@ const processCOD = async (req, res) => {
         message: 'Order not found'
       });
     }
+
+    if (!requireOrderAccess(req, res, order, guestEmail)) return;
 
     // COD orders remain unpaid until delivery
     order.paymentInfo = {
@@ -372,7 +422,7 @@ const processCOD = async (req, res) => {
 const createRazorpayOrder = async (req, res) => {
   try {
     ensureRazorpayConfigured();
-    const { orderId } = req.body;
+    const { orderId, guestEmail = '' } = req.body;
 
     if (!orderId) {
       return res.status(400).json({ success: false, message: 'Order ID is required' });
@@ -382,6 +432,8 @@ const createRazorpayOrder = async (req, res) => {
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
+
+    if (!requireOrderAccess(req, res, order, guestEmail)) return;
 
     if (order.paymentStatus === 'paid') {
       return res.status(400).json({ success: false, message: 'Order is already paid' });
@@ -431,7 +483,7 @@ const createRazorpayOrder = async (req, res) => {
 const verifyRazorpayPayment = async (req, res) => {
   try {
     ensureRazorpayConfigured();
-    const { orderId, razorpayPaymentId, razorpayOrderId, razorpaySignature } = req.body;
+    const { orderId, razorpayPaymentId, razorpayOrderId, razorpaySignature, guestEmail = '' } = req.body;
 
     if (!orderId || !razorpayPaymentId || !razorpayOrderId || !razorpaySignature) {
       return res.status(400).json({
@@ -445,14 +497,20 @@ const verifyRazorpayPayment = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
 
-    // Validate signature
+    if (!requireOrderAccess(req, res, order, guestEmail)) return;
+
+    if (!order.paymentInfo || order.paymentInfo.paymentId !== razorpayOrderId) {
+      return res.status(400).json({ success: false, message: 'Razorpay order does not match this order' });
+    }
+
+    // Validate signature without leaking timing information.
     const body = `${razorpayOrderId}|${razorpayPaymentId}`;
     const expectedSignature = crypto
       .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
       .update(body)
       .digest('hex');
 
-    if (expectedSignature !== razorpaySignature) {
+    if (!secureHexEqual(expectedSignature, razorpaySignature)) {
       order.paymentInfo = {
         ...(order.paymentInfo || {}),
         paymentId: razorpayOrderId,
@@ -463,6 +521,20 @@ const verifyRazorpayPayment = async (req, res) => {
       };
       await order.save();
       return res.status(400).json({ success: false, message: 'Payment verification failed' });
+    }
+
+    // A valid signature alone is not enough: fetch the payment and prove that
+    // Razorpay recorded it for this exact gateway order, amount, and currency.
+    const payment = await razorpayClient.payments.fetch(razorpayPaymentId);
+    const acceptableStatuses = new Set(['authorized', 'captured']);
+    if (
+      !payment ||
+      payment.order_id !== razorpayOrderId ||
+      !acceptableStatuses.has(payment.status) ||
+      Number(payment.amount) !== toSubUnit(order.total) ||
+      payment.currency !== PAYMENT_CURRENCY
+    ) {
+      return res.status(400).json({ success: false, message: 'Payment amount or status does not match this order' });
     }
 
     // Mark order as paid

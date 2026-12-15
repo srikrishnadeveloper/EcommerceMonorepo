@@ -221,7 +221,7 @@ const CheckoutPage: React.FC = () => {
           headers: {
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({ orderId: createdOrder._id })
+          body: JSON.stringify({ orderId: createdOrder._id, guestEmail: billingDetails.email })
         });
 
         const codResult = await codResponse.json();

@@ -653,8 +653,11 @@ const getGuestOrder = async (req, res) => {
   try {
     const { id } = req.params;
     const { email } = req.query;
-    const query = { _id: id };
-    if (email) query.guestEmail = email;
+    if (!email) {
+      return res.status(400).json({ success: false, message: 'Email is required to view a guest order' });
+    }
+    const escapedEmail = String(email).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const query = { _id: id, guestEmail: new RegExp(`^${escapedEmail}$`, 'i') };
     const order = await Order.findOne(query).populate('items.product', 'name images category');
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
