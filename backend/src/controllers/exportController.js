@@ -16,11 +16,16 @@ const convertToCSV = (data, columns) => {
       
       // Handle special cases
       if (value === undefined || value === null) value = '';
-      if (typeof value === 'object') value = JSON.stringify(value);
-      if (typeof value === 'string' && (value.includes(',') || value.includes('"') || value.includes('\n'))) {
-        value = `"${value.replace(/"/g, '""')}"`;
-      }
       if (value instanceof Date) value = value.toISOString();
+      else if (typeof value === 'object') value = JSON.stringify(value);
+      if (typeof value === 'string') {
+        // Spreadsheet formula injection hardening: customer/order-controlled
+        // values must not become executable formulas when opened in Excel.
+        if (/^[=+\-@\t\r]/.test(value)) value = `'${value}`;
+        if (value.includes(',') || value.includes('"') || value.includes('\n') || value.includes('\r')) {
+          value = `"${value.replace(/"/g, '""')}"`;
+        }
+      }
       
       return value;
     }).join(',');
@@ -50,6 +55,13 @@ exports.exportOrders = async (req, res) => {
       if (endDate) query.createdAt.$lte = new Date(endDate);
     }
     
+    if (status !== undefined && typeof status !== 'string') {
+      return res.status(400).json({ status: 'error', message: 'Invalid status filter' });
+    }
+    if ((startDate !== undefined && Number.isNaN(new Date(startDate).getTime())) ||
+        (endDate !== undefined && Number.isNaN(new Date(endDate).getTime()))) {
+      return res.status(400).json({ status: 'error', message: 'Invalid date filter' });
+    }
     if (status) {
       query.status = status;
     }
@@ -199,6 +211,12 @@ exports.exportProducts = async (req, res) => {
     // Build query
     const query = {};
     
+    if (category !== undefined && typeof category !== 'string') {
+      return res.status(400).json({ status: 'error', message: 'Invalid category filter' });
+    }
+    if (inStock !== undefined && typeof inStock !== 'string') {
+      return res.status(400).json({ status: 'error', message: 'Invalid stock filter' });
+    }
     if (category) query.category = category;
     if (inStock !== undefined) query.inStock = inStock === 'true';
 

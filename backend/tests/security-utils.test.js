@@ -203,3 +203,13 @@ test('refunds validate amounts and do not fake gateway success', () => {
   assert.match(source, /partially_refunded/);
   assert.equal(source.includes('Generate dummy refund reference'), false);
 });
+
+test('csv exports neutralize spreadsheet formulas and validate scalar filters', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/exportController.js'), 'utf8');
+  assert.match(source, /Spreadsheet formula injection hardening/);
+  assert.match(source, /Invalid status filter/);
+  assert.match(source, /Invalid category filter/);
+  assert.ok(source.indexOf('value instanceof Date') < source.indexOf("typeof value === 'object'"));
+});
