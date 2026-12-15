@@ -381,3 +381,13 @@ test('production database never silently falls back to local mongo', () => {
   assert.match(source, /allowLocalDatabaseFallback = process\.env\.NODE_ENV !== 'production'/);
   assert.match(source, /allowLocalDatabaseFallback && configuredDB !== defaultLocalDB/);
 });
+
+test('admin logout persists token revocation and middleware checks it', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const middleware = fs.readFileSync(path.resolve(__dirname, '../src/middleware/adminAuth.js'), 'utf8');
+  const controller = fs.readFileSync(path.resolve(__dirname, '../src/controllers/adminAuthController.js'), 'utf8');
+  assert.match(middleware, /AdminTokenBlacklist\.exists\(\{ jti: decoded\.jti \}\)/);
+  assert.match(controller, /AdminTokenBlacklist\.updateOne/);
+  assert.match(controller, /expiresAt: req\.adminTokenExpiresAt/);
+});

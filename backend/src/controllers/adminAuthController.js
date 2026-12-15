@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const Admin = require('../models/Admin');
+const AdminTokenBlacklist = require('../models/AdminTokenBlacklist');
 const { generateAdminToken } = require('../middleware/adminAuth');
 
 // @route   POST /api/admin-auth/login
@@ -274,6 +275,20 @@ exports.deactivateAdmin = async (req, res) => {
 // @access  Private (Admin)
 exports.logout = async (req, res) => {
   try {
+    if (req.adminTokenJti && req.adminTokenExpiresAt) {
+      await AdminTokenBlacklist.updateOne(
+        { jti: req.adminTokenJti },
+        {
+          $setOnInsert: {
+            jti: req.adminTokenJti,
+            admin: req.admin._id,
+            expiresAt: req.adminTokenExpiresAt
+          }
+        },
+        { upsert: true }
+      );
+    }
+
     res.status(200).json({
       success: true,
       message: 'Logout successful'

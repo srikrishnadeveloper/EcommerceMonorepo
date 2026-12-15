@@ -10,6 +10,8 @@ test('admin tokens are explicitly typed and audience-bound', () => {
   const decoded = jwt.verify(token, process.env.JWT_SECRET, { audience: 'admin' });
   assert.equal(decoded.id, id);
   assert.equal(decoded.type, 'admin');
+  assert.equal(typeof decoded.jti, 'string');
+  assert.ok(decoded.jti.length >= 16, 'admin tokens include a revocable session id');
   assert.equal(decoded.aud, 'admin');
   assert.throws(() => jwt.verify(token, process.env.JWT_SECRET, { audience: 'user' }));
 });

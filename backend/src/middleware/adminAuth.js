@@ -1,5 +1,7 @@
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const Admin = require('../models/Admin');
+const AdminTokenBlacklist = require('../models/AdminTokenBlacklist');
 
 // Verify admin JWT token
 exports.protectAdmin = async (req, res, next) => {
@@ -18,8 +20,23 @@ exports.protectAdmin = async (req, res, next) => {
     }
 
     try {
-      // Verify token
+      // Verify token. Stateless legacy tokens without a session id cannot be
+      // revoked reliably, so they are rejected after this security upgrade.
       const decoded = jwt.verify(token, process.env.JWT_SECRET, { audience: 'admin' });
+      if (typeof decoded.jti !== 'string' || decoded.jti.length < 16 || decoded.jti.length > 100) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid token session'
+        });
+      }
+
+      const revoked = await AdminTokenBlacklist.exists({ jti: decoded.jti });
+      if (revoked) {
+        return res.status(401).json({
+          success: false,
+          message: 'Token has been revoked'
+        });
+      }
 
       // Get admin from database
       const admin = await Admin.findById(decoded.id).select('-password');
@@ -40,6 +57,8 @@ exports.protectAdmin = async (req, res, next) => {
 
       // Attach admin to request object
       req.admin = admin;
+      req.adminTokenJti = decoded.jti;
+      req.adminTokenExpiresAt = decoded.exp ? new Date(decoded.exp * 1000) : null;
       next();
     } catch (error) {
       return res.status(401).json({
@@ -71,6 +90,9 @@ exports.optionalAdmin = async (req, res, next) => {
 
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET, { audience: 'admin' });
+      if (typeof decoded.jti !== 'string' || decoded.jti.length < 16 || decoded.jti.length > 100) return next();
+      const revoked = await AdminTokenBlacklist.exists({ jti: decoded.jti });
+      if (revoked) return next();
       const admin = await Admin.findById(decoded.id).select('-password');
       if (admin && admin.isActive) req.admin = admin;
     } catch {
@@ -108,7 +130,7 @@ exports.requireSuperAdmin = (req, res, next) => {
 // they unlock product, customer, order, and configuration mutation APIs.
 exports.generateAdminToken = (adminId) => {
   return jwt.sign(
-    { id: adminId, type: 'admin' },
+    { id: adminId, type: 'admin', jti: crypto.randomUUID() },
     process.env.JWT_SECRET,
     { expiresIn: process.env.ADMIN_TOKEN_EXPIRES_IN || '12h', audience: 'admin' }
   );
