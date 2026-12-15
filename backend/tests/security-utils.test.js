@@ -185,3 +185,9 @@ test('reconciliation markers resolve through refund or manual fulfillment', () =
   assert.match(source, /resolution = 'refunded'/);
   assert.equal((source.match(/paymentReconciliation\.required = false/g) || []).length >= 2, true);
 });
+
+test('raw database overview controller stays removed', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  assert.equal(fs.existsSync(path.resolve(__dirname, '../src/controllers/dbController.js')), false);
+});
