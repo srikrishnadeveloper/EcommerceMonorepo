@@ -84,6 +84,7 @@ jobs:
           node scripts/smoke-guest-order.js
           node scripts/smoke-auth-otp.js
           node scripts/smoke-admin-visibility.js
+          node scripts/smoke-siteconfig-redaction.js
           echo "Backend smoke test passed"
 
       # Verify Frontend builds

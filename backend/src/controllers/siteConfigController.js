@@ -1,5 +1,40 @@
 const SiteConfig = require('../models/SiteConfig');
 
+const SENSITIVE_CONFIG_KEY = /(?:password|passwd|secret|token|api[_-]?key|private[_-]?key|client[_-]?secret|refresh[_-]?token|access[_-]?token)/i;
+const SENSITIVE_VALUE_PATTERNS = [
+  /eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g, // JWTs
+  /AIza[0-9A-Za-z_-]{35}/g, // Google API keys
+  /(?:ghp|github_pat)_[A-Za-z0-9_]{20,}/g, // GitHub tokens
+  /ntn_[A-Za-z0-9]{20,}/g, // Notion integration tokens
+  /sk-[A-Za-z0-9_-]{20,}/g, // OpenAI-style secret keys
+  /xox[baprs]-[A-Za-z0-9-]{10,}/g, // Slack tokens
+];
+
+const redactSensitiveStrings = (value) => {
+  let redacted = value;
+  for (const pattern of SENSITIVE_VALUE_PATTERNS) {
+    redacted = redacted.replace(pattern, '[REDACTED_SECRET]');
+  }
+  return redacted;
+};
+
+// Site configuration powers the public storefront, but the schema is arbitrary
+// JSON. Fail closed for credential-shaped keys/values while leaving ordinary
+// branding/navigation/content intact for anonymous readers.
+const sanitizePublicConfig = (value) => {
+  if (Array.isArray(value)) return value.map(sanitizePublicConfig);
+  if (value && typeof value === 'object') {
+    const sanitized = {};
+    for (const [key, child] of Object.entries(value)) {
+      if (SENSITIVE_CONFIG_KEY.test(key)) continue;
+      sanitized[key] = sanitizePublicConfig(child);
+    }
+    return sanitized;
+  }
+  if (typeof value === 'string') return redactSensitiveStrings(value);
+  return value;
+};
+
 // Minimal safe defaults for known sections to keep UI functional
 const DEFAULT_SECTIONS = {
   all: {},
@@ -43,7 +78,7 @@ const getSiteConfig = async (req, res) => {
       if (consolidated) {
         // Special case: if key is 'all', return the entire config
         if (keyLower === 'all') {
-          return res.status(200).json({ success: true, data: consolidated.config, version: consolidated.version, lastUpdated: consolidated.updatedAt });
+          return res.status(200).json({ success: true, data: req.admin ? consolidated.config : sanitizePublicConfig(consolidated.config), version: consolidated.version, lastUpdated: consolidated.updatedAt });
         }
 
         const section = consolidated.config?.[keyLower];
@@ -55,7 +90,7 @@ const getSiteConfig = async (req, res) => {
           }
           return res.status(404).json({ success: false, message: `Site configuration '${key}' not found` });
         }
-        return res.status(200).json({ success: true, data: section, version: consolidated.version, lastUpdated: consolidated.updatedAt });
+        return res.status(200).json({ success: true, data: req.admin ? section : sanitizePublicConfig(section), version: consolidated.version, lastUpdated: consolidated.updatedAt });
       }
 
       // Legacy per-key documents fallback
@@ -68,18 +103,18 @@ const getSiteConfig = async (req, res) => {
         }
         return res.status(404).json({ success: false, message: `Site configuration '${key}' not found` });
       }
-      return res.status(200).json({ success: true, data: config.config, version: config.version, lastUpdated: config.updatedAt });
+      return res.status(200).json({ success: true, data: req.admin ? config.config : sanitizePublicConfig(config.config), version: config.version, lastUpdated: config.updatedAt });
     }
 
     if (consolidated) {
-      return res.status(200).json({ success: true, data: consolidated.config, version: consolidated.version, lastUpdated: consolidated.updatedAt });
+      return res.status(200).json({ success: true, data: req.admin ? consolidated.config : sanitizePublicConfig(consolidated.config), version: consolidated.version, lastUpdated: consolidated.updatedAt });
     }
 
     // Build map from multiple docs (legacy mode)
     const configs = await SiteConfig.find({ isActive: true }).select('key config version updatedAt').sort({ key: 1 });
     const configMap = {};
     configs.forEach((c) => {
-      configMap[c.key] = c.config;
+      configMap[c.key] = req.admin ? c.config : sanitizePublicConfig(c.config);
     });
     return res.status(200).json({ success: true, data: configMap, count: configs.length });
   } catch (error) {

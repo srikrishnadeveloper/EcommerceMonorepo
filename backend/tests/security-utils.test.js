@@ -93,3 +93,15 @@ test('catalog business statistics require admin authentication', () => {
   assert.match(productRoutes, /router\.get\('\/stats', protectAdmin, getProductStats\)/);
   assert.match(categoryRoutes, /router\.get\('\/stats\/overview', protectAdmin, getCategoryStats\)/);
 });
+
+test('public site configuration redacts credential-shaped values', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const controller = fs.readFileSync(path.resolve(__dirname, '../src/controllers/siteConfigController.js'), 'utf8');
+  const routes = fs.readFileSync(path.resolve(__dirname, '../src/routes/siteConfigRoutes.js'), 'utf8');
+  assert.match(controller, /sanitizePublicConfig/);
+  assert.match(controller, /SENSITIVE_CONFIG_KEY/);
+  assert.match(controller, /\[REDACTED_SECRET\]/);
+  assert.match(controller, /req\.admin \? consolidated\.config : sanitizePublicConfig/);
+  assert.match(routes, /router\.get\('\/', optionalAdmin, getSiteConfig\)/);
+});
