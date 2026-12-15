@@ -366,13 +366,33 @@ productSchema.methods.updateStock = async function(quantity) {
   return true;
 };
 
-// Instance method to restock inventory
+// Instance method to restock inventory atomically
 productSchema.methods.restock = async function(quantity) {
   if (!this.trackInventory) return true;
+  if (!Number.isInteger(quantity) || quantity < 1) throw new Error('Quantity must be a positive integer');
 
-  this.stockQuantity += quantity;
-  this.inStock = true;
-  await this.save();
+  const updated = await this.constructor.findOneAndUpdate({ _id: this._id }, [
+    {
+      $set: {
+        stockQuantity: { $add: [{ $ifNull: ['$stockQuantity', 0] }, quantity] },
+      },
+    },
+    {
+      $set: {
+        inStock: {
+          $or: [
+            '$allowBackorder',
+            { $gt: [{ $subtract: ['$stockQuantity', { $ifNull: ['$reservedQuantity', 0] }] }, 0] },
+          ],
+        },
+      },
+    },
+  ], { returnDocument: 'after', updatePipeline: true });
+
+  if (!updated) throw new Error('Product not found');
+  this.stockQuantity = updated.stockQuantity;
+  this.reservedQuantity = updated.reservedQuantity;
+  this.inStock = updated.inStock;
   return true;
 };
 

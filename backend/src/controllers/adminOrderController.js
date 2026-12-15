@@ -332,6 +332,7 @@ const updateOrderStatus = async (req, res) => {
       // Release reserved inventory
       if (order.inventoryReserved && !order.inventoryUpdated) {
         await releaseOrderInventory(order);
+        order.inventoryReserved = false;
       }
 
       // Set cancellation info
@@ -633,6 +634,7 @@ const bulkUpdateStatus = async (req, res) => {
         if (status === 'cancelled') {
           if (order.inventoryReserved && !order.inventoryUpdated) {
             await releaseOrderInventory(order);
+            order.inventoryReserved = false;
           }
           order.cancellation = {
             reason: notes || 'Cancelled by admin',
