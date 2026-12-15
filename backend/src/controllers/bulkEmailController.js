@@ -110,7 +110,7 @@ exports.getRecipientGroups = async (req, res) => {
     
     // Get users who made purchases above ₹50,000
     const highValueOrders = await Order.aggregate([
-      { $match: { totalAmount: { $gte: 50000 } } },
+      { $match: { total: { $gte: 50000 } } },
       { $group: { _id: '$user' } }
     ]);
     

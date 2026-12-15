@@ -33,3 +33,11 @@ test('admin auth rejects object-shaped credentials before querying MongoDB', () 
   assert.match(source, /must never become query operators/);
   assert.match(source, /username: normalizedUsername/);
 });
+
+test('high-value customer segment uses the order total field', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/bulkEmailController.js'), 'utf8');
+  assert.match(source, /\$match: \{ total: \{ \$gte: 50000 \} \}/);
+  assert.equal(source.includes('totalAmount'), false);
+});
