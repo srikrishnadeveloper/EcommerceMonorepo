@@ -1,5 +1,6 @@
 const Product = require('../models/Product');
 const Category = require('../models/Category');
+const escapeRegExp = require('../utils/escapeRegExp');
 
 // @desc    Get all products with optional filtering and pagination
 // @route   GET /api/products
@@ -91,7 +92,7 @@ const getAllProducts = async (req, res) => {
     // Text search with regex fallback
     if (search) {
       // Use regex for partial matching (more flexible than $text)
-      const searchRegex = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      const searchRegex = new RegExp(escapeRegExp(search), 'i');
       filter.$or = [
         { name: searchRegex },
         { description: searchRegex },
@@ -350,7 +351,7 @@ const searchProducts = async (req, res) => {
     const activeCategoryIds = activeCategories.map(cat => cat._id);
 
     // Use regex for flexible partial matching
-    const searchRegex = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const searchRegex = new RegExp(escapeRegExp(q), 'i');
     const searchFilter = {
       $or: [
         { name: searchRegex },

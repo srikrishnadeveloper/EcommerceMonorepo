@@ -1,5 +1,6 @@
 const Category = require('../models/Category');
 const Product = require('../models/Product');
+const escapeRegExp = require('../utils/escapeRegExp');
 
 // @desc    Get all categories with filtering and pagination
 // @route   GET /api/categories
@@ -27,8 +28,8 @@ const getCategories = async (req, res) => {
     // Search functionality
     if (search) {
       query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } }
+        { name: { $regex: escapeRegExp(search), $options: 'i' } },
+        { description: { $regex: escapeRegExp(search), $options: 'i' } }
       ];
     }
 
@@ -150,8 +151,8 @@ const getCategoryProducts = async (req, res) => {
     // Add filters
     if (search) {
       productQuery.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } }
+        { name: { $regex: escapeRegExp(search), $options: 'i' } },
+        { description: { $regex: escapeRegExp(search), $options: 'i' } }
       ];
     }
 

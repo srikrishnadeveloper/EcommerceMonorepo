@@ -14,7 +14,7 @@ const path = require('path');
 const helmet = require('helmet');
 const AppError = require('./src/utils/appError');
 const globalErrorHandler = require('./src/controllers/errorController');
-const { apiLimiter, authLimiter, createAccountLimiter, passwordResetLimiter } = require('./src/middleware/rateLimiter');
+const { apiLimiter, authLimiter, createAccountLimiter, passwordResetLimiter, otpLimiter, orderLimiter, reviewLimiter, searchLimiter } = require('./src/middleware/rateLimiter');
 
 const app = express();
 
@@ -154,11 +154,27 @@ const contactRoutes = require('./src/routes/contactRoutes');
 const aboutUsRoutes = require('./src/routes/aboutUsRoutes');
 const adminAuthRoutes = require('./src/routes/adminAuthRoutes');
 
-// Apply stricter rate limiting to auth routes
+// Apply stricter rate limiting to auth, OTP, order, review, and search routes.
 app.use('/api/auth/signup', createAccountLimiter);
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/forgotPassword', passwordResetLimiter);
+app.use('/api/auth/send-otp', otpLimiter);
+app.use('/api/auth/resend-otp', otpLimiter);
+app.use('/api/auth/verify-otp', authLimiter);
 app.use('/api/admin-auth/login', authLimiter);
+app.use('/api/products/search', searchLimiter);
+app.use('/api/orders', (req, res, next) => {
+  if (req.method === 'POST' && ['/', '/guest', '/direct'].includes(req.path)) {
+    return orderLimiter(req, res, next);
+  }
+  return next();
+});
+app.use('/api/reviews', (req, res, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
+    return reviewLimiter(req, res, next);
+  }
+  return next();
+});
 
 app.use('/api/products', productRoutes);
 app.use('/api/categories', categoryRoutes);

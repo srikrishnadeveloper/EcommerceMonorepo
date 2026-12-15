@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
+const escapeRegExp = require('../utils/escapeRegExp');
 
 // Helper function to calculate customer metrics
 const calculateCustomerMetrics = async (userId) => {
@@ -41,8 +42,8 @@ const getCustomers = async (req, res) => {
     // Search by name or email
     if (search) {
       filter.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { email: { $regex: search, $options: 'i' } }
+        { name: { $regex: escapeRegExp(search), $options: 'i' } },
+        { email: { $regex: escapeRegExp(search), $options: 'i' } }
       ];
     }
 
@@ -640,8 +641,8 @@ const getCustomerSuggestions = async (req, res) => {
 
     const suggestions = await User.find({
       $or: [
-        { name: { $regex: q, $options: 'i' } },
-        { email: { $regex: q, $options: 'i' } }
+        { name: { $regex: escapeRegExp(q), $options: 'i' } },
+        { email: { $regex: escapeRegExp(q), $options: 'i' } }
       ]
     })
     .select('name email')

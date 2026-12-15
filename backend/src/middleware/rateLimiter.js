@@ -55,6 +55,20 @@ const passwordResetLimiter = rateLimit({
   legacyHeaders: false
 });
 
+
+// OTPs cost money/inbox noise and can be used for user enumeration or spam.
+// Unlike authLimiter, successful sends must count toward the quota.
+const otpLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: {
+    success: false,
+    message: 'Too many OTP requests, please try again after an hour'
+  },
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
 // Limiter for order creation
 const orderLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
@@ -107,6 +121,7 @@ module.exports = {
   apiLimiter,
   authLimiter,
   passwordResetLimiter,
+  otpLimiter,
   orderLimiter,
   reviewLimiter,
   searchLimiter,

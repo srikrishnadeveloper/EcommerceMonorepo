@@ -2,6 +2,7 @@ const Order = require('../models/Order');
 const User = require('../models/User');
 const Product = require('../models/Product');
 const mongoose = require('mongoose');
+const escapeRegExp = require('../utils/escapeRegExp');
 const {
   sendOrderStatusUpdateEmail,
   sendShippingNotificationEmail,
@@ -67,7 +68,7 @@ const getAllOrders = async (req, res) => {
     if (search && search.trim()) {
       // Remove # prefix if present (users often search with #ORDER_ID format)
       const searchTerm = search.trim().replace(/^#/, '');
-      const searchRegex = new RegExp(searchTerm, 'i');
+      const searchRegex = new RegExp(escapeRegExp(searchTerm), 'i');
       
       // First, try to find by exact order ID
       if (mongoose.Types.ObjectId.isValid(searchTerm)) {
