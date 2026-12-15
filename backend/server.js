@@ -75,15 +75,6 @@ const envOrigins = (process.env.ALLOWED_ORIGINS || '')
 
 const allowedOrigins = new Set([...fallbackOrigins, ...envOrigins]);
 
-const isAllowedVercelPreview = (origin) => {
-  try {
-    const host = new URL(origin).hostname;
-    return host.endsWith('.vercel.app');
-  } catch {
-    return false;
-  }
-};
-
 app.use(cors({
   origin: function(origin, callback) {
     // Allow requests with no origin (mobile apps, curl, etc)
@@ -95,7 +86,7 @@ app.use(cors({
       return callback(null, true);
     }
 
-    if (allowedOrigins.has(normalizedOrigin) || isAllowedVercelPreview(normalizedOrigin)) {
+    if (allowedOrigins.has(normalizedOrigin)) {
       callback(null, true);
     } else {
       callback(new Error('Not allowed by CORS'));
