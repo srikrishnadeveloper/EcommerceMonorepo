@@ -63,6 +63,8 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
     assert(JSON.stringify(r.body).includes(product.name), 'authenticated admin did not receive hidden product');
     r = await json('/categories', token);
     assert(JSON.stringify(r.body).includes(slug), 'authenticated admin did not receive disabled category');
+    r = await json('/admin/orders/analytics/overview', token);
+    assert(r.status === 200 && r.body?.success === true && Array.isArray(r.body?.data?.dailyTrends), `admin order analytics responds with aggregated trends, got ${r.status}`);
     console.log('Admin catalog visibility smoke test passed');
   } finally {
     await Product.deleteOne({ _id: product._id });

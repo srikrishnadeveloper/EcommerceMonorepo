@@ -141,3 +141,15 @@ test('category slug generation runs before validation', () => {
   assert.match(source, /pre\('validate', function\(\)/);
   assert.equal(/pre\('save', async function\(\) \{\n  if \(!this\.slug/.test(source), false);
 });
+
+test('admin order summaries and analytics aggregate without hydrating every order', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/adminOrderController.js'), 'utf8');
+  assert.match(source, /Order\.aggregate\(\[\{ \$group: \{ _id: '\$status'/);
+  assert.match(source, /Order\.countDocuments\(\{\}\)/);
+  assert.equal(source.includes('Order.find({}).lean()'), false);
+  assert.equal(source.includes('Order.find({ createdAt: { $gte: startDate } }).lean()'), false);
+  assert.match(source, /allowedSortFields/);
+  assert.match(source, /pageSize = Math\.min\(100/);
+});

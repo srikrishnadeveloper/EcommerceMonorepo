@@ -67,9 +67,13 @@ const getAllOrders = async (req, res) => {
       }
     }
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const pageNumber = Math.max(1, Number.parseInt(page, 10) || 1);
+    const pageSize = Math.min(100, Math.max(1, Number.parseInt(limit, 10) || 20));
+    const allowedSortFields = new Set(['createdAt', 'updatedAt', 'total', 'status', 'paymentStatus']);
+    const safeSortBy = allowedSortFields.has(sortBy) ? sortBy : 'createdAt';
+    const skip = (pageNumber - 1) * pageSize;
     const sortOptions = {};
-    sortOptions[sortBy] = sortOrder === 'desc' ? -1 : 1;
+    sortOptions[safeSortBy] = sortOrder === 'desc' ? -1 : 1;
 
     console.log('Fetching orders with filter:', filter);
 
@@ -141,25 +145,25 @@ const getAllOrders = async (req, res) => {
       .populate('items.product', 'name images')
       .sort(sortOptions)
       .skip(skip)
-      .limit(parseInt(limit))
+      .limit(pageSize)
       .lean();
     totalOrders = await Order.countDocuments(searchFilter);
 
     console.log('Orders found:', orders.length);
 
-    const totalPages = Math.ceil(totalOrders / parseInt(limit));
+    const totalPages = Math.ceil(totalOrders / pageSize);
 
-    // Get summary statistics for ALL orders (not filtered)
-    const allOrders = await Order.find({}).lean();
-    const statusCounts = {};
-    const paymentCounts = {};
-    let totalRevenue = 0;
-
-    allOrders.forEach(order => {
-      statusCounts[order.status] = (statusCounts[order.status] || 0) + 1;
-      paymentCounts[order.paymentStatus] = (paymentCounts[order.paymentStatus] || 0) + 1;
-      totalRevenue += order.total || 0;
-    });
+    // Aggregate summary statistics in MongoDB instead of hydrating every order
+    // into the API process. Admin order volume can grow indefinitely.
+    const [statusAgg, paymentAgg, revenueAgg, totalAllOrders] = await Promise.all([
+      Order.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
+      Order.aggregate([{ $group: { _id: '$paymentStatus', count: { $sum: 1 } } }]),
+      Order.aggregate([{ $group: { _id: null, total: { $sum: '$total' } } }]),
+      Order.countDocuments({}),
+    ]);
+    const statusCounts = Object.fromEntries(statusAgg.map(row => [row._id, row.count]));
+    const paymentCounts = Object.fromEntries(paymentAgg.map(row => [row._id, row.count]));
+    const totalRevenue = revenueAgg[0]?.total || 0;
 
     console.log('Sending response');
 
@@ -168,17 +172,17 @@ const getAllOrders = async (req, res) => {
       data: {
         orders,
         pagination: {
-          currentPage: parseInt(page),
+          currentPage: pageNumber,
           totalPages,
           totalOrders,
-          hasNext: parseInt(page) < totalPages,
-          hasPrev: parseInt(page) > 1
+          hasNext: pageNumber < totalPages,
+          hasPrev: pageNumber > 1
         },
         summary: {
           statusCounts,
           paymentCounts,
           totalRevenue,
-          totalAllOrders: allOrders.length
+          totalAllOrders
         }
       }
     });
@@ -724,44 +728,56 @@ const getOrderAnalytics = async (req, res) => {
         startDate = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
     }
 
-    // Simplified analytics using basic queries
-    const allOrders = await Order.find({}).lean();
-    const periodOrders = await Order.find({ createdAt: { $gte: startDate } }).lean();
+    // Keep analytics in MongoDB aggregation instead of hydrating unbounded order
+    // history into the API process.
+    const last7StartDate = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
+    last7StartDate.setHours(0, 0, 0, 0);
+    const totalAmount = { $sum: { $ifNull: ['$total', 0] } };
+    const [totalAgg, periodAgg, statusAgg, paymentAgg, trendAgg] = await Promise.all([
+      Order.aggregate([{ $group: { _id: null, orders: { $sum: 1 }, revenue: totalAmount } }]),
+      Order.aggregate([
+        { $match: { createdAt: { $gte: startDate } } },
+        { $group: { _id: null, orders: { $sum: 1 }, revenue: totalAmount } },
+      ]),
+      Order.aggregate([
+        { $match: { createdAt: { $gte: startDate } } },
+        { $group: { _id: '$status', count: { $sum: 1 } } },
+      ]),
+      Order.aggregate([
+        { $match: { createdAt: { $gte: startDate } } },
+        { $group: { _id: '$paymentStatus', count: { $sum: 1 } } },
+      ]),
+      Order.aggregate([
+        { $match: { createdAt: { $gte: last7StartDate } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+            orders: { $sum: 1 },
+            revenue: totalAmount,
+          },
+        },
+      ]),
+    ]);
 
-    // Calculate totals
-    const totalOrders = allOrders.length;
-    const totalRevenue = allOrders.reduce((sum, order) => sum + order.total, 0);
+    const totalOrders = totalAgg[0]?.orders || 0;
+    const totalRevenue = totalAgg[0]?.revenue || 0;
     const averageOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
-
-    // Calculate period stats
-    const periodOrderCount = periodOrders.length;
-    const periodRevenue = periodOrders.reduce((sum, order) => sum + order.total, 0);
+    const periodOrderCount = periodAgg[0]?.orders || 0;
+    const periodRevenue = periodAgg[0]?.revenue || 0;
     const periodAverageOrderValue = periodOrderCount > 0 ? periodRevenue / periodOrderCount : 0;
+    const statusDistribution = Object.fromEntries(statusAgg.map(row => [row._id, row.count]));
+    const paymentDistribution = Object.fromEntries(paymentAgg.map(row => [row._id, row.count]));
+    const trendByDate = Object.fromEntries(trendAgg.map(row => [row._id, { orders: row.orders, revenue: row.revenue }]));
 
-    // Status distribution
-    const statusDistribution = {};
-    const paymentDistribution = {};
-
-    periodOrders.forEach(order => {
-      statusDistribution[order.status] = (statusDistribution[order.status] || 0) + 1;
-      paymentDistribution[order.paymentStatus] = (paymentDistribution[order.paymentStatus] || 0) + 1;
-    });
-
-    // Simple daily trends (last 7 days)
     const dailyTrends = [];
     for (let i = 6; i >= 0; i--) {
       const date = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
       const dayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-      const dayEnd = new Date(dayStart.getTime() + 24 * 60 * 60 * 1000);
-
-      const dayOrders = periodOrders.filter(order =>
-        new Date(order.createdAt) >= dayStart && new Date(order.createdAt) < dayEnd
-      );
-
+      const key = dayStart.toISOString().split('T')[0];
       dailyTrends.push({
-        date: dayStart.toISOString().split('T')[0],
-        orders: dayOrders.length,
-        revenue: dayOrders.reduce((sum, order) => sum + order.total, 0)
+        date: key,
+        orders: trendByDate[key]?.orders || 0,
+        revenue: trendByDate[key]?.revenue || 0,
       });
     }
 
