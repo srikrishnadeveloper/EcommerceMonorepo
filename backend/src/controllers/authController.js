@@ -7,7 +7,7 @@ const crypto = require('crypto');
 const { sendEmail } = require('../utils/email');
 const { OTP_MAX_ATTEMPTS, generateOtp, hashOtp, otpMatches } = require('../utils/otp');
 
-const USER_TOKEN_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '90d';
+const USER_TOKEN_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
 const signUserToken = (user) => jwt.sign(
   { id: user._id, type: 'user', jti: crypto.randomUUID() },
