@@ -2,6 +2,11 @@ const Product = require('../models/Product');
 const Category = require('../models/Category');
 const escapeRegExp = require('../utils/escapeRegExp');
 
+const parsePositivePage = (value) => Math.max(1, Number.parseInt(value, 10) || 1);
+const parseBoundedLimit = (value, fallback = 10, max = 50) => Math.min(max, Math.max(1, Number.parseInt(value, 10) || fallback));
+const isStringValue = (value, maxLength = 1000) => value === undefined || (typeof value === 'string' && value.length <= maxLength);
+const SAFE_PRODUCT_SORT_FIELDS = new Set(['createdAt', 'updatedAt', 'price', 'rating', 'reviews', 'name']);
+
 const getActiveCategoryIds = async () => {
   const activeCategories = await Category.find({ status: 'active' }).select('_id');
   return activeCategories.map(cat => cat._id);
@@ -32,6 +37,17 @@ const getAllProducts = async (req, res) => {
       admin = 'false' // Admin flag to include products from disabled categories
     } = req.query;
 
+    if (!isStringValue(category, 100) || !isStringValue(colors, 1000) || !isStringValue(sizes, 1000) ||
+        !isStringValue(tags, 1000) || !isStringValue(search, 300) || typeof sort !== 'string' || typeof order !== 'string' ||
+        (minPrice !== undefined && !Number.isFinite(Number(minPrice))) ||
+        (maxPrice !== undefined && !Number.isFinite(Number(maxPrice))) ||
+        (minRating !== undefined && !Number.isFinite(Number(minRating))) ||
+        (maxRating !== undefined && !Number.isFinite(Number(maxRating)))) {
+      return res.status(400).json({ success: false, message: 'Invalid product filter input' });
+    }
+
+    const pageNumber = parsePositivePage(page);
+    const pageSize = parseBoundedLimit(limit, 10, 50);
     const adminView = admin === 'true' && !!req.admin;
 
     // Build filter query
@@ -81,7 +97,7 @@ const getAllProducts = async (req, res) => {
     // Color filter (comma-separated)
     if (colors) {
       const colorArray = colors.split(',').map(c => c.trim().toLowerCase());
-      filter['colors.name'] = { $in: colorArray.map(c => new RegExp(c, 'i')) };
+      filter['colors.name'] = { $in: colorArray.map(c => new RegExp(escapeRegExp(c), 'i')) };
     }
 
     // Size filter (comma-separated)
@@ -93,7 +109,7 @@ const getAllProducts = async (req, res) => {
     // Tags filter (comma-separated)
     if (tags) {
       const tagArray = tags.split(',').map(t => t.trim().toLowerCase());
-      filter.tags = { $in: tagArray.map(t => new RegExp(t, 'i')) };
+      filter.tags = { $in: tagArray.map(t => new RegExp(escapeRegExp(t), 'i')) };
     }
 
     // Text search with regex fallback
@@ -136,21 +152,21 @@ const getAllProducts = async (req, res) => {
         sortObj.rating = -1;
         break;
       default:
-        sortObj[sort] = order === 'desc' ? -1 : 1;
+        sortObj[SAFE_PRODUCT_SORT_FIELDS.has(sort) ? sort : 'createdAt'] = order === 'desc' ? -1 : 1;
     }
 
     // Calculate pagination
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const skip = (pageNumber - 1) * pageSize;
 
     // Execute query with pagination
     const products = await Product.find(filter)
       .sort(sortObj)
       .skip(skip)
-      .limit(parseInt(limit));
+      .limit(pageSize);
 
     // Get total count for pagination
     const total = await Product.countDocuments(filter);
-    const totalPages = Math.ceil(total / parseInt(limit));
+    const totalPages = Math.ceil(total / pageSize);
 
     // Get price range for filters
     const priceStats = await Product.aggregate([
@@ -168,11 +184,11 @@ const getAllProducts = async (req, res) => {
       success: true,
       data: products,
       pagination: {
-        currentPage: parseInt(page),
+        currentPage: pageNumber,
         totalPages,
         totalProducts: total,
-        hasNextPage: parseInt(page) < totalPages,
-        hasPrevPage: parseInt(page) > 1
+        hasNextPage: pageNumber < totalPages,
+        hasPrevPage: pageNumber > 1
       },
       filters: {
         priceRange: priceStats[0] || { minPrice: 0, maxPrice: 1000 }
@@ -247,6 +263,12 @@ const getProductsByCategory = async (req, res) => {
     const { categoryId } = req.params;
     const { page = 1, limit = 10, sort = 'createdAt', order = 'desc' } = req.query;
 
+    if (typeof sort !== 'string' || typeof order !== 'string') {
+      return res.status(400).json({ success: false, message: 'Invalid product sort input' });
+    }
+    const pageNumber = parsePositivePage(page);
+    const pageSize = parseBoundedLimit(limit, 10, 50);
+
     const category = await Category.findById(categoryId);
     if (!category || category.status !== 'active') {
       return res.status(404).json({
@@ -257,30 +279,30 @@ const getProductsByCategory = async (req, res) => {
 
     // Build sort object
     const sortObj = {};
-    sortObj[sort] = order === 'desc' ? -1 : 1;
+    sortObj[SAFE_PRODUCT_SORT_FIELDS.has(sort) ? sort : 'createdAt'] = order === 'desc' ? -1 : 1;
 
     // Calculate pagination
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const skip = (pageNumber - 1) * pageSize;
 
     // Find products by category
     const products = await Product.find({ categoryId, inStock: true })
       .sort(sortObj)
       .skip(skip)
-      .limit(parseInt(limit));
+      .limit(pageSize);
 
     // Get total count for pagination
     const total = await Product.countDocuments({ categoryId, inStock: true });
-    const totalPages = Math.ceil(total / parseInt(limit));
+    const totalPages = Math.ceil(total / pageSize);
 
     res.json({
       success: true,
       data: products,
       pagination: {
-        currentPage: parseInt(page),
+        currentPage: pageNumber,
         totalPages,
         totalProducts: total,
-        hasNextPage: parseInt(page) < totalPages,
-        hasPrevPage: parseInt(page) > 1
+        hasNextPage: pageNumber < totalPages,
+        hasPrevPage: pageNumber > 1
       }
     });
   } catch (error) {
@@ -303,7 +325,7 @@ const getHotDealProducts = async (req, res) => {
 
     const products = await Product.find({ hotDeal: true, inStock: true, categoryId: { $in: activeCategoryIds } })
       .sort({ createdAt: -1 })
-      .limit(parseInt(limit));
+      .limit(parseBoundedLimit(limit, 8, 20));
 
     res.json({
       success: true,
@@ -330,7 +352,7 @@ const getBestsellerProducts = async (req, res) => {
 
     const products = await Product.find({ bestseller: true, inStock: true, categoryId: { $in: activeCategoryIds } })
       .sort({ rating: -1, reviews: -1 })
-      .limit(parseInt(limit));
+      .limit(parseBoundedLimit(limit, 8, 20));
 
     res.json({
       success: true,
@@ -354,15 +376,18 @@ const searchProducts = async (req, res) => {
   try {
     const { q, page = 1, limit = 10 } = req.query;
 
-    if (!q) {
+    if (typeof q !== 'string' || q.trim().length === 0 || q.length > 300) {
       return res.status(400).json({
         success: false,
-        message: 'Search query is required'
+        message: 'A valid search query is required'
       });
     }
 
+    const pageNumber = parsePositivePage(page);
+    const pageSize = parseBoundedLimit(limit, 10, 50);
+
     // Calculate pagination
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const skip = (pageNumber - 1) * pageSize;
 
     // Get active categories for filtering
     const activeCategories = await Category.find({ status: 'active' }).select('_id');
@@ -384,21 +409,21 @@ const searchProducts = async (req, res) => {
     const products = await Product.find(searchFilter)
       .sort({ hotDeal: -1, bestseller: -1, rating: -1 })
       .skip(skip)
-      .limit(parseInt(limit));
+      .limit(pageSize);
 
     // Get total count for pagination
     const total = await Product.countDocuments(searchFilter);
-    const totalPages = Math.ceil(total / parseInt(limit));
+    const totalPages = Math.ceil(total / pageSize);
 
     res.json({
       success: true,
       data: products,
       pagination: {
-        currentPage: parseInt(page),
+        currentPage: pageNumber,
         totalPages,
         totalProducts: total,
-        hasNextPage: parseInt(page) < totalPages,
-        hasPrevPage: parseInt(page) > 1
+        hasNextPage: pageNumber < totalPages,
+        hasPrevPage: pageNumber > 1
       },
       searchQuery: q
     });
@@ -472,7 +497,7 @@ const getRelatedProducts = async (req, res) => {
       categoryId: currentProduct.categoryId,
       _id: { $ne: id } // Exclude current product
     })
-    .limit(parseInt(limit))
+    .limit(parseBoundedLimit(limit, 4, 12))
     .sort({ hotDeal: -1, bestseller: -1, createdAt: -1 }); // Prioritize hot deal and bestseller products
 
     res.json({

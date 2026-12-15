@@ -258,3 +258,16 @@ test('upi verification emails use the supported recipient field', () => {
   assert.match(source, /sendEmail\(\{\s*email: order\.user\.email/);
   assert.match(mailer, /options\.email \|\| options\.to/);
 });
+
+test('public product filters bound pagination and escape regex input', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/productController.js'), 'utf8');
+  assert.match(source, /parseBoundedLimit/);
+  assert.match(source, /Invalid product filter input/);
+  assert.match(source, /escapeRegExp\(c\)/);
+  assert.match(source, /escapeRegExp\(t\)/);
+  assert.match(source, /SAFE_PRODUCT_SORT_FIELDS/);
+  assert.equal(source.includes("new RegExp(c, 'i')"), false);
+  assert.equal(source.includes("new RegExp(t, 'i')"), false);
+});
