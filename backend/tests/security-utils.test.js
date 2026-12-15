@@ -213,3 +213,13 @@ test('csv exports neutralize spreadsheet formulas and validate scalar filters', 
   assert.match(source, /Invalid category filter/);
   assert.ok(source.indexOf('value instanceof Date') < source.indexOf("typeof value === 'object'"));
 });
+
+test('bulk email personalization escapes customer names and validates recipient input', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/bulkEmailController.js'), 'utf8');
+  assert.match(source, /escapeHtml\(recipientName\)/);
+  assert.match(source, /Invalid bulk email input types/);
+  assert.match(source, /customEmails\.length > 1000/);
+  assert.match(source, /A valid test email address is required/);
+});

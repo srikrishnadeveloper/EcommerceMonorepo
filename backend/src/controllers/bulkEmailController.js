@@ -2,6 +2,19 @@ const User = require('../models/User');
 const Order = require('../models/Order');
 const { sendEmail } = require('../utils/email');
 
+const escapeHtml = (value) => String(value)
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;')
+  .replace(/'/g, '&#39;');
+
+const isNonEmptyString = (value, maxLength = 1000) => (
+  typeof value === 'string' && value.trim().length > 0 && value.length <= maxLength
+);
+
+const isValidEmail = (value) => typeof value === 'string' && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
 // Email templates
 const emailTemplates = {
   promotional: {
@@ -194,11 +207,20 @@ exports.sendBulkEmail = async (req, res) => {
       scheduledAt 
     } = req.body;
 
-    // Validate required fields
-    if (!content) {
+    // Validate required fields and scalar types before using them in email bodies or queries.
+    if (!isNonEmptyString(content, 50000)) {
       return res.status(400).json({
         status: 'error',
-        message: 'Email content is required'
+        message: 'Email content must be a non-empty string under 50000 characters'
+      });
+    }
+    if ((title !== undefined && title !== null && typeof title !== 'string') ||
+        (subject !== undefined && subject !== null && (typeof subject !== 'string' || subject.length > 300)) ||
+        (recipientGroup !== undefined && typeof recipientGroup !== 'string') ||
+        (customEmails !== undefined && (!Array.isArray(customEmails) || customEmails.length > 1000))) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Invalid bulk email input types'
       });
     }
 
@@ -220,9 +242,7 @@ exports.sendBulkEmail = async (req, res) => {
     
     if (customEmails && customEmails.length > 0) {
       // Custom email list provided
-      recipients = customEmails.filter(email => 
-        /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-      );
+      recipients = customEmails.filter(isValidEmail);
     } else {
       // Get recipients based on group
       let userQuery = {};
@@ -296,7 +316,7 @@ exports.sendBulkEmail = async (req, res) => {
           // Personalize HTML if name is available
           let personalizedHtml = html;
           if (recipientName) {
-            personalizedHtml = html.replace(/{{name}}/g, recipientName);
+            personalizedHtml = html.replace(/{{name}}/g, escapeHtml(recipientName));
           }
           
           const result = await sendEmail({
@@ -378,10 +398,10 @@ exports.testEmailConnection = async (req, res) => {
   try {
     const { testEmail } = req.body;
     
-    if (!testEmail) {
+    if (!isValidEmail(testEmail)) {
       return res.status(400).json({
         status: 'error',
-        message: 'Test email address is required'
+        message: 'A valid test email address is required'
       });
     }
 
