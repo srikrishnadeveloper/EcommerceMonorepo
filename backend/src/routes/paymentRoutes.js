@@ -8,19 +8,12 @@ const {
   createRazorpayOrder,
   verifyRazorpayPayment
 } = require('../controllers/paymentController');
-const { protect } = require('../middleware/auth');
+const { protect, optionalUser } = require('../middleware/auth');
 
 const router = express.Router();
 
-// Guest payment endpoints may be used either by guests (with the guest email as
-// proof) or by signed-in customers. If a bearer token is present, validate it so
-// ownership can be enforced for account orders.
-const optionalUser = (req, res, next) => {
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    return protect(req, res, next);
-  }
-  return next();
-};
+// Guest payment endpoints may be used either by guests (with guest access proof)
+// or by signed-in customers.
 
 const requireDummyPaymentsEnabled = (req, res, next) => {
   if (process.env.ENABLE_DUMMY_PAYMENTS === '1' || process.env.ENABLE_DUMMY_PAYMENTS === 'true') {

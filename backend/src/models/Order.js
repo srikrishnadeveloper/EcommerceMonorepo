@@ -54,6 +54,14 @@ const orderSchema = new mongoose.Schema(
     guestPhone: {
       type: String,
     },
+    // SHA-256 hash of a one-time access token returned only at guest order
+    // creation. The plaintext token is never stored, so database reads do not
+    // disclose reusable guest-order lookup credentials.
+    guestAccessTokenHash: {
+      type: String,
+      select: false,
+      index: true,
+    },
     orderNotes: {
       type: String,
       default: '',

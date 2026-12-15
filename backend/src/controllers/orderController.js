@@ -2,6 +2,7 @@ const Order = require('../models/Order');
 const User = require('../models/User');
 const Product = require('../models/Product');
 const { sendOrderConfirmationEmail } = require('../utils/orderEmails');
+const { generateGuestAccessToken, hashGuestAccessToken, guestAccessTokenMatches } = require('../utils/guestAccess');
 
 // Create order directly from product selection (for direct checkout)
 const createDirectOrder = async (req, res) => {
@@ -619,6 +620,8 @@ const createGuestOrder = async (req, res) => {
     const shipping = subtotal > 50 ? 0 : 10;
     const total = subtotal + shipping;
 
+    const normalizedGuestEmail = String(customerEmail).trim().toLowerCase();
+    const guestAccessToken = generateGuestAccessToken();
     const order = await Order.create({
       items: orderItems,
       subtotal,
@@ -626,7 +629,8 @@ const createGuestOrder = async (req, res) => {
       total,
       status: 'pending',
       paymentStatus: 'unpaid',
-      guestEmail: customerEmail,
+      guestEmail: normalizedGuestEmail,
+      guestAccessTokenHash: hashGuestAccessToken(guestAccessToken),
       guestName: customerName || shippingAddress.fullName,
       guestPhone: customerPhone || shippingAddress.phone,
       shippingAddress: {
@@ -637,7 +641,11 @@ const createGuestOrder = async (req, res) => {
 
     await order.populate('items.product', 'name images category');
 
-    return res.status(201).json({ success: true, data: order });
+    const responseOrder = order.toObject();
+    // This is the only time the plaintext capability token is exposed. Clients
+    // need it for subsequent guest order/payment proof; only its hash is stored.
+    responseOrder.guestAccessToken = guestAccessToken;
+    return res.status(201).json({ success: true, data: responseOrder });
   } catch (error) {
     console.error('Create guest order error:', error);
     return res.status(500).json({
@@ -648,21 +656,33 @@ const createGuestOrder = async (req, res) => {
   }
 };
 
-// Get guest order by ID and email (no auth required)
+// Get guest order by ID and access token (legacy email fallback; no auth required)
 const getGuestOrder = async (req, res) => {
   try {
     const { id } = req.params;
-    const { email } = req.query;
-    if (!email) {
-      return res.status(400).json({ success: false, message: 'Email is required to view a guest order' });
+    const { email, accessToken = '' } = req.query;
+    let query;
+    if (accessToken) {
+      query = { _id: id };
+    } else {
+      if (!email) {
+        return res.status(400).json({ success: false, message: 'Guest access token or email is required to view a guest order' });
+      }
+      const escapedEmail = String(email).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      query = { _id: id, guestEmail: new RegExp(`^${escapedEmail}$`, 'i') };
     }
-    const escapedEmail = String(email).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const query = { _id: id, guestEmail: new RegExp(`^${escapedEmail}$`, 'i') };
-    const order = await Order.findOne(query).populate('items.product', 'name images category');
+    const order = await Order.findOne(query)
+      .select('+guestAccessTokenHash')
+      .populate('items.product', 'name images category');
+    if (order && accessToken && !guestAccessTokenMatches(order, accessToken)) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
-    return res.status(200).json({ success: true, data: order });
+    const responseOrder = order.toObject();
+    delete responseOrder.guestAccessTokenHash;
+    return res.status(200).json({ success: true, data: responseOrder });
   } catch (error) {
     console.error('Get guest order error:', error);
     return res.status(500).json({ success: false, message: 'Server Error' });

@@ -90,15 +90,15 @@ const UPIPaymentPage: React.FC = () => {
       setError('');
 
       const token = localStorage.getItem('token');
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
       const response = await fetch('/api/payment-settings/submit-upi', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
+        headers,
         body: JSON.stringify({
           orderId: order._id,
-          upiTransactionId: transactionId.trim()
+          upiTransactionId: transactionId.trim(),
+          guestAccessToken: order.guestAccessToken
         })
       });
 

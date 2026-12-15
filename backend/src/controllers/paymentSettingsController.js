@@ -1,5 +1,6 @@
 const PaymentSettings = require('../models/PaymentSettings');
 const Order = require('../models/Order');
+const { guestAccessTokenMatches } = require('../utils/guestAccess');
 const { sendEmail } = require('../utils/email');
 
 // @desc    Get payment settings (public - for frontend to know which mode)
@@ -129,57 +130,80 @@ const uploadQRCode = async (req, res) => {
 // @access  Private
 const submitUPITransaction = async (req, res) => {
   try {
-    const { orderId, upiTransactionId } = req.body;
-    
+    const { orderId, upiTransactionId, guestEmail = '', guestAccessToken = '' } = req.body;
+
     if (!orderId || !upiTransactionId) {
       return res.status(400).json({
         success: false,
         message: 'Order ID and UPI Transaction ID are required'
       });
     }
-    
-    const order = await Order.findOne({ _id: orderId, user: req.user.id });
-    
+
+    const cleanTransactionId = String(upiTransactionId).trim();
+    if (!/^[A-Za-z0-9]{10,35}$/.test(cleanTransactionId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'UPI Transaction ID must be 10-35 alphanumeric characters'
+      });
+    }
+
+    // Signed-in customers are constrained to their own orders. Guests prove
+    // possession of the high-entropy access token returned at order creation;
+    // guest email remains only as a legacy fallback for pre-token orders.
+    const query = req.user?.id ? { _id: orderId, user: req.user.id } : { _id: orderId };
+    const order = await Order.findOne(query).select('+guestAccessTokenHash');
+
     if (!order) {
       return res.status(404).json({
         success: false,
         message: 'Order not found'
       });
     }
-    
+
+    if (!req.user?.id) {
+      const legacyEmailMatches = order.guestEmail &&
+        String(order.guestEmail).trim().toLowerCase() === String(guestEmail).trim().toLowerCase();
+      if (!guestAccessTokenMatches(order, guestAccessToken) && !legacyEmailMatches) {
+        return res.status(404).json({
+          success: false,
+          message: 'Order not found'
+        });
+      }
+    }
+
     if (order.paymentStatus === 'paid') {
       return res.status(400).json({
         success: false,
         message: 'Order is already paid'
       });
     }
-    
+
     // Update order with UPI transaction details
     order.paymentInfo = {
       ...order.paymentInfo,
       method: 'manual_upi',
       status: 'pending_verification',
-      upiTransactionId: upiTransactionId.trim(),
+      upiTransactionId: cleanTransactionId,
       upiSubmittedAt: new Date(),
       amount: order.total
     };
-    
+
     // Add to timeline
     order.timeline.push({
       action: 'UPI Payment Submitted',
-      details: `Transaction ID: ${upiTransactionId}`,
+      details: `Transaction ID: ${cleanTransactionId}`,
       performedAt: new Date(),
       performedBy: 'Customer'
     });
-    
+
     await order.save();
-    
+
     res.status(200).json({
       success: true,
       message: 'UPI transaction ID submitted successfully. Your payment is pending verification.',
       data: {
         orderId: order._id,
-        upiTransactionId,
+        upiTransactionId: cleanTransactionId,
         status: 'pending_verification'
       }
     });

@@ -9,14 +9,14 @@ const {
   getPendingVerifications,
   verifyUPIPayment
 } = require('../controllers/paymentSettingsController');
-const { protect } = require('../middleware/auth');
+const { optionalUser } = require('../middleware/auth');
 const { protectAdmin } = require('../middleware/adminAuth');
 
 // Public route - get payment mode for frontend
 router.get('/mode', getPaymentMode);
 
-// Protected route - user submits UPI transaction ID
-router.post('/submit-upi', protect, submitUPITransaction);
+// Guest-friendly route - user/guest submits UPI transaction ID with ownership proof
+router.post('/submit-upi', optionalUser, submitUPITransaction);
 
 // Admin routes - use protectAdmin for admin authentication
 router.get('/', protectAdmin, getPaymentSettings);

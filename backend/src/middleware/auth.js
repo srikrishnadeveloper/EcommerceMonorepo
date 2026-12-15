@@ -49,6 +49,14 @@ const protect = async (req, res, next) => {
   }
 };
 
+
+const optionalUser = (req, res, next) => {
+  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
+    return protect(req, res, next);
+  }
+  return next();
+};
+
 const restrictTo = (...roles) => {
   return (req, res, next) => {
     // roles ['admin', 'lead-guide']. role='user'
@@ -62,5 +70,5 @@ const restrictTo = (...roles) => {
   };
 };
 
-module.exports = { protect, restrictTo };
+module.exports = { protect, optionalUser, restrictTo };
 

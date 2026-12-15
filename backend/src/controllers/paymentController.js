@@ -2,6 +2,7 @@ const Order = require('../models/Order');
 const { sendEmail } = require('../utils/email');
 const Razorpay = require('razorpay');
 const crypto = require('crypto');
+const { guestAccessTokenMatches } = require('../utils/guestAccess');
 
 const PAYMENT_CURRENCY = process.env.PAYMENT_CURRENCY || 'INR';
 
@@ -17,9 +18,11 @@ const requestUserId = (req) => {
   return String(req.user._id || req.user.id || '');
 };
 
-const canAccessOrder = (req, order, guestEmailProof = '') => {
+const canAccessOrder = (req, order, guestEmailProof = '', guestAccessTokenProof = '') => {
   const ownerId = orderOwnerId(order);
   if (ownerId) return requestUserId(req) === ownerId;
+  if (guestAccessTokenMatches(order, guestAccessTokenProof)) return true;
+  // Legacy fallback for orders created before capability tokens existed.
   const expectedGuestEmail = normalizeEmail(order.guestEmail);
   return Boolean(expectedGuestEmail) && normalizeEmail(guestEmailProof) === expectedGuestEmail;
 };
@@ -31,8 +34,8 @@ const requireOrderOwnership = (req, res, order) => {
   return false;
 };
 
-const requireOrderAccess = (req, res, order, guestEmailProof = '') => {
-  if (canAccessOrder(req, order, guestEmailProof)) return true;
+const requireOrderAccess = (req, res, order, guestEmailProof = '', guestAccessTokenProof = '') => {
+  if (canAccessOrder(req, order, guestEmailProof, guestAccessTokenProof)) return true;
   res.status(403).json({ success: false, message: 'You do not have access to this order' });
   return false;
 };
@@ -113,7 +116,7 @@ const initiatePayment = async (req, res) => {
       });
     }
 
-    const order = await Order.findOne({ _id: orderId });
+    const order = await Order.findOne({ _id: orderId }).select('+guestAccessTokenHash');
     if (!order) {
       return res.status(404).json({
         success: false,
@@ -192,7 +195,7 @@ const processPayment = async (req, res) => {
       });
     }
 
-    const order = await Order.findOne({ _id: orderId }).populate('user', 'name email');
+    const order = await Order.findOne({ _id: orderId }).select('+guestAccessTokenHash').populate('user', 'name email');
     if (!order) {
       return res.status(404).json({
         success: false,
@@ -324,7 +327,7 @@ const getPaymentStatus = async (req, res) => {
   try {
     const { orderId } = req.params;
 
-    const order = await Order.findOne({ _id: orderId });
+    const order = await Order.findOne({ _id: orderId }).select('+guestAccessTokenHash');
     if (!order) {
       return res.status(404).json({
         success: false,
@@ -357,7 +360,7 @@ const getPaymentStatus = async (req, res) => {
 // @access  Private
 const processCOD = async (req, res) => {
   try {
-    const { orderId, guestEmail = '' } = req.body;
+    const { orderId, guestEmail = '', guestAccessToken = '' } = req.body;
 
     if (!orderId) {
       return res.status(400).json({
@@ -366,7 +369,7 @@ const processCOD = async (req, res) => {
       });
     }
 
-    const order = await Order.findOne({ _id: orderId }).populate('user', 'name email');
+    const order = await Order.findOne({ _id: orderId }).select('+guestAccessTokenHash').populate('user', 'name email');
     if (!order) {
       return res.status(404).json({
         success: false,
@@ -374,7 +377,7 @@ const processCOD = async (req, res) => {
       });
     }
 
-    if (!requireOrderAccess(req, res, order, guestEmail)) return;
+    if (!requireOrderAccess(req, res, order, guestEmail, guestAccessToken)) return;
 
     // COD orders remain unpaid until delivery
     order.paymentInfo = {
@@ -422,18 +425,18 @@ const processCOD = async (req, res) => {
 const createRazorpayOrder = async (req, res) => {
   try {
     ensureRazorpayConfigured();
-    const { orderId, guestEmail = '' } = req.body;
+    const { orderId, guestEmail = '', guestAccessToken = '' } = req.body;
 
     if (!orderId) {
       return res.status(400).json({ success: false, message: 'Order ID is required' });
     }
 
-    const order = await Order.findOne({ _id: orderId });
+    const order = await Order.findOne({ _id: orderId }).select('+guestAccessTokenHash');
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
 
-    if (!requireOrderAccess(req, res, order, guestEmail)) return;
+    if (!requireOrderAccess(req, res, order, guestEmail, guestAccessToken)) return;
 
     if (order.paymentStatus === 'paid') {
       return res.status(400).json({ success: false, message: 'Order is already paid' });
@@ -483,7 +486,7 @@ const createRazorpayOrder = async (req, res) => {
 const verifyRazorpayPayment = async (req, res) => {
   try {
     ensureRazorpayConfigured();
-    const { orderId, razorpayPaymentId, razorpayOrderId, razorpaySignature, guestEmail = '' } = req.body;
+    const { orderId, razorpayPaymentId, razorpayOrderId, razorpaySignature, guestEmail = '', guestAccessToken = '' } = req.body;
 
     if (!orderId || !razorpayPaymentId || !razorpayOrderId || !razorpaySignature) {
       return res.status(400).json({
@@ -492,12 +495,12 @@ const verifyRazorpayPayment = async (req, res) => {
       });
     }
 
-    const order = await Order.findOne({ _id: orderId }).populate('user', 'name email');
+    const order = await Order.findOne({ _id: orderId }).select('+guestAccessTokenHash').populate('user', 'name email');
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
 
-    if (!requireOrderAccess(req, res, order, guestEmail)) return;
+    if (!requireOrderAccess(req, res, order, guestEmail, guestAccessToken)) return;
 
     if (!order.paymentInfo || order.paymentInfo.paymentId !== razorpayOrderId) {
       return res.status(400).json({ success: false, message: 'Razorpay order does not match this order' });
