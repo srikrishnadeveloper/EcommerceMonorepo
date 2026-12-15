@@ -191,3 +191,15 @@ test('raw database overview controller stays removed', () => {
   const path = require('node:path');
   assert.equal(fs.existsSync(path.resolve(__dirname, '../src/controllers/dbController.js')), false);
 });
+
+test('refunds validate amounts and do not fake gateway success', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/adminOrderController.js'), 'utf8');
+  assert.match(source, /createRazorpayRefund/);
+  assert.match(source, /payments\.refund/);
+  assert.match(source, /Payment gateway refund failed; order was not marked refunded/);
+  assert.match(source, /Refund amount must be a positive number/);
+  assert.match(source, /partially_refunded/);
+  assert.equal(source.includes('Generate dummy refund reference'), false);
+});

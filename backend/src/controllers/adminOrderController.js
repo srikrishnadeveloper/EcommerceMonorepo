@@ -2,6 +2,7 @@ const Order = require('../models/Order');
 const User = require('../models/User');
 const Product = require('../models/Product');
 const mongoose = require('mongoose');
+const Razorpay = require('razorpay');
 const escapeRegExp = require('../utils/escapeRegExp');
 const {
   reserveOrderInventory,
@@ -1030,6 +1031,32 @@ const createReorder = async (req, res) => {
   }
 };
 
+const razorpayRefundClient = (process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET)
+  ? new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET })
+  : null;
+
+const createRazorpayRefund = async (order, refundAmount, reason) => {
+  if (!razorpayRefundClient) {
+    const error = new Error('Razorpay refund cannot be processed because gateway keys are not configured');
+    error.statusCode = 503;
+    throw error;
+  }
+  const paymentId = order.paymentInfo?.paymentId;
+  if (!paymentId) {
+    const error = new Error('Razorpay payment ID is missing for this order');
+    error.statusCode = 400;
+    throw error;
+  }
+  return razorpayRefundClient.payments.refund(paymentId, {
+    amount: Math.round(refundAmount * 100),
+    speed: 'normal',
+    notes: {
+      orderId: order._id.toString(),
+      reason: reason || 'Refund processed by admin',
+    },
+  });
+};
+
 // @desc    Process refund for an order
 // @route   POST /api/admin/orders/:id/refund
 // @access  Private (Admin)
@@ -1068,8 +1095,14 @@ const processRefund = async (req, res) => {
       });
     }
 
-    // Calculate refund amount (full or partial)
-    const refundAmount = amount || order.total;
+    // Calculate and validate refund amount (full or partial)
+    if (amount !== undefined && (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Refund amount must be a positive number'
+      });
+    }
+    const refundAmount = amount === undefined ? order.total : amount;
     if (refundAmount > order.total) {
       return res.status(400).json({
         success: false,
@@ -1077,17 +1110,37 @@ const processRefund = async (req, res) => {
       });
     }
 
-    // Generate dummy refund reference
-    const refundReference = 'REF_' + Date.now() + '_' + Math.random().toString(36).substr(2, 9).toUpperCase();
+    // Razorpay refunds must succeed at the gateway before local state changes.
+    // Manual payment methods are still recorded as externally processed refunds.
+    let refundReference;
+    let gatewayRefund = null;
+    if (order.paymentInfo?.method === 'razorpay') {
+      try {
+        gatewayRefund = await createRazorpayRefund(order, refundAmount, reason);
+        refundReference = gatewayRefund.id;
+      } catch (refundError) {
+        return res.status(refundError.statusCode || 502).json({
+          success: false,
+          message: refundError.statusCode ? refundError.message : 'Payment gateway refund failed; order was not marked refunded'
+        });
+      }
+    } else {
+      refundReference = 'MANUAL_REF_' + Date.now() + '_' + Math.random().toString(36).slice(2, 11).toUpperCase();
+    }
 
-    // Update order with refund info
-    order.paymentStatus = 'refunded';
+    const isFullRefund = refundAmount >= order.total;
+
+    // Update order with refund info. Partial refunds do not make the whole
+    // order look refunded; they remain paid with refund metadata attached.
+    if (isFullRefund) order.paymentStatus = 'refunded';
     order.refundInfo = {
       amount: refundAmount,
       reason: reason || 'Refund processed by admin',
       processedAt: new Date(),
       refundMethod,
-      refundReference
+      refundReference,
+      gatewayRefundId: gatewayRefund?.id,
+      partial: !isFullRefund
     };
     if (order.paymentReconciliation?.required) {
       order.paymentReconciliation.required = false;
@@ -1099,16 +1152,16 @@ const processRefund = async (req, res) => {
     if (!order.timeline) order.timeline = [];
     order.timeline.push({
       action: 'Refund Processed',
-      details: `Refund of ₹${refundAmount.toFixed(2)} processed. Reference: ${refundReference}`,
+      details: `${isFullRefund ? 'Full' : 'Partial'} refund of ₹${refundAmount.toFixed(2)} processed. Reference: ${refundReference}`,
       performedAt: new Date(),
       performedBy: adminId,
       oldValue: 'paid',
-      newValue: 'refunded'
+      newValue: isFullRefund ? 'refunded' : 'partially_refunded'
     });
 
     // If order is cancelled, update cancellation refund status
     if (order.status === 'cancelled' && order.cancellation) {
-      order.cancellation.refundStatus = 'processed';
+      order.cancellation.refundStatus = isFullRefund ? 'processed' : 'pending';
     }
 
     await order.save();
@@ -1155,7 +1208,7 @@ const processRefund = async (req, res) => {
           processedAt: order.refundInfo.processedAt
         }
       },
-      message: 'Refund processed successfully'
+      message: isFullRefund ? 'Refund processed successfully' : 'Partial refund processed successfully'
     });
   } catch (error) {
     console.error('Process refund error:', error);
