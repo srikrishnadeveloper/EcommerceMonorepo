@@ -100,7 +100,7 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 }));
-app.use(express.json());
+app.use(express.json({ limit: process.env.JSON_BODY_LIMIT || '1mb' }));
 
 // Apply general API rate limiting, but keep admin login and stats paths unblocked.
 app.use('/api/', (req, res, next) => {
@@ -205,17 +205,26 @@ if (!configuredDB) {
   console.warn(`DATABASE/MONGODB_URI not found. Falling back to ${defaultLocalDB}`);
 }
 
+const describeDatabase = (dbUri) => {
+  try {
+    const parsed = new URL(dbUri);
+    return `${parsed.protocol}//${parsed.host}${parsed.pathname}`;
+  } catch {
+    return 'configured MongoDB URI';
+  }
+};
+
 const connectDatabase = async () => {
   let lastError = null;
 
   for (const dbUri of dbCandidates) {
     try {
       await mongoose.connect(dbUri);
-      console.log(`DB connection successful! (${dbUri})`);
+      console.log(`DB connection successful! (${describeDatabase(dbUri)})`);
       return;
     } catch (err) {
       lastError = err;
-      console.error(`DB connection attempt failed: ${dbUri}`);
+      console.error(`DB connection attempt failed: ${describeDatabase(dbUri)}`);
     }
   }
 

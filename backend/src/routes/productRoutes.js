@@ -14,6 +14,7 @@ const {
   deleteProduct,
   updateProductStatus
 } = require('../controllers/productController');
+const { protectAdmin } = require('../middleware/adminAuth');
 
 // Route: GET /api/products/hotdeals
 // Must be defined before /api/products/:id to avoid conflicts
@@ -35,19 +36,19 @@ router.get('/category/:categoryId', getProductsByCategory);
 router.get('/:id/related', getRelatedProducts);
 
 // Route: PATCH /api/products/:id/status
-router.patch('/:id/status', updateProductStatus);
+router.patch('/:id/status', protectAdmin, updateProductStatus);
 
 // Route: PUT /api/products/:id
-router.put('/:id', updateProduct);
+router.put('/:id', protectAdmin, updateProduct);
 
 // Route: DELETE /api/products/:id
-router.delete('/:id', deleteProduct);
+router.delete('/:id', protectAdmin, deleteProduct);
 
 // Route: GET /api/products/:id
 router.get('/:id', getProductById);
 
 // Route: POST /api/products
-router.post('/', createProduct);
+router.post('/', protectAdmin, createProduct);
 
 // Route: GET /api/products
 // This should be last to avoid conflicts with other routes
