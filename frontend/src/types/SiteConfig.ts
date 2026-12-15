@@ -40,6 +40,7 @@ export interface FeatureItem {
 export interface FeaturesSection {
   title: string;
   subtitle: string;
+  enabled?: boolean;
   features: FeatureItem[];
 }
 
@@ -69,6 +70,7 @@ export interface Testimonial {
 
 export interface TestimonialSection {
   title: string;
+  enabled?: boolean;
   testimonials: Testimonial[];
   navigationLabels: {
     previous: string;

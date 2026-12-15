@@ -96,6 +96,10 @@ jobs:
         working-directory: ./frontend
         run: npm audit --omit=dev --audit-level=high
 
+      - name: Type-check Frontend
+        working-directory: ./frontend
+        run: npx tsc --noEmit
+
       - name: Build Frontend
         working-directory: ./frontend
         run: npm run build
@@ -110,6 +114,10 @@ jobs:
       - name: Audit Admin production dependencies
         working-directory: ./adminfrontend
         run: npm audit --omit=dev --audit-level=high
+
+      - name: Type-check Admin
+        working-directory: ./adminfrontend
+        run: npx tsc --noEmit
 
       - name: Build Admin
         working-directory: ./adminfrontend
