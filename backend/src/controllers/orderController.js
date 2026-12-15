@@ -1,12 +1,22 @@
 const Order = require('../models/Order');
 const User = require('../models/User');
 const Product = require('../models/Product');
+const Category = require('../models/Category');
 const { sendOrderConfirmationEmail } = require('../utils/orderEmails');
 const { generateGuestAccessToken, hashGuestAccessToken, guestAccessTokenMatches } = require('../utils/guestAccess');
 const { parseOrderQuantity, resolveItemUnitPrice } = require('../utils/orderPricing');
 const { buildOrderTrackingPayload } = require('../utils/orderTracking');
 const { validateOrderInventory } = require('../utils/inventory');
 const { createOrderWithInventory, releaseOrderInventory } = require('../utils/orderInventory');
+
+// Disabled categories hide products from the storefront; checkout must enforce
+// the same boundary because otherwise a stale cart link or leaked product id
+// can still purchase intentionally unpublished inventory.
+const isProductPubliclyOrderable = async (product) => {
+  if (!product || !product.inStock) return false;
+  const category = await Category.findById(product.categoryId).select('status');
+  return Boolean(category && category.status === 'active');
+};
 
 // Create order directly from product selection (for direct checkout)
 const createDirectOrder = async (req, res) => {
@@ -41,7 +51,7 @@ const createDirectOrder = async (req, res) => {
 
     // Get product details
     const product = await Product.findById(productId);
-    if (!product || !product.inStock) {
+    if (!(await isProductPubliclyOrderable(product))) {
       return res.status(400).json({
         success: false,
         message: 'Product not available'
@@ -157,6 +167,12 @@ const createOrderFromCart = async (req, res) => {
         return res.status(400).json({
           success: false,
           message: `Invalid quantity for ${item.product.name || 'a cart item'}. Update the cart and try again.`
+        });
+      }
+      if (!(await isProductPubliclyOrderable(item.product))) {
+        return res.status(400).json({
+          success: false,
+          message: `${item.product.name || 'A cart item'} is no longer available`
         });
       }
       const inventoryError = validateOrderInventory(item.product, quantity, item.selectedSize, item.selectedColor);
@@ -541,8 +557,8 @@ const createGuestOrder = async (req, res) => {
     const orderItems = [];
     for (const item of items) {
       const product = await Product.findById(item.productId);
-      if (!product) {
-        return res.status(400).json({ success: false, message: `Product not found: ${item.productId}` });
+      if (!(await isProductPubliclyOrderable(product))) {
+        return res.status(400).json({ success: false, message: 'A product in this order is not available' });
       }
       const price = resolveItemUnitPrice(product, item.selectedSize, item.selectedColor);
       const quantity = parseOrderQuantity(item.quantity);

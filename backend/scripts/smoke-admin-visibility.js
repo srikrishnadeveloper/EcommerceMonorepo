@@ -47,6 +47,18 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
     assert(!JSON.stringify(r.body).includes(product.name), 'public bestsellers exposed hidden product');
     r = await json(`/products/category/${cat._id}`);
     assert(r.status === 404, `disabled category product listing returned ${r.status}`);
+    const orderAttempt = await fetch(`${base}/orders/guest`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        items: [{ productId: product._id, quantity: 1 }],
+        customerEmail: 'hidden-smoke@example.com',
+        shippingAddress: {
+          fullName: 'Hidden Smoke', addressLine1: '1 Test St', city: 'Chennai', state: 'TN', postalCode: '600001', phone: '9999999999'
+        }
+      })
+    });
+    assert(orderAttempt.status === 400, `hidden product must not be orderable, got ${orderAttempt.status}`);
     r = await json('/products?admin=true&limit=100', token);
     assert(JSON.stringify(r.body).includes(product.name), 'authenticated admin did not receive hidden product');
     r = await json('/categories', token);

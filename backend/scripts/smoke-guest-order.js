@@ -4,6 +4,7 @@
  */
 const mongoose = require('mongoose');
 const Product = require('../src/models/Product');
+const Category = require('../src/models/Category');
 
 const baseUrl = process.env.SMOKE_BASE_URL || `http://localhost:${process.env.PORT || 5099}`;
 const database = process.env.DATABASE || 'mongodb://localhost:27017/ecommerce_ci';
@@ -32,12 +33,19 @@ async function request(path, options = {}) {
 (async () => {
   await mongoose.connect(database);
   const suffix = Date.now().toString(36);
+  const categoryId = new mongoose.Types.ObjectId();
+  const activeCategory = await Category.create({
+    _id: categoryId,
+    name: `CI Guest Smoke Category ${suffix}`,
+    status: 'active',
+  });
+  assert(activeCategory.slug === `ci-guest-smoke-category-${suffix}`, 'category slug should be generated before required-field validation');
   const product = await Product.create({
     name: `CI Guest Smoke ${suffix}`,
     price: 100,
     description: 'Temporary CI smoke-test product',
     category: 'ci-smoke',
-    categoryId: new mongoose.Types.ObjectId(),
+    categoryId,
     images: ['/ci-smoke.png'],
     inStock: true,
     trackInventory: false,
@@ -56,7 +64,7 @@ async function request(path, options = {}) {
     price: 80,
     description: 'Temporary CI inventory smoke-test product',
     category: 'ci-smoke',
-    categoryId: new mongoose.Types.ObjectId(),
+    categoryId,
     images: ['/ci-smoke.png'],
     inStock: true,
     trackInventory: true,
@@ -69,7 +77,7 @@ async function request(path, options = {}) {
     price: 90,
     description: 'Temporary CI variant inventory smoke-test product',
     category: 'ci-smoke',
-    categoryId: new mongoose.Types.ObjectId(),
+    categoryId,
     images: ['/ci-smoke.png'],
     inStock: true,
     trackInventory: true,

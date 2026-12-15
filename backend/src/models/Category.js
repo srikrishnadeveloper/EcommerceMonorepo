@@ -106,7 +106,7 @@ categorySchema.virtual('id').get(function() {
 });
 
 // Pre-save middleware to generate slug from name if not provided
-categorySchema.pre('save', async function() {
+categorySchema.pre('validate', function() {
   if (!this.slug && this.name) {
     this.slug = this.name
       .toLowerCase()

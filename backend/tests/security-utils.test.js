@@ -124,3 +124,20 @@ test('payment endpoints validate object ids and scalar gateway values', () => {
   assert.match(upi, /isObjectIdString\(orderId\)/);
   assert.equal(payments.includes("message: 'Order ID is required'"), false);
 });
+
+test('checkout rejects products from disabled categories', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/orderController.js'), 'utf8');
+  assert.match(source, /isProductPubliclyOrderable/);
+  assert.match(source, /category\.status === 'active'/);
+  assert.equal((source.match(/await isProductPubliclyOrderable/g) || []).length >= 3, true);
+});
+
+test('category slug generation runs before validation', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/models/Category.js'), 'utf8');
+  assert.match(source, /pre\('validate', function\(\)/);
+  assert.equal(/pre\('save', async function\(\) \{\n  if \(!this\.slug/.test(source), false);
+});
