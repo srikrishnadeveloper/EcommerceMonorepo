@@ -22,6 +22,11 @@ jobs:
   verify-builds:
     name: Verify Builds
     runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
     steps:
       - uses: actions/checkout@v4
 
@@ -45,6 +50,30 @@ jobs:
         run: |
           node --check server.js
           find src -name '*.js' -print0 | xargs -0 -n1 node --check
+
+      - name: Smoke test backend against MongoDB
+        working-directory: ./backend
+        env:
+          JWT_SECRET: ci-test-secret-with-at-least-32-characters
+          DATABASE: mongodb://localhost:27017/ecommerce_ci
+          PORT: 5099
+          NODE_ENV: production
+        run: |
+          node server.js > /tmp/ecommerce-ci-server.log 2>&1 &
+          SERVER_PID=$!
+          cleanup() { kill "$SERVER_PID" 2>/dev/null || true; }
+          trap cleanup EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:5099/api/health >/tmp/health.json; then break; fi
+            sleep 1
+          done
+          test -s /tmp/health.json
+          curl -fsS http://localhost:5099/api/products >/dev/null
+          product_status=$(curl -sS -o /tmp/product-create.json -w '%{http_code}' -X POST http://localhost:5099/api/products -H 'Content-Type: application/json' -d '{"name":"ci"}')
+          test "$product_status" = "401"
+          config_status=$(curl -sS -o /tmp/config-write.json -w '%{http_code}' -X POST http://localhost:5099/api/siteconfig/test -H 'Content-Type: application/json' -d '{"value":true}')
+          test "$config_status" = "401"
+          echo "Backend smoke test passed"
 
       # Verify Frontend builds
       - name: Install Frontend Dependencies
