@@ -319,6 +319,8 @@ const orderSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+orderSchema.index({ 'paymentInfo.upiTransactionId': 1 }, { unique: true, sparse: true });
+
 const Order = mongoose.model('Order', orderSchema);
 
 module.exports = Order;

@@ -144,7 +144,7 @@ const submitUPITransaction = async (req, res) => {
       });
     }
 
-    const cleanTransactionId = String(upiTransactionId).trim();
+    const cleanTransactionId = String(upiTransactionId).trim().toUpperCase();
     if (!/^[A-Za-z0-9]{10,35}$/.test(cleanTransactionId)) {
       return res.status(400).json({
         success: false,
@@ -190,6 +190,18 @@ const submitUPITransaction = async (req, res) => {
       });
     }
 
+    const duplicateTransaction = await Order.findOne({
+      _id: { $ne: order._id },
+      'paymentInfo.method': 'manual_upi',
+      'paymentInfo.upiTransactionId': cleanTransactionId
+    }).select('_id');
+    if (duplicateTransaction) {
+      return res.status(409).json({
+        success: false,
+        message: 'This UPI transaction ID has already been submitted for another order'
+      });
+    }
+
     // Update order with UPI transaction details
     order.paymentInfo = {
       ...order.paymentInfo,
@@ -220,6 +232,12 @@ const submitUPITransaction = async (req, res) => {
       }
     });
   } catch (error) {
+    if (error?.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: 'This UPI transaction ID has already been submitted for another order'
+      });
+    }
     console.error('Submit UPI transaction error:', error);
     res.status(500).json({
       success: false,

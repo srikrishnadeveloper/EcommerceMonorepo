@@ -473,3 +473,16 @@ test('razorpay verification reconciles captured cancelled orders instead of drop
   assert.match(verify, /completeRazorpayPayment\(order, razorpayPaymentId, razorpayOrderId\)/);
   assert.match(source, /paid_cancelled_review/);
 });
+
+
+test('manual upi transaction ids are normalized and unique across orders', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const controller = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentSettingsController.js'), 'utf8');
+  const model = fs.readFileSync(path.resolve(__dirname, '../src/models/Order.js'), 'utf8');
+  assert.match(controller, /toUpperCase\(\)/);
+  assert.match(controller, /duplicateTransaction/);
+  assert.match(controller, /error\?\.code === 11000/);
+  assert.match(model, /'paymentInfo\.upiTransactionId': 1/);
+  assert.match(model, /unique: true, sparse: true/);
+});
