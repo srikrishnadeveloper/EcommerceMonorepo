@@ -1,6 +1,5 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 const Admin = require('../models/Admin');
 const { generateAdminToken } = require('../middleware/adminAuth');
 
@@ -62,7 +61,7 @@ exports.login = async (req, res) => {
     );
 
     // Generate token
-    const token = jwt.sign({ id: String(admin._id) }, process.env.JWT_SECRET);
+    const token = generateAdminToken(String(admin._id));
 
     res.status(200).json({
       success: true,

@@ -960,7 +960,8 @@ erDiagram
 |----------|----------|-------------|
 | `DATABASE` | Yes | MongoDB connection string |
 | `JWT_SECRET` | Yes | Secret for JWT signing |
-| `JWT_EXPIRES_IN` | No | Token expiration (default: 90d) |
+| `JWT_EXPIRES_IN` | No | Customer token expiration (default: 90d) |
+| `ADMIN_TOKEN_EXPIRES_IN` | No | Admin token expiration (default: 12h) |
 | `EMAIL_HOST` | Yes | SMTP host |
 | `EMAIL_PORT` | Yes | SMTP port |
 | `EMAIL_USERNAME` | Yes | SMTP username |

@@ -80,8 +80,12 @@ exports.requireSuperAdmin = (req, res, next) => {
   next();
 };
 
-// Generate JWT token for admin (no expiration - admin sessions last forever)
+// Generate JWT token for admin. Admin sessions are short-lived by default because
+// they unlock product, customer, order, and configuration mutation APIs.
 exports.generateAdminToken = (adminId) => {
-  return jwt.sign({ id: adminId }, process.env.JWT_SECRET);
-  // No expiresIn = token never expires
+  return jwt.sign(
+    { id: adminId },
+    process.env.JWT_SECRET,
+    { expiresIn: process.env.ADMIN_TOKEN_EXPIRES_IN || '12h' }
+  );
 };

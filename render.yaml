@@ -34,6 +34,8 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 90d
+      - key: ADMIN_TOKEN_EXPIRES_IN
+        value: 12h
       - key: JWT_COOKIE_EXPIRES_IN
         value: "90"
       - key: FRONTEND_URL

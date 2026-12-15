@@ -4,6 +4,8 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { sendEmail } = require('../utils/email');
 
+const USER_TOKEN_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '90d';
+
 // Store pending registrations temporarily (email -> { otp, otpExpires, verified })
 const pendingVerifications = new Map();
 
@@ -350,7 +352,7 @@ const signup = async (req, res) => {
     const token = jwt.sign(
       { id: user._id },
       process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN }
+      { expiresIn: USER_TOKEN_EXPIRES_IN }
     );
 
     // Remove password from output
@@ -408,7 +410,7 @@ const login = async (req, res) => {
     const token = jwt.sign(
       { id: user._id },
       process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN }
+      { expiresIn: USER_TOKEN_EXPIRES_IN }
     );
 
     // Remove password from output
@@ -559,7 +561,7 @@ const resetPassword = async (req, res) => {
     const jwtToken = jwt.sign(
       { id: user._id },
       process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN }
+      { expiresIn: USER_TOKEN_EXPIRES_IN }
     );
 
     // Remove password from output
@@ -664,7 +666,7 @@ const updatePassword = async (req, res) => {
     const token = jwt.sign(
       { id: user._id },
       process.env.JWT_SECRET,
-      { expiresIn: process.env.JWT_EXPIRES_IN }
+      { expiresIn: USER_TOKEN_EXPIRES_IN }
     );
 
     // Remove password from output
