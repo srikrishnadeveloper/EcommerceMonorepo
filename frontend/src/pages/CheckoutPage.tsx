@@ -43,6 +43,28 @@ interface OrderSuccessData {
   email: string;
 }
 
+declare global {
+  interface Window {
+    Razorpay?: any;
+  }
+}
+
+let razorpayScriptPromise: Promise<boolean> | null = null;
+
+const loadRazorpayScript = (): Promise<boolean> => {
+  if (window.Razorpay) return Promise.resolve(true);
+  if (!razorpayScriptPromise) {
+    razorpayScriptPromise = new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+      script.onload = () => resolve(true);
+      script.onerror = () => resolve(false);
+      document.body.appendChild(script);
+    });
+  }
+  return razorpayScriptPromise;
+};
+
 const CheckoutPage: React.FC = () => {
   const navigate = useNavigate();
   const [cart, setCart] = useState<Cart | null>(null);
@@ -156,7 +178,7 @@ const CheckoutPage: React.FC = () => {
     }
 
     // Block manual UPI/QR payment for orders above ₹2000
-    if (paymentMethod === 'upi' && cart.total > 2000) {
+    if (paymentMode === 'manual_upi' && paymentMethod === 'upi' && cart.total > 2000) {
       setError(`UPI/QR payment is only available for orders up to ₹2,000. Try reducing your cart total to proceed.`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -215,6 +237,85 @@ const CheckoutPage: React.FC = () => {
 
       const createdOrder = data.data;
       storeGuestOrderToken(createdOrder._id, createdOrder.guestAccessToken);
+
+      // Razorpay flow: create a gateway order, open checkout, then verify the
+      // signed callback server-side before showing confirmation.
+      if (paymentMode === 'razorpay') {
+        const razorpayOrderResponse = await fetch('/api/payments/razorpay/order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderId: createdOrder._id,
+            guestEmail: billingDetails.email,
+            guestAccessToken: createdOrder.guestAccessToken
+          })
+        });
+        const razorpayOrder = await razorpayOrderResponse.json();
+        if (!razorpayOrderResponse.ok || !razorpayOrder.success) {
+          throw new Error(razorpayOrder.message || 'Failed to initialize online payment');
+        }
+
+        const scriptLoaded = await loadRazorpayScript();
+        if (!scriptLoaded || !window.Razorpay) {
+          throw new Error('Online payment checkout could not be loaded. Please try again.');
+        }
+
+        const razorpay = new window.Razorpay({
+          key: razorpayOrder.data.keyId,
+          amount: razorpayOrder.data.amount,
+          currency: razorpayOrder.data.currency,
+          name: 'TechCart',
+          description: `Order #${createdOrder._id.slice(-8)}`,
+          order_id: razorpayOrder.data.razorpayOrderId,
+          prefill: {
+            name: `${billingDetails.firstName} ${billingDetails.lastName}`.trim(),
+            email: billingDetails.email,
+            contact: billingDetails.phone
+          },
+          theme: { color: '#111111' },
+          modal: {
+            ondismiss: () => {
+              setSubmitting(false);
+              setError('Payment was not completed. Your order is reserved temporarily and can be retried.');
+            }
+          },
+          handler: async (paymentResult: any) => {
+            try {
+              const verifyResponse = await fetch('/api/payments/razorpay/verify', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  orderId: createdOrder._id,
+                  guestEmail: billingDetails.email,
+                  guestAccessToken: createdOrder.guestAccessToken,
+                  razorpayPaymentId: paymentResult.razorpay_payment_id,
+                  razorpayOrderId: paymentResult.razorpay_order_id,
+                  razorpaySignature: paymentResult.razorpay_signature
+                })
+              });
+              const verification = await verifyResponse.json();
+              if (!verifyResponse.ok || !verification.success) {
+                throw new Error(verification.message || 'Payment verification failed');
+              }
+
+              cartService.clearCart();
+              window.dispatchEvent(new Event('cart:changed'));
+              navigate('/order-confirmation', {
+                state: {
+                  order: { ...createdOrder, paymentStatus: 'paid', status: 'processing' },
+                  email: billingDetails.email
+                }
+              });
+            } catch (verifyError: any) {
+              setError(verifyError.message || 'Payment verification failed. If money was deducted, it will be reconciled automatically.');
+            } finally {
+              setSubmitting(false);
+            }
+          }
+        });
+        razorpay.open();
+        return;
+      }
 
       // COD flow: confirm order without online payment
       if (paymentMethod === 'cod') {
@@ -436,29 +537,46 @@ const CheckoutPage: React.FC = () => {
 
               {/* Payment Methods */}
               <div className="space-y-3 mt-6">
-                <label className="flex items-center space-x-3 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    value="upi"
-                    checked={paymentMethod === 'upi'}
-                    onChange={(e) => setPaymentMethod(e.target.value)}
-                    className="w-5 h-5 text-red-500 border-gray-300 focus:ring-red-500"
-                  />
-                  <span className="text-gray-700">UPI (Scan & Pay)</span>
-                  <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Recommended</span>
-                </label>
-                <label className="flex items-center space-x-3 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="paymentMethod"
-                    value="cod"
-                    checked={paymentMethod === 'cod'}
-                    onChange={(e) => setPaymentMethod(e.target.value)}
-                    className="w-5 h-5 text-red-500 border-gray-300 focus:ring-red-500"
-                  />
-                  <span className="text-gray-700">Cash on delivery</span>
-                </label>
+                {paymentMode === 'razorpay' ? (
+                  <label className="flex items-center space-x-3 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="razorpay"
+                      checked
+                      readOnly
+                      className="w-5 h-5 text-red-500 border-gray-300 focus:ring-red-500"
+                    />
+                    <span className="text-gray-700">Online payment (UPI, cards, net banking)</span>
+                    <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Secure</span>
+                  </label>
+                ) : (
+                  <>
+                    <label className="flex items-center space-x-3 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value="upi"
+                        checked={paymentMethod === 'upi'}
+                        onChange={(e) => setPaymentMethod(e.target.value)}
+                        className="w-5 h-5 text-red-500 border-gray-300 focus:ring-red-500"
+                      />
+                      <span className="text-gray-700">UPI (Scan & Pay)</span>
+                      <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Recommended</span>
+                    </label>
+                    <label className="flex items-center space-x-3 cursor-pointer">
+                      <input
+                        type="radio"
+                        name="paymentMethod"
+                        value="cod"
+                        checked={paymentMethod === 'cod'}
+                        onChange={(e) => setPaymentMethod(e.target.value)}
+                        className="w-5 h-5 text-red-500 border-gray-300 focus:ring-red-500"
+                      />
+                      <span className="text-gray-700">Cash on delivery</span>
+                    </label>
+                  </>
+                )}
               </div>
 
               {/* Privacy Notice */}
@@ -492,7 +610,7 @@ const CheckoutPage: React.FC = () => {
                     : 'bg-black text-white hover:bg-gray-800'
                 }`}
               >
-                {submitting ? 'Processing...' : 'Place order'}
+                {submitting ? 'Processing...' : paymentMode === 'razorpay' ? 'Pay securely' : 'Place order'}
               </button>
             </div>
           </div>
