@@ -2,9 +2,29 @@ import React from 'react';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
-import { Plus, Trash2 } from 'lucide-react';
+import {
+  Activity, Archive, ArrowLeftRight, Award, BadgeCheck, Box, Briefcase, Building,
+  Building2, Check, CheckCircle, CheckCircle2, CheckSquare, Clock, Compass,
+  CreditCard, DollarSign, Droplet, Factory, Gift, Globe, Headphones, Heart,
+  HelpCircle, Home, Key, Layers, Leaf, Lock, Mail, Map, MapPin, Medal,
+  MessageCircle, Moon, Navigation2, Package, PackageOpen, Percent, Phone, Plus,
+  Recycle, RefreshCw, Repeat, RotateCcw, Shield, ShieldCheck, ShoppingBag,
+  ShoppingCart, Smile, Sparkles, Star, Store, Sun, Tag, ThumbsUp, Timer,
+  Trash2, TrendingUp, Trophy, Truck, UserCheck, Users, Zap
+} from 'lucide-react';
 import { getImageUrl } from '../../utils/imageUrl';
-import * as Icons from 'lucide-react';
+
+
+const ICON_COMPONENTS: Record<string, React.ComponentType<{ className?: string }>> = {
+  Activity, Archive, ArrowLeftRight, Award, BadgeCheck, Box, Briefcase, Building,
+  Building2, Check, CheckCircle, CheckCircle2, CheckSquare, Clock, Compass,
+  CreditCard, DollarSign, Droplet, Factory, Gift, Globe, Headphones, Heart,
+  HelpCircle, Home, Key, Layers, Leaf, Lock, Mail, Map, MapPin, Medal,
+  MessageCircle, Moon, Navigation2, Package, PackageOpen, Percent, Phone,
+  Recycle, RefreshCw, Repeat, RotateCcw, Shield, ShieldCheck, ShoppingBag,
+  ShoppingCart, Smile, Sparkles, Star, Store, Sun, Tag, ThumbsUp, Timer,
+  TrendingUp, Trophy, Truck, UserCheck, Users, Zap
+};
 
 // Available icons for features section (all verified Lucide React icons)
 const AVAILABLE_ICONS = [
@@ -243,7 +263,7 @@ const HomepageTab: React.FC<HomepageTabProps> = ({
                   >
                     <option value="" className="bg-gray-800 text-white">Select an icon...</option>
                     {AVAILABLE_ICONS.map(iconName => {
-                      const IconComponent = Icons[iconName as keyof typeof Icons];
+                      const IconComponent = ICON_COMPONENTS[iconName];
                       return (
                         <option key={iconName} value={iconName} className="bg-gray-800 text-white">
                           {iconName}
@@ -252,7 +272,7 @@ const HomepageTab: React.FC<HomepageTabProps> = ({
                     })}
                   </select>
                   {feature.icon && (() => {
-                    const IconComponent = Icons[feature.icon as keyof typeof Icons] as React.ComponentType<{className?: string}> | undefined;
+                    const IconComponent = ICON_COMPONENTS[feature.icon];
                     return IconComponent ? (
                       <div className="w-10 h-10 flex items-center justify-center bg-gray-700 rounded border border-gray-600">
                         <IconComponent className="w-6 h-6 text-white" />

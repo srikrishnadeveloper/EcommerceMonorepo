@@ -1,4 +1,4 @@
-﻿import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { productsAPI, categoriesAPI, ensureApiBase, authFetch, getImageBase } from '../services/api';
 import { Button } from './ui/button';
 import toast, { Toaster } from 'react-hot-toast';
@@ -28,16 +28,16 @@ import {
 } from 'lucide-react';
 import ProductModal from './modals/ProductModal';
 import ProductDetails from './modals/ProductDetails';
-import CategoryManagement from '../pages/CategoryManagement';
-import CustomerManagement from '../pages/CustomerManagement';
-import OrderManagement from '../pages/OrderManagement';
-import Analytics from '../pages/Analytics';
-import BulkEmailSender from '../pages/BulkEmailSender';
-import ExportReports from '../pages/ExportReports';
-import PaymentManagement from '../pages/PaymentManagement';
-import ImageManagement from '../pages/ImageManagement';
-import AdminManagement from '../pages/AdminManagement';
-import SiteConfigPanel from './SiteConfigPanel';
+const CategoryManagement = React.lazy(() => import('../pages/CategoryManagement'));
+const CustomerManagement = React.lazy(() => import('../pages/CustomerManagement'));
+const OrderManagement = React.lazy(() => import('../pages/OrderManagement'));
+const Analytics = React.lazy(() => import('../pages/Analytics'));
+const BulkEmailSender = React.lazy(() => import('../pages/BulkEmailSender'));
+const ExportReports = React.lazy(() => import('../pages/ExportReports'));
+const PaymentManagement = React.lazy(() => import('../pages/PaymentManagement'));
+const ImageManagement = React.lazy(() => import('../pages/ImageManagement'));
+const AdminManagement = React.lazy(() => import('../pages/AdminManagement'));
+const SiteConfigPanel = React.lazy(() => import('./SiteConfigPanel'));
 import type { Product, Category } from '../types';
 
 interface DashboardProps {
@@ -525,6 +525,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
 
         {/* Main Content Area */}
         <main className="flex-1 overflow-y-auto bg-background p-6">
+          <React.Suspense fallback={<div className="py-20 text-center text-muted-foreground">Loading section…</div>}>
           {currentSection === 'products' && (
             <>
               {/* Products Header */}
@@ -743,14 +744,6 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
 
           {currentSection === 'payments' && <PaymentManagement />}
 
-          {currentSection === 'customers' && (
-            <div className="text-center py-20">
-              <Users className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-              <h2 className="text-xl text-muted-foreground">Customer Management</h2>
-              <p className="text-muted-foreground mt-2">Customer management functionality coming soon</p>
-            </div>
-          )}
-
           {currentSection === 'analytics' && <Analytics />}
 
           {currentSection === 'bulk-email' && <BulkEmailSender />}
@@ -770,6 +763,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
           )}
 
           {currentSection === 'admin-management' && <AdminManagement />}
+          </React.Suspense>
         </main>
       </div>
 
