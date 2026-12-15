@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { getGuestOrderToken, storeGuestOrderToken } from '../utils/guestOrder';
 
 const UPIPaymentPage: React.FC = () => {
   const navigate = useNavigate();
@@ -24,6 +25,7 @@ const UPIPaymentPage: React.FC = () => {
       navigate('/checkout');
       return;
     }
+    storeGuestOrderToken(order._id, order.guestAccessToken);
     loadPaymentSettings();
   }, [order, navigate]);
 
@@ -47,7 +49,7 @@ const UPIPaymentPage: React.FC = () => {
   // Auto-open UPI payment app when settings are loaded
   useEffect(() => {
     if (upiSettings?.upiId && order?.total && !loading) {
-      const upiLink = `upi://pay?pa=${upiSettings.upiId}&pn=${encodeURIComponent(upiSettings.merchantName || 'Store')}&am=${order.total}&cu=INR&tn=Donation`;
+      const upiLink = `upi://pay?pa=${upiSettings.upiId}&pn=${encodeURIComponent(upiSettings.merchantName || 'Store')}&am=${order.total}&cu=INR&tn=${encodeURIComponent(`Order ${order._id.slice(-8).toUpperCase()}`)}`;
       window.location.href = upiLink;
     }
   }, [upiSettings, order, loading]);
@@ -98,7 +100,7 @@ const UPIPaymentPage: React.FC = () => {
         body: JSON.stringify({
           orderId: order._id,
           upiTransactionId: transactionId.trim(),
-          guestAccessToken: order.guestAccessToken
+          guestAccessToken: order.guestAccessToken || getGuestOrderToken(order._id)
         })
       });
 
@@ -191,10 +193,10 @@ const UPIPaymentPage: React.FC = () => {
           {/* Actions */}
           <div className="space-y-3">
             <button
-              onClick={() => navigate('/account')}
+              onClick={() => navigate(`/order-tracking/${order._id}`)}
               className="w-full h-12 bg-gray-900 text-white rounded-xl font-medium hover:bg-gray-800 transition-colors"
             >
-              View My Orders
+              Track Order
             </button>
             <button
               onClick={() => navigate('/')}
@@ -308,7 +310,7 @@ const UPIPaymentPage: React.FC = () => {
                   {upiSettings?.upiId && order?.total && (
                     <button
                       onClick={() => {
-                        const upiLink = `upi://pay?pa=${upiSettings.upiId}&pn=${encodeURIComponent(upiSettings.merchantName || 'Store')}&am=${order.total}&cu=INR&tn=Donation`;
+                        const upiLink = `upi://pay?pa=${upiSettings.upiId}&pn=${encodeURIComponent(upiSettings.merchantName || 'Store')}&am=${order.total}&cu=INR&tn=${encodeURIComponent(`Order ${order._id.slice(-8).toUpperCase()}`)}`;
                         window.location.href = upiLink;
                       }}
                       className="w-full max-w-xs h-12 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-xl font-medium text-sm sm:text-base hover:from-emerald-600 hover:to-emerald-700 transition-all flex items-center justify-center gap-2 shadow-md"

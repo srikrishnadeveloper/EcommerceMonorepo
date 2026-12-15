@@ -1,0 +1,59 @@
+function buildOrderTrackingPayload(order) {
+  const trackingTimeline = [];
+
+  trackingTimeline.push({
+    status: 'pending',
+    title: 'Order Placed',
+    description: 'Your order has been received and is being processed',
+    date: order.createdAt,
+    completed: true
+  });
+
+  const processingEntry = order.timeline?.find(entry => entry.newValue === 'processing');
+  trackingTimeline.push({
+    status: 'processing',
+    title: 'Processing',
+    description: 'Your order is being prepared for shipment',
+    date: processingEntry?.performedAt,
+    completed: ['processing', 'shipped', 'delivered'].includes(order.status)
+  });
+
+  const shippedEntry = order.timeline?.find(entry => entry.newValue === 'shipped');
+  trackingTimeline.push({
+    status: 'shipped',
+    title: 'Shipped',
+    description: order.shippingInfo?.trackingNumber
+      ? `Shipped via ${order.shippingInfo.carrier || 'carrier'} - Tracking: ${order.shippingInfo.trackingNumber}`
+      : 'Your order has been shipped',
+    date: shippedEntry?.performedAt || order.shippingInfo?.shippedAt,
+    completed: ['shipped', 'delivered'].includes(order.status),
+    trackingNumber: order.shippingInfo?.trackingNumber,
+    trackingUrl: order.shippingInfo?.trackingUrl,
+    estimatedDelivery: order.shippingInfo?.estimatedDelivery
+  });
+
+  const deliveredEntry = order.timeline?.find(entry => entry.newValue === 'delivered');
+  trackingTimeline.push({
+    status: 'delivered',
+    title: 'Delivered',
+    description: 'Your order has been delivered',
+    date: deliveredEntry?.performedAt || order.shippingInfo?.actualDelivery,
+    completed: order.status === 'delivered'
+  });
+
+  return {
+    order: {
+      _id: order._id,
+      status: order.status,
+      total: order.total,
+      createdAt: order.createdAt,
+      items: order.items,
+      shippingAddress: order.shippingAddress,
+      returnRequest: order.returnRequest
+    },
+    tracking: trackingTimeline,
+    shippingInfo: order.shippingInfo
+  };
+}
+
+module.exports = { buildOrderTrackingPayload };

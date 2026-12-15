@@ -4,6 +4,7 @@ const Product = require('../models/Product');
 const { sendOrderConfirmationEmail } = require('../utils/orderEmails');
 const { generateGuestAccessToken, hashGuestAccessToken, guestAccessTokenMatches } = require('../utils/guestAccess');
 const { parseOrderQuantity, resolveItemUnitPrice } = require('../utils/orderPricing');
+const { buildOrderTrackingPayload } = require('../utils/orderTracking');
 
 // Create order directly from product selection (for direct checkout)
 const createDirectOrder = async (req, res) => {
@@ -276,68 +277,9 @@ const getOrderTracking = async (req, res) => {
       });
     }
 
-    // Create tracking timeline
-    const trackingTimeline = [];
-
-    // Order placed
-    trackingTimeline.push({
-      status: 'pending',
-      title: 'Order Placed',
-      description: 'Your order has been received and is being processed',
-      date: order.createdAt,
-      completed: true
-    });
-
-    // Processing
-    const processingEntry = order.timeline?.find(entry => entry.newValue === 'processing');
-    trackingTimeline.push({
-      status: 'processing',
-      title: 'Processing',
-      description: 'Your order is being prepared for shipment',
-      date: processingEntry?.performedAt,
-      completed: ['processing', 'shipped', 'delivered'].includes(order.status)
-    });
-
-    // Shipped
-    const shippedEntry = order.timeline?.find(entry => entry.newValue === 'shipped');
-    trackingTimeline.push({
-      status: 'shipped',
-      title: 'Shipped',
-      description: order.shippingInfo?.trackingNumber
-        ? `Shipped via ${order.shippingInfo.carrier || 'carrier'} - Tracking: ${order.shippingInfo.trackingNumber}`
-        : 'Your order has been shipped',
-      date: shippedEntry?.performedAt || order.shippingInfo?.shippedAt,
-      completed: ['shipped', 'delivered'].includes(order.status),
-      trackingNumber: order.shippingInfo?.trackingNumber,
-      trackingUrl: order.shippingInfo?.trackingUrl,
-      estimatedDelivery: order.shippingInfo?.estimatedDelivery
-    });
-
-    // Delivered
-    const deliveredEntry = order.timeline?.find(entry => entry.newValue === 'delivered');
-    trackingTimeline.push({
-      status: 'delivered',
-      title: 'Delivered',
-      description: 'Your order has been delivered',
-      date: deliveredEntry?.performedAt || order.shippingInfo?.actualDelivery,
-      completed: order.status === 'delivered'
-    });
-
     return res.status(200).json({
       success: true,
-      data: {
-        order: {
-          _id: order._id,
-          status: order.status,
-          total: order.total,
-          createdAt: order.createdAt,
-          items: order.items,
-          shippingAddress: order.shippingAddress,
-          returnRequest: order.returnRequest
-        },
-        tracking: trackingTimeline,
-        shippingInfo: order.shippingInfo
-      }
+      data: buildOrderTrackingPayload(order)
     });
   } catch (error) {
     console.error('Get order tracking error:', error);
@@ -672,6 +614,40 @@ const getGuestOrder = async (req, res) => {
   }
 };
 
+
+// Get guest order tracking by ID and access token (legacy email fallback; no auth required)
+const getGuestOrderTracking = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { email, accessToken = '' } = req.query;
+    let query;
+    if (accessToken) {
+      query = { _id: id };
+    } else {
+      if (!email) {
+        return res.status(400).json({ success: false, message: 'Guest access token or email is required to track a guest order' });
+      }
+      const escapedEmail = String(email).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      query = { _id: id, guestEmail: new RegExp(`^${escapedEmail}$`, 'i') };
+    }
+
+    const order = await Order.findOne(query)
+      .select('+guestAccessTokenHash')
+      .populate('items.product', 'name images category');
+    if (!order || (accessToken && !guestAccessTokenMatches(order, accessToken))) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: buildOrderTrackingPayload(order)
+    });
+  } catch (error) {
+    console.error('Get guest order tracking error:', error);
+    return res.status(500).json({ success: false, message: 'Server Error' });
+  }
+};
+
 module.exports = {
   createDirectOrder,
   createOrderFromCart,
@@ -683,7 +659,8 @@ module.exports = {
   getMyOrderStats,
   requestReturn,
   createGuestOrder,
-  getGuestOrder
+  getGuestOrder,
+  getGuestOrderTracking
 };
 
 

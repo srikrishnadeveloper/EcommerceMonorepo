@@ -80,6 +80,18 @@ class OrderService {
     }
   }
 
+  // Get guest order tracking using the capability token returned at checkout
+  async getGuestOrderTracking(orderId, accessToken) {
+    try {
+      const response = await api.get(`/orders/guest/${orderId}/tracking`, {
+        params: { accessToken }
+      });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to get guest tracking information' };
+    }
+  }
+
   // Create reorder from existing order
   async reorderFromOrder(orderId) {
     try {

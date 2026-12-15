@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
+import { getGuestOrderToken } from '../utils/guestOrder';
 
 interface Order {
   _id: string;
@@ -166,10 +167,10 @@ const OrderConfirmationPage: React.FC = () => {
               Continue Shopping
             </Link>
             <Link
-              to="/account?tab=orders"
+              to={getGuestOrderToken(order._id) ? `/order-tracking/${order._id}` : '/account?tab=orders'}
               className="flex-1 inline-flex items-center justify-center px-6 lg:px-8 py-3 lg:py-4 border border-transparent rounded-lg lg:rounded-xl bg-black text-white hover:bg-gray-800 font-medium transition-colors text-base lg:text-lg"
             >
-              View Orders
+              {getGuestOrderToken(order._id) ? 'Track Order' : 'View Orders'}
             </Link>
           </div>
         </div>

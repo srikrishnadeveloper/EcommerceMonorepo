@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import orderService from '../services/orderService';
+import { getGuestOrderToken } from '../utils/guestOrder';
 
 interface TrackingStep {
   status: string;
@@ -56,7 +57,10 @@ const OrderTracking: React.FC = () => {
       
       try {
         setLoading(true);
-        const response = await orderService.getOrderTracking(orderId);
+        const guestToken = getGuestOrderToken(orderId);
+        const response = guestToken
+          ? await orderService.getGuestOrderTracking(orderId, guestToken)
+          : await orderService.getOrderTracking(orderId);
         if (response.success) {
           setTrackingData(response.data);
         } else {

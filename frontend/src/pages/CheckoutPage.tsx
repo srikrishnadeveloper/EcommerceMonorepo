@@ -1,3 +1,4 @@
+import { storeGuestOrderToken } from '../utils/guestOrder';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import cartService from '../services/cartService';
@@ -213,6 +214,7 @@ const CheckoutPage: React.FC = () => {
       }
 
       const createdOrder = data.data;
+      storeGuestOrderToken(createdOrder._id, createdOrder.guestAccessToken);
 
       // COD flow: confirm order without online payment
       if (paymentMethod === 'cod') {

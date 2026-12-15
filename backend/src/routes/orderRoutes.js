@@ -11,7 +11,8 @@ const {
   getMyOrderStats,
   requestReturn,
   createGuestOrder,
-  getGuestOrder
+  getGuestOrder,
+  getGuestOrderTracking
 } = require('../controllers/orderController');
 
 const router = express.Router();
@@ -20,6 +21,7 @@ const router = express.Router();
 router.post('/guest', createGuestOrder);
 router.get('/guest', (req, res) => res.status(405).json({ success: false, message: 'Use POST /api/orders/guest to place a guest order.' }));
 router.get('/guest/:id', getGuestOrder);
+router.get('/guest/:id/tracking', getGuestOrderTracking);
 
 router.use(protect);
 

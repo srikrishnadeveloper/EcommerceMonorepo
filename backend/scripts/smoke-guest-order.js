@@ -83,6 +83,13 @@ async function request(path, options = {}) {
     assert(correctLookup.status === 200, `correct guest token lookup status ${correctLookup.status}`);
     assertEqual(correctLookup.body?.data?.guestAccessTokenHash, undefined, 'token hash leaked in lookup response');
 
+    const wrongTracking = await request(`/api/orders/guest/${orderId}/tracking?accessToken=${'0'.repeat(48)}`);
+    assert(wrongTracking.status === 404, `wrong guest token tracking status ${wrongTracking.status}`);
+    const correctTracking = await request(`/api/orders/guest/${orderId}/tracking?accessToken=${token}`);
+    assert(correctTracking.status === 200, `correct guest token tracking status ${correctTracking.status}`);
+    assert(Array.isArray(correctTracking.body?.data?.tracking), 'guest tracking timeline missing');
+    assertEqual(correctTracking.body?.data?.order?.guestAccessTokenHash, undefined, 'token hash leaked in tracking response');
+
     const badTxn = await request('/api/payment-settings/submit-upi', {
       method: 'POST',
       body: JSON.stringify({ orderId, upiTransactionId: 'bad!', guestAccessToken: token }),
