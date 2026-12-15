@@ -626,6 +626,7 @@ const createGuestOrder = async (req, res) => {
     const responseOrder = order.toObject();
     // This is the only time the plaintext capability token is exposed. Clients
     // need it for subsequent guest order/payment proof; only its hash is stored.
+    delete responseOrder.guestAccessTokenHash;
     responseOrder.guestAccessToken = guestAccessToken;
     return res.status(201).json({ success: true, data: responseOrder });
   } catch (error) {

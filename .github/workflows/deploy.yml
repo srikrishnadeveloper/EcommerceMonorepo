@@ -77,6 +77,7 @@ jobs:
           test "$product_status" = "401"
           config_status=$(curl -sS -o /tmp/config-write.json -w '%{http_code}' -X POST http://localhost:5099/api/siteconfig/test -H 'Content-Type: application/json' -d '{"value":true}')
           test "$config_status" = "401"
+          node scripts/smoke-guest-order.js
           echo "Backend smoke test passed"
 
       # Verify Frontend builds
