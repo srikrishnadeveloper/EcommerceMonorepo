@@ -306,6 +306,12 @@ const updateOrderStatus = async (req, res) => {
       order.inventoryReserved = true;
     }
 
+    if (status === 'processing' && order.paymentReconciliation?.required) {
+      order.paymentReconciliation.required = false;
+      order.paymentReconciliation.resolution = 'manually_fulfilled';
+      order.paymentReconciliation.resolvedAt = new Date();
+    }
+
     if ((status === 'shipped' && oldStatus === 'processing') || (status === 'shipped' && oldStatus === 'pending')) {
       try {
         await consumeOrderInventory(order);
@@ -1083,6 +1089,11 @@ const processRefund = async (req, res) => {
       refundMethod,
       refundReference
     };
+    if (order.paymentReconciliation?.required) {
+      order.paymentReconciliation.required = false;
+      order.paymentReconciliation.resolution = 'refunded';
+      order.paymentReconciliation.resolvedAt = new Date();
+    }
 
     // Add timeline entry
     if (!order.timeline) order.timeline = [];

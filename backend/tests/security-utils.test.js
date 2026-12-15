@@ -153,3 +153,35 @@ test('admin order summaries and analytics aggregate without hydrating every orde
   assert.match(source, /allowedSortFields/);
   assert.match(source, /pageSize = Math\.min\(100/);
 });
+
+test('cancelled orders cannot re-enter payment processing', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const payments = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentController.js'), 'utf8');
+  const upi = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentSettingsController.js'), 'utf8');
+  assert.match(payments, /rejectCancelledOrder/);
+  assert.equal((payments.match(/rejectCancelledOrder\(res, order\)/g) || []).length >= 5, true);
+  assert.match(upi, /Cancelled orders cannot submit payment proofs/);
+  assert.match(upi, /Cancelled orders cannot be reactivated through payment verification/);
+});
+
+test('payment accepted inventory races are recorded for reconciliation', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const controller = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentController.js'), 'utf8');
+  const model = fs.readFileSync(path.resolve(__dirname, '../src/models/Order.js'), 'utf8');
+  assert.match(controller, /recordPaymentInventoryConflict/);
+  assert.match(controller, /paymentReconciliation = \{/);
+  assert.match(controller, /pending_refund_or_manual_fulfillment/);
+  assert.match(model, /paymentReconciliation:/);
+  assert.match(model, /paid_inventory_review/);
+});
+
+test('reconciliation markers resolve through refund or manual fulfillment', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/adminOrderController.js'), 'utf8');
+  assert.match(source, /resolution = 'manually_fulfilled'/);
+  assert.match(source, /resolution = 'refunded'/);
+  assert.equal((source.match(/paymentReconciliation\.required = false/g) || []).length >= 2, true);
+});

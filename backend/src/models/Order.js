@@ -103,7 +103,7 @@ const orderSchema = new mongoose.Schema(
       },
       status: {
         type: String,
-        enum: ['initiated', 'authorized', 'pending_cod', 'pending_verification', 'completed', 'failed'],
+        enum: ['initiated', 'authorized', 'pending_cod', 'pending_verification', 'paid_inventory_review', 'completed', 'failed'],
         default: 'initiated'
       },
       amount: Number,
@@ -199,6 +199,24 @@ const orderSchema = new mongoose.Schema(
       processedAt: Date,
       refundMethod: String,
       refundReference: String
+    },
+    // Set when money was accepted by the payment gateway but inventory could
+    // not be reserved. This keeps operations from losing rare payment/inventory
+    // race cases in an apparently unpaid order.
+    paymentReconciliation: {
+      required: {
+        type: Boolean,
+        default: false
+      },
+      reason: String,
+      paymentId: String,
+      detectedAt: Date,
+      resolvedAt: Date,
+      resolution: {
+        type: String,
+        enum: ['pending_refund_or_manual_fulfillment', 'refunded', 'manually_fulfilled'],
+        default: 'pending_refund_or_manual_fulfillment'
+      }
     },
     // Convenience fields for quick refund queries
     refundedAt: Date,

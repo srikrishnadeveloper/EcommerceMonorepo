@@ -42,6 +42,12 @@ const requireOrderAccess = (req, res, order, guestEmailProof = '', guestAccessTo
   return false;
 };
 
+const rejectCancelledOrder = (res, order) => {
+  if (order.status !== 'cancelled') return false;
+  res.status(409).json({ success: false, message: 'Cancelled orders cannot be paid or reactivated through checkout' });
+  return true;
+};
+
 
 const reserveForProcessingOrRespond = async (res, order) => {
   try {
@@ -54,6 +60,33 @@ const reserveForProcessingOrRespond = async (res, order) => {
     });
     return false;
   }
+};
+
+const recordPaymentInventoryConflict = async (order, razorpayPaymentId, razorpayOrderId, inventoryError) => {
+  order.paymentStatus = 'paid';
+  order.paymentInfo = {
+    paymentId: razorpayPaymentId,
+    transactionId: razorpayOrderId,
+    method: 'razorpay',
+    status: 'paid_inventory_review',
+    paidAt: new Date(),
+    amount: order.total
+  };
+  order.paymentReconciliation = {
+    required: true,
+    reason: inventoryError.message,
+    paymentId: razorpayPaymentId,
+    detectedAt: new Date(),
+    resolution: 'pending_refund_or_manual_fulfillment'
+  };
+  if (!order.timeline) order.timeline = [];
+  order.timeline.push({
+    action: 'Payment Reconciliation Required',
+    details: `Payment ${razorpayPaymentId} was accepted but inventory could not be reserved: ${inventoryError.message}`,
+    performedAt: new Date(),
+    performedBy: 'System'
+  });
+  await order.save();
 };
 
 const secureHexEqual = (expected, actual) => {
@@ -141,6 +174,7 @@ const initiatePayment = async (req, res) => {
     }
 
     if (!requireOrderOwnership(req, res, order)) return;
+    if (rejectCancelledOrder(res, order)) return;
 
     if (order.paymentStatus === 'paid') {
       return res.status(400).json({
@@ -220,6 +254,7 @@ const processPayment = async (req, res) => {
     }
 
     if (!requireOrderOwnership(req, res, order)) return;
+    if (rejectCancelledOrder(res, order)) return;
 
     if (order.paymentStatus === 'paid') {
       return res.status(400).json({
@@ -402,6 +437,7 @@ const processCOD = async (req, res) => {
     }
 
     if (!requireOrderAccess(req, res, order, guestEmail, guestAccessToken)) return;
+    if (rejectCancelledOrder(res, order)) return;
 
     if (!(await reserveForProcessingOrRespond(res, order))) return;
 
@@ -463,6 +499,7 @@ const createRazorpayOrder = async (req, res) => {
     }
 
     if (!requireOrderAccess(req, res, order, guestEmail, guestAccessToken)) return;
+    if (rejectCancelledOrder(res, order)) return;
 
     if (order.paymentStatus === 'paid') {
       return res.status(400).json({ success: false, message: 'Order is already paid' });
@@ -529,6 +566,7 @@ const verifyRazorpayPayment = async (req, res) => {
     }
 
     if (!requireOrderAccess(req, res, order, guestEmail, guestAccessToken)) return;
+    if (rejectCancelledOrder(res, order)) return;
 
     if (!order.paymentInfo || order.paymentInfo.paymentId !== razorpayOrderId) {
       return res.status(400).json({ success: false, message: 'Razorpay order does not match this order' });
@@ -568,7 +606,15 @@ const verifyRazorpayPayment = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Payment amount or status does not match this order' });
     }
 
-    if (!(await reserveForProcessingOrRespond(res, order))) return;
+    try {
+      await ensureProcessingReservation(order);
+    } catch (inventoryError) {
+      await recordPaymentInventoryConflict(order, razorpayPaymentId, razorpayOrderId, inventoryError);
+      return res.status(409).json({
+        success: false,
+        message: 'Payment was accepted but inventory became insufficient. The order has been recorded for refund or manual fulfilment reconciliation.'
+      });
+    }
 
     // Mark order as paid
     order.paymentStatus = 'paid';

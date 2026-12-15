@@ -175,6 +175,13 @@ const submitUPITransaction = async (req, res) => {
       }
     }
 
+    if (order.status === 'cancelled') {
+      return res.status(409).json({
+        success: false,
+        message: 'Cancelled orders cannot submit payment proofs'
+      });
+    }
+
     if (order.paymentStatus === 'paid') {
       return res.status(400).json({
         success: false,
@@ -269,6 +276,13 @@ const verifyUPIPayment = async (req, res) => {
       });
     }
     
+    if (order.status === 'cancelled') {
+      return res.status(409).json({
+        success: false,
+        message: 'Cancelled orders cannot be reactivated through payment verification'
+      });
+    }
+
     if (order.paymentInfo.status !== 'pending_verification') {
       return res.status(400).json({
         success: false,
