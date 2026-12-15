@@ -333,3 +333,15 @@ test('razorpay completion is idempotent and reconciles cancelled orders', () => 
   assert.match(controller, /paid_cancelled_review/);
   assert.match(controller, /conflictingPayment: true/);
 });
+
+test('reorder recalculates current catalog pricing and reserves inventory', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/orderController.js'), 'utf8');
+  const reorder = source.slice(source.indexOf('const reorderFromOrder'));
+  assert.match(reorder, /createOrderWithInventory/);
+  assert.match(reorder, /resolveItemUnitPrice/);
+  assert.match(reorder, /validateOrderInventory/);
+  assert.match(reorder, /isProductPubliclyOrderable/);
+  assert.equal(reorder.includes('items: originalOrder.items'), false);
+});

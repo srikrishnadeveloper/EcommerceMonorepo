@@ -343,12 +343,47 @@ const reorderFromOrder = async (req, res) => {
       });
     }
 
-    // Check if all products are still available
+    // Reorders must be priced and validated against the current catalog. Reusing
+    // historical prices/items would let stale carts purchase changed/disabled
+    // inventory at old prices and would bypass the normal reservation lifecycle.
     const unavailableItems = [];
+    const items = [];
+    let subtotal = 0;
+
     for (const item of originalOrder.items) {
-      if (!item.product || !item.product.inStock) {
-        unavailableItems.push(item.name);
+      const product = item.product;
+      if (!product || !(await isProductPubliclyOrderable(product))) {
+        unavailableItems.push(item.name || product?.name || 'Unknown product');
+        continue;
       }
+
+      const quantity = parseOrderQuantity(item.quantity);
+      if (!quantity) {
+        unavailableItems.push(`${item.name || product.name || 'A product'} (invalid quantity)`);
+        continue;
+      }
+
+      const selectedColor = typeof item.selectedColor === 'string' ? item.selectedColor : '';
+      const selectedSize = typeof item.selectedSize === 'string' ? item.selectedSize : '';
+      const inventoryError = validateOrderInventory(product, quantity, selectedSize, selectedColor);
+      if (inventoryError) {
+        unavailableItems.push(`${item.name || product.name || 'A product'} (${inventoryError})`);
+        continue;
+      }
+
+      const price = resolveItemUnitPrice(product, selectedSize, selectedColor);
+      const itemTotal = price * quantity;
+      subtotal += itemTotal;
+      items.push({
+        product: product._id,
+        name: product.name || item.name || 'Unknown Product',
+        price,
+        image: Array.isArray(product.images) && product.images.length > 0 ? product.images[0] : undefined,
+        quantity,
+        itemTotal,
+        selectedColor,
+        selectedSize
+      });
     }
 
     if (unavailableItems.length > 0) {
@@ -358,13 +393,15 @@ const reorderFromOrder = async (req, res) => {
       });
     }
 
-    // Create new order
-    const newOrder = new Order({
+    const shipping = subtotal > 50 ? 0 : 10;
+    const total = subtotal + shipping;
+
+    const newOrder = await createOrderWithInventory({
       user: req.user.id,
-      items: originalOrder.items,
-      subtotal: originalOrder.subtotal,
-      shipping: originalOrder.shipping,
-      total: originalOrder.total,
+      items,
+      subtotal,
+      shipping,
+      total,
       status: 'pending',
       paymentStatus: 'unpaid',
       shippingAddress: originalOrder.shippingAddress,
@@ -372,13 +409,11 @@ const reorderFromOrder = async (req, res) => {
       originalOrderId: originalOrder._id,
       timeline: [{
         action: 'Order Created',
-        details: `Reorder created from order #${originalOrder._id.toString().slice(-8)}`,
+        details: `Reorder created from order #${originalOrder._id.toString().slice(-8)} using current catalog pricing`,
         performedAt: new Date(),
         performedBy: req.user.id
       }]
     });
-
-    await newOrder.save();
     await newOrder.populate('items.product', 'name images category');
     await newOrder.populate('user', 'name email');
 
