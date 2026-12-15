@@ -8,6 +8,23 @@ const { parseOrderQuantity, resolveItemUnitPrice } = require('../utils/orderPric
 const { buildOrderTrackingPayload } = require('../utils/orderTracking');
 const { validateOrderInventory } = require('../utils/inventory');
 const { createOrderWithInventory, releaseOrderInventory } = require('../utils/orderInventory');
+const { isNonEmptyString, isObjectIdString } = require('../utils/inputValidation');
+
+
+const shippingAddressIsValid = (shippingAddress) => {
+  if (!shippingAddress || typeof shippingAddress !== 'object' || Array.isArray(shippingAddress)) return false;
+  const required = ['fullName', 'addressLine1', 'city', 'state', 'postalCode', 'phone'];
+  if (!required.every(field => isNonEmptyString(shippingAddress[field], 200))) return false;
+  const optional = ['addressLine2', 'country'];
+  return optional.every(field => shippingAddress[field] === undefined || shippingAddress[field] === null || typeof shippingAddress[field] === 'string' && shippingAddress[field].length <= 200);
+};
+
+const normalizedVariantSelection = (item) => {
+  const selectedColor = item?.selectedColor === undefined || item?.selectedColor === null ? '' : item.selectedColor;
+  const selectedSize = item?.selectedSize === undefined || item?.selectedSize === null ? '' : item.selectedSize;
+  if (typeof selectedColor !== 'string' || selectedColor.length > 100 || typeof selectedSize !== 'string' || selectedSize.length > 100) return null;
+  return { selectedColor, selectedSize };
+};
 
 // Disabled categories hide products from the storefront; checkout must enforce
 // the same boundary because otherwise a stale cart link or leaked product id
@@ -32,12 +49,10 @@ const createDirectOrder = async (req, res) => {
     }
 
     // Validate shipping address fields
-    const requiredFields = ['fullName', 'addressLine1', 'city', 'state', 'postalCode', 'phone'];
-    const missingFields = requiredFields.filter(field => !shippingAddress[field]);
-    if (missingFields.length > 0) {
+    if (!shippingAddressIsValid(shippingAddress)) {
       return res.status(400).json({
         success: false,
-        message: `Missing required shipping fields: ${missingFields.join(', ')}`
+        message: 'Missing or invalid shipping address fields'
       });
     }
 
@@ -134,12 +149,10 @@ const createOrderFromCart = async (req, res) => {
 
     // Validate shipping address if provided
     if (shippingAddress) {
-      const requiredFields = ['fullName', 'addressLine1', 'city', 'state', 'postalCode', 'phone'];
-      const missingFields = requiredFields.filter(field => !shippingAddress[field]);
-      if (missingFields.length > 0) {
+      if (!shippingAddressIsValid(shippingAddress)) {
         return res.status(400).json({
           success: false,
-          message: `Missing required shipping fields: ${missingFields.join(', ')}`
+          message: 'Missing or invalid shipping address fields'
         });
       }
     }
@@ -447,7 +460,9 @@ const getMyOrderStats = async (req, res) => {
 
     const stats = {
       totalOrders: orders.length,
-      totalSpent: orders.reduce((sum, order) => sum + order.total, 0),
+      totalSpent: orders
+        .filter(order => order.paymentStatus === 'paid' && order.status !== 'cancelled')
+        .reduce((sum, order) => sum + order.total, 0),
       statusCounts: {
         pending: orders.filter(o => o.status === 'pending').length,
         processing: orders.filter(o => o.status === 'processing').length,
@@ -578,29 +593,43 @@ const createGuestOrder = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Customer email is required' });
     }
 
-    const requiredFields = ['fullName', 'addressLine1', 'city', 'state', 'postalCode', 'phone'];
-    const missingFields = requiredFields.filter(field => !shippingAddress[field]);
-    if (missingFields.length > 0) {
+    if (!shippingAddressIsValid(shippingAddress)) {
       return res.status(400).json({
         success: false,
-        message: `Missing required shipping fields: ${missingFields.join(', ')}`
+        message: 'Missing or invalid shipping address fields'
       });
+    }
+
+    if (items.length > 20 || !isNonEmptyString(customerEmail, 254) || !/^\S+@\S+\.\S+$/.test(customerEmail.trim())) {
+      return res.status(400).json({ success: false, message: 'Invalid guest order input' });
+    }
+    const customerFieldsValid = [customerName, customerPhone, orderNotes, paymentMethod]
+      .every(value => value === undefined || value === null || (typeof value === 'string' && value.length <= 500));
+    if (!customerFieldsValid) {
+      return res.status(400).json({ success: false, message: 'Invalid guest order input' });
     }
 
     // Validate and build order items from product IDs
     let subtotal = 0;
     const orderItems = [];
     for (const item of items) {
+      if (!item || typeof item !== 'object' || Array.isArray(item) || !isObjectIdString(item.productId)) {
+        return res.status(400).json({ success: false, message: 'Invalid order item input' });
+      }
+      const variantSelection = normalizedVariantSelection(item);
+      if (!variantSelection) {
+        return res.status(400).json({ success: false, message: 'Invalid variant selection' });
+      }
       const product = await Product.findById(item.productId);
       if (!(await isProductPubliclyOrderable(product))) {
         return res.status(400).json({ success: false, message: 'A product in this order is not available' });
       }
-      const price = resolveItemUnitPrice(product, item.selectedSize, item.selectedColor);
+      const price = resolveItemUnitPrice(product, variantSelection.selectedSize, variantSelection.selectedColor);
       const quantity = parseOrderQuantity(item.quantity);
       if (!quantity) {
         return res.status(400).json({ success: false, message: `Invalid quantity for ${product.name}` });
       }
-      const inventoryError = validateOrderInventory(product, quantity, item.selectedSize, item.selectedColor);
+      const inventoryError = validateOrderInventory(product, quantity, variantSelection.selectedSize, variantSelection.selectedColor);
       if (inventoryError) {
         return res.status(400).json({ success: false, message: inventoryError });
       }
@@ -613,8 +642,8 @@ const createGuestOrder = async (req, res) => {
         image: Array.isArray(product.images) && product.images.length > 0 ? product.images[0] : undefined,
         quantity,
         itemTotal,
-        selectedColor: item.selectedColor || '',
-        selectedSize: item.selectedSize || ''
+        selectedColor: variantSelection.selectedColor,
+        selectedSize: variantSelection.selectedSize
       });
     }
 

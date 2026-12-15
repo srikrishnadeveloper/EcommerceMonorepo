@@ -345,3 +345,20 @@ test('reorder recalculates current catalog pricing and reserves inventory', () =
   assert.match(reorder, /isProductPubliclyOrderable/);
   assert.equal(reorder.includes('items: originalOrder.items'), false);
 });
+
+test('order spending stats count only successful non-cancelled payments', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/orderController.js'), 'utf8');
+  assert.match(source, /paymentStatus === 'paid' && order\.status !== 'cancelled'/);
+});
+
+test('guest checkout bounds and validates input shapes', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/orderController.js'), 'utf8');
+  assert.match(source, /items\.length > 20/);
+  assert.match(source, /isObjectIdString\(item\.productId\)/);
+  assert.match(source, /normalizedVariantSelection/);
+  assert.match(source, /shippingAddressIsValid/);
+});
