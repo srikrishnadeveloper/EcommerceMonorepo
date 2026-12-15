@@ -449,3 +449,14 @@ test('direct pending shipment reserves legacy inventory before consumption', () 
   assert.match(source, /\(status === 'processing' \|\| status === 'shipped'\) && oldStatus === 'pending' && !order\.inventoryReserved/);
   assert.equal((source.match(/order\.inventoryReservedAt = new Date\(\)/g) || []).length >= 2, true);
 });
+
+
+test('manual refund amounts are numerically validated and capped', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/adminOrderController.js'), 'utf8');
+  assert.match(source, /Number\.isFinite\(parsedRefundAmount\)/);
+  assert.match(source, /parsedRefundAmount > order\.total/);
+  assert.match(source, /validatedRefundAmount/);
+  assert.doesNotMatch(source, /refundAmount \|\| order\.total/);
+});

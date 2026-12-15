@@ -478,17 +478,32 @@ const updatePaymentStatus = async (req, res) => {
     }
 
     const oldPaymentStatus = order.paymentStatus;
+
+    let validatedRefundAmount = null;
+    if (paymentStatus === 'refunded') {
+      const parsedRefundAmount = refundAmount === undefined || refundAmount === null || refundAmount === ''
+        ? order.total
+        : Number(refundAmount);
+      if (!Number.isFinite(parsedRefundAmount) || parsedRefundAmount <= 0 || parsedRefundAmount > order.total + 0.000001) {
+        return res.status(400).json({
+          success: false,
+          message: `Refund amount must be a positive number no greater than the order total (${order.total})`
+        });
+      }
+      validatedRefundAmount = Math.round((parsedRefundAmount + Number.EPSILON) * 100) / 100;
+    }
+
     order.paymentStatus = paymentStatus;
 
     // If refunding, update refund info
     if (paymentStatus === 'refunded') {
       order.refundInfo = {
-        amount: refundAmount || order.total,
+        amount: validatedRefundAmount,
         processedAt: new Date(),
         refundMethod: 'manual'
       };
       order.refundedAt = new Date();
-      order.refundAmount = refundAmount || order.total;
+      order.refundAmount = validatedRefundAmount;
     }
 
     // Add timeline entry
