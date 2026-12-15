@@ -69,6 +69,19 @@ const otpLimiter = rateLimit({
   legacyHeaders: false
 });
 
+
+// Public contact forms are database-write spam targets.
+const contactLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: {
+    success: false,
+    message: 'Too many contact inquiries, please try again later'
+  },
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
 // Limiter for order creation
 const orderLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
@@ -122,6 +135,7 @@ module.exports = {
   authLimiter,
   passwordResetLimiter,
   otpLimiter,
+  contactLimiter,
   orderLimiter,
   reviewLimiter,
   searchLimiter,

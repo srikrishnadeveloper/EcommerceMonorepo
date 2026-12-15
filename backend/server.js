@@ -14,7 +14,7 @@ const path = require('path');
 const helmet = require('helmet');
 const AppError = require('./src/utils/appError');
 const globalErrorHandler = require('./src/controllers/errorController');
-const { apiLimiter, authLimiter, createAccountLimiter, passwordResetLimiter, otpLimiter, orderLimiter, reviewLimiter, searchLimiter } = require('./src/middleware/rateLimiter');
+const { apiLimiter, authLimiter, createAccountLimiter, passwordResetLimiter, otpLimiter, contactLimiter, orderLimiter, reviewLimiter, searchLimiter } = require('./src/middleware/rateLimiter');
 
 const app = express();
 
@@ -163,6 +163,7 @@ app.use('/api/auth/resend-otp', otpLimiter);
 app.use('/api/auth/verify-otp', authLimiter);
 app.use('/api/admin-auth/login', authLimiter);
 app.use('/api/products/search', searchLimiter);
+app.use('/api/contact', contactLimiter);
 app.use('/api/orders', (req, res, next) => {
   if (req.method === 'POST' && ['/', '/guest', '/direct'].includes(req.path)) {
     return orderLimiter(req, res, next);

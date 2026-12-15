@@ -7,20 +7,30 @@ exports.submitInquiry = async (req, res) => {
   try {
     const { name, email, phone, message } = req.body;
 
-    // Validate required fields
+    // Validate required fields and bounded lengths before writing to MongoDB.
     if (!name || !email || !phone || !message) {
       return res.status(400).json({
         success: false,
         message: 'Please provide name, email, phone number, and message'
       });
     }
+    const cleanName = String(name).trim();
+    const cleanEmail = String(email).trim().toLowerCase();
+    const cleanPhone = String(phone).trim();
+    const cleanMessage = String(message).trim();
+    if (cleanName.length > 120 || cleanEmail.length > 254 || cleanPhone.length > 40 || cleanMessage.length > 5000) {
+      return res.status(400).json({ success: false, message: 'One or more fields are too long' });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      return res.status(400).json({ success: false, message: 'Please provide a valid email address' });
+    }
 
     // Create inquiry
     const inquiry = await ContactInquiry.create({
-      name,
-      email,
-      phone,
-      message
+      name: cleanName,
+      email: cleanEmail,
+      phone: cleanPhone,
+      message: cleanMessage
     });
 
     res.status(201).json({
