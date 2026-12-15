@@ -113,26 +113,47 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Trigger Backend Deploy
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_BACKEND_SERVICE_ID }}
         run: |
-          curl --fail-with-body -X POST "https://api.render.com/v1/services/${{ secrets.RENDER_BACKEND_SERVICE_ID }}/deploys" \
+          if [ -z "$RENDER_API_KEY" ] || [ -z "$RENDER_SERVICE_ID" ]; then
+            echo "Skipping backend deploy trigger: Render secrets are not configured (Render autoDeploy still applies)."
+            exit 0
+          fi
+          curl --fail-with-body -X POST "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys" \
             -H "accept: application/json" \
-            -H "authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
+            -H "authorization: Bearer $RENDER_API_KEY" \
             -H "content-type: application/json" \
             -d '{"clearCache": "do_not_clear"}'
 
       - name: Trigger Frontend Deploy
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_FRONTEND_SERVICE_ID }}
         run: |
-          curl --fail-with-body -X POST "https://api.render.com/v1/services/${{ secrets.RENDER_FRONTEND_SERVICE_ID }}/deploys" \
+          if [ -z "$RENDER_API_KEY" ] || [ -z "$RENDER_SERVICE_ID" ]; then
+            echo "Skipping frontend deploy trigger: Render secrets are not configured (Render autoDeploy still applies)."
+            exit 0
+          fi
+          curl --fail-with-body -X POST "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys" \
             -H "accept: application/json" \
-            -H "authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
+            -H "authorization: Bearer $RENDER_API_KEY" \
             -H "content-type: application/json" \
             -d '{"clearCache": "do_not_clear"}'
 
       - name: Trigger Admin Deploy
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_SERVICE_ID: ${{ secrets.RENDER_ADMIN_SERVICE_ID }}
         run: |
-          curl --fail-with-body -X POST "https://api.render.com/v1/services/${{ secrets.RENDER_ADMIN_SERVICE_ID }}/deploys" \
+          if [ -z "$RENDER_API_KEY" ] || [ -z "$RENDER_SERVICE_ID" ]; then
+            echo "Skipping admin deploy trigger: Render secrets are not configured (Render autoDeploy still applies)."
+            exit 0
+          fi
+          curl --fail-with-body -X POST "https://api.render.com/v1/services/$RENDER_SERVICE_ID/deploys" \
             -H "accept: application/json" \
-            -H "authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
+            -H "authorization: Bearer $RENDER_API_KEY" \
             -H "content-type: application/json" \
             -d '{"clearCache": "do_not_clear"}'
 
@@ -156,12 +177,17 @@ jobs:
 
       - name: Deploy Admin Frontend to Vercel
         working-directory: ./adminfrontend
-        run: |
-          vercel deploy --prod --yes \
-            --token=${{ secrets.VERCEL_TOKEN }} \
-            --name="adminfrontend-pi"
         env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL || 'https://ecommerce-monorepo-kzb8.onrender.com/api' }}
+        run: |
+          if [ -z "$VERCEL_TOKEN" ]; then
+            echo "Skipping admin Vercel deploy: VERCEL_TOKEN is not configured."
+            exit 0
+          fi
+          vercel deploy --prod --yes \
+            --token="$VERCEL_TOKEN" \
+            --name="adminfrontend-pi"
 
       - name: Deployment Status
         run: |
