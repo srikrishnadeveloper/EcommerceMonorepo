@@ -83,7 +83,7 @@ const recordPaymentInventoryConflict = async (order, razorpayPaymentId, razorpay
   if (!order.timeline) order.timeline = [];
   order.timeline.push({
     action: 'Payment Reconciliation Required',
-    details: `Payment ${escapeHtml(razorpayPaymentId)} was accepted but inventory could not be reserved: ${inventoryError.message}`,
+    details: `Payment ${razorpayPaymentId} was accepted but inventory could not be reserved: ${inventoryError.message}`,
     performedAt: new Date(),
     performedBy: 'System'
   });
@@ -574,7 +574,7 @@ const verifyRazorpayPayment = async (req, res) => {
     }
 
     // Validate signature without leaking timing information.
-    const body = `${razorpayOrderId}|${escapeHtml(razorpayPaymentId)}`;
+    const body = `${razorpayOrderId}|${razorpayPaymentId}`;
     const expectedSignature = crypto
       .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
       .update(body)

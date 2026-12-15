@@ -303,3 +303,11 @@ test('pending otp verification is durable in mongodb', () => {
   assert.match(model, /expireAfterSeconds: 0/);
   assert.match(smoke, /restartServer/);
 });
+
+test('razorpay signature uses exact unescaped payment id', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentController.js'), 'utf8');
+  assert.match(source, /const body = `\$\{razorpayOrderId\}\|\$\{razorpayPaymentId\}`;/);
+  assert.equal(source.includes('${razorpayOrderId}|${escapeHtml(razorpayPaymentId)}'), false);
+});
