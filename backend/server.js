@@ -136,7 +136,14 @@ app.get('/images/:filename(*)', async (req, res, next) => {
 });
 
 const sharedImagesPath = path.join(__dirname, '..', 'images');
-app.use('/images', express.static(sharedImagesPath));
+app.use('/images', express.static(sharedImagesPath, {
+  setHeaders(res, filePath) {
+    res.set('X-Content-Type-Options', 'nosniff');
+    if (filePath.toLowerCase().endsWith('.svg')) {
+      res.set('Content-Security-Policy', "script-src 'none'; object-src 'none'; base-uri 'none'");
+    }
+  }
+}));
 
 // Routes
 const productRoutes = require('./src/routes/productRoutes');
