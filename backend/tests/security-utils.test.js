@@ -223,3 +223,15 @@ test('bulk email personalization escapes customer names and validates recipient 
   assert.match(source, /customEmails\.length > 1000/);
   assert.match(source, /A valid test email address is required/);
 });
+
+test('transactional order emails escape customer-controlled HTML', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/utils/orderEmails.js'), 'utf8');
+  assert.match(source, /escapeHtml\(user\.name\)/);
+  assert.match(source, /escapeHtml\(order\.shippingAddress\.fullName\)/);
+  assert.match(source, /escapeHtml\(item\.name\)/);
+  assert.match(source, /escapeHtml\(reason\)/);
+  assert.match(source, /safeHttpUrl\(order\.shippingInfo\.trackingUrl\)/);
+  assert.equal(source.includes('Hi ${user.name}'), false);
+});

@@ -1,5 +1,6 @@
 const { sendEmail } = require('./email');
 const SiteConfig = require('../models/SiteConfig');
+const { escapeHtml, safeHttpUrl } = require('./htmlEscape');
 
 // Helper function to get site branding config with fallback
 const getSiteBranding = async () => {
@@ -76,7 +77,7 @@ const sendOrderConfirmationEmail = async (user, order) => {
         <div style="padding: 30px 20px;">
           <h2 style="color: #333; margin: 0 0 20px 0; font-size: 24px; font-weight: 400;">Thank you for your order!</h2>
           <p style="color: #666; font-size: 16px; line-height: 1.6; margin: 0 0 25px 0;">
-            Hi ${user.name},<br>
+            Hi ${escapeHtml(user.name)},<br>
             We've received your order and are processing it now. You'll receive a shipping confirmation email with tracking information once your order is on its way.
           </p>
 
@@ -118,7 +119,7 @@ const sendOrderConfirmationEmail = async (user, order) => {
               <div style="padding: 20px; ${index < order.items.length - 1 ? 'border-bottom: 1px solid #e9ecef;' : ''} background: ${index % 2 === 0 ? '#ffffff' : '#f8f9fa'};">
                 <div style="display: flex; align-items: center;">
                   <div style="flex: 1;">
-                    <h4 style="margin: 0 0 8px 0; color: #333; font-size: 16px; font-weight: 500;">${item.name}</h4>
+                    <h4 style="margin: 0 0 8px 0; color: #333; font-size: 16px; font-weight: 500;">${escapeHtml(item.name)}</h4>
                     <p style="margin: 0; color: #666; font-size: 14px;">
                       Quantity: ${item.quantity} × ₹${item.price.toFixed(2)}
                     </p>
@@ -157,12 +158,12 @@ const sendOrderConfirmationEmail = async (user, order) => {
             <h3 style="color: #333; margin: 0 0 15px 0; font-size: 18px; font-weight: 500;">Shipping Address</h3>
             <div style="background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 8px; padding: 20px;">
               <p style="margin: 0; color: #333; font-size: 14px; line-height: 1.6;">
-                <strong>${order.shippingAddress.fullName}</strong><br>
-                ${order.shippingAddress.addressLine1}<br>
-                ${order.shippingAddress.addressLine2 ? order.shippingAddress.addressLine2 + '<br>' : ''}
-                ${order.shippingAddress.city}, ${order.shippingAddress.state} ${order.shippingAddress.postalCode}<br>
-                ${order.shippingAddress.country}<br>
-                <strong>Phone:</strong> ${order.shippingAddress.phone}
+                <strong>${escapeHtml(order.shippingAddress.fullName)}</strong><br>
+                ${escapeHtml(order.shippingAddress.addressLine1)}<br>
+                ${order.shippingAddress.addressLine2 ? escapeHtml(order.shippingAddress.addressLine2) + '<br>' : ''}
+                ${escapeHtml(order.shippingAddress.city)}, ${escapeHtml(order.shippingAddress.state)} ${escapeHtml(order.shippingAddress.postalCode)}<br>
+                ${escapeHtml(order.shippingAddress.country)}<br>
+                <strong>Phone:</strong> ${escapeHtml(order.shippingAddress.phone)}
               </p>
             </div>
           </div>
@@ -193,7 +194,7 @@ const sendOrderConfirmationEmail = async (user, order) => {
         <div style="background: #f8f9fa; padding: 20px; text-align: center; border-top: 1px solid #e9ecef;">
           <p style="margin: 0; color: #666; font-size: 12px;">
             © ${new Date().getFullYear()} ${branding.companyName}. All rights reserved.<br>
-            This email was sent to ${user.email}
+            This email was sent to ${escapeHtml(user.email)}
           </p>
         </div>
       </div>
@@ -225,7 +226,7 @@ const sendOrderStatusUpdateEmail = async (user, order, oldStatus, newStatus) => 
     case 'shipped':
       statusMessage = 'Great news! Your order has been shipped.';
       nextSteps = order.shippingInfo?.trackingNumber 
-        ? `Track your package: ${order.shippingInfo.trackingNumber}` 
+        ? `Track your package: ${escapeHtml(order.shippingInfo.trackingNumber)}`
         : 'You\'ll receive tracking information soon.';
       break;
     case 'delivered':
@@ -249,14 +250,14 @@ const sendOrderStatusUpdateEmail = async (user, order, oldStatus, newStatus) => 
       
       <div style="padding: 30px 20px;">
         <h2 style="color: #333;">Order Status Update</h2>
-        <p>Hi ${user.name},</p>
+        <p>Hi ${escapeHtml(user.name)},</p>
         <p>${statusMessage}</p>
         
         <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
           <h3>Order #${order._id.toString().slice(-8)}</h3>
           <p><strong>Status:</strong> ${newStatus.charAt(0).toUpperCase() + newStatus.slice(1)}</p>
           <p><strong>Total:</strong> ₹${order.total.toFixed(2)}</p>
-          ${order.shippingInfo?.trackingNumber ? `<p><strong>Tracking Number:</strong> ${order.shippingInfo.trackingNumber}</p>` : ''}
+          ${order.shippingInfo?.trackingNumber ? `<p><strong>Tracking Number:</strong> ${escapeHtml(order.shippingInfo.trackingNumber)}</p>` : ''}
         </div>
         
         <p>${nextSteps}</p>
@@ -266,7 +267,7 @@ const sendOrderStatusUpdateEmail = async (user, order, oldStatus, newStatus) => 
       <div style="background: #f8f9fa; padding: 20px; text-align: center; border-top: 1px solid #e9ecef;">
         <p style="margin: 0; color: #666; font-size: 12px;">
           © ${new Date().getFullYear()} ${branding.companyName}. All rights reserved.<br>
-          This email was sent to ${user.email}
+          This email was sent to ${escapeHtml(user.email)}
         </p>
       </div>
     </div>
@@ -294,25 +295,25 @@ const sendShippingNotificationEmail = async (user, order) => {
       
       <div style="padding: 30px 20px;">
         <h2 style="color: #333;">Your Order Has Shipped!</h2>
-        <p>Hi ${user.name},</p>
+        <p>Hi ${escapeHtml(user.name)},</p>
         <p>Great news! Your order is on its way to you.</p>
         
         <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
           <h3>Order #${order._id.toString().slice(-8)}</h3>
           <p><strong>Shipped Date:</strong> ${new Date(order.shippingInfo.shippedAt).toLocaleDateString()}</p>
-          ${order.shippingInfo.carrier ? `<p><strong>Carrier:</strong> ${order.shippingInfo.carrier}</p>` : ''}
-          ${order.shippingInfo.trackingNumber ? `<p><strong>Tracking Number:</strong> ${order.shippingInfo.trackingNumber}</p>` : ''}
+          ${order.shippingInfo.carrier ? `<p><strong>Carrier:</strong> ${escapeHtml(order.shippingInfo.carrier)}</p>` : ''}
+          ${order.shippingInfo.trackingNumber ? `<p><strong>Tracking Number:</strong> ${escapeHtml(order.shippingInfo.trackingNumber)}</p>` : ''}
           ${order.shippingInfo.estimatedDelivery ? `<p><strong>Estimated Delivery:</strong> ${new Date(order.shippingInfo.estimatedDelivery).toLocaleDateString()}</p>` : ''}
         </div>
         
-        ${order.shippingInfo.trackingUrl ? `<p><a href="${order.shippingInfo.trackingUrl}" style="background: ${branding.primaryColor}; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Track Your Package</a></p>` : ''}
+        ${order.shippingInfo.trackingUrl && safeHttpUrl(order.shippingInfo.trackingUrl) ? `<p><a href="${escapeHtml(safeHttpUrl(order.shippingInfo.trackingUrl))}" style="background: ${branding.primaryColor}; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Track Your Package</a></p>` : ''}
         
         <p>Your package will be delivered to:</p>
         <div style="background: #f0f0f0; padding: 15px; border-radius: 5px;">
-          <p>${order.shippingAddress.fullName}<br>
-          ${order.shippingAddress.addressLine1}<br>
-          ${order.shippingAddress.addressLine2 ? order.shippingAddress.addressLine2 + '<br>' : ''}
-          ${order.shippingAddress.city}, ${order.shippingAddress.state} ${order.shippingAddress.postalCode}</p>
+          <p>${escapeHtml(order.shippingAddress.fullName)}<br>
+          ${escapeHtml(order.shippingAddress.addressLine1)}<br>
+          ${order.shippingAddress.addressLine2 ? escapeHtml(order.shippingAddress.addressLine2) + '<br>' : ''}
+          ${escapeHtml(order.shippingAddress.city)}, ${escapeHtml(order.shippingAddress.state)} ${escapeHtml(order.shippingAddress.postalCode)}</p>
         </div>
         
         <p>Thank you for choosing ${branding.companyName}!</p>
@@ -321,7 +322,7 @@ const sendShippingNotificationEmail = async (user, order) => {
       <div style="background: #f8f9fa; padding: 20px; text-align: center; border-top: 1px solid #e9ecef;">
         <p style="margin: 0; color: #666; font-size: 12px;">
           © ${new Date().getFullYear()} ${branding.companyName}. All rights reserved.<br>
-          This email was sent to ${user.email}
+          This email was sent to ${escapeHtml(user.email)}
         </p>
       </div>
     </div>
@@ -349,14 +350,14 @@ const sendOrderCancellationEmail = async (user, order, reason) => {
       
       <div style="padding: 30px 20px;">
         <h2 style="color: #333;">Order Cancellation</h2>
-        <p>Hi ${user.name},</p>
+        <p>Hi ${escapeHtml(user.name)},</p>
         <p>Your order has been cancelled as requested.</p>
         
         <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
           <h3>Order #${order._id.toString().slice(-8)}</h3>
           <p><strong>Cancelled Date:</strong> ${new Date().toLocaleDateString()}</p>
           <p><strong>Total:</strong> ₹${order.total.toFixed(2)}</p>
-          ${reason ? `<p><strong>Reason:</strong> ${reason}</p>` : ''}
+          ${reason ? `<p><strong>Reason:</strong> ${escapeHtml(reason)}</p>` : ''}
         </div>
         
         <p>If you paid for this order, a refund will be processed within 3-5 business days.</p>
@@ -367,7 +368,7 @@ const sendOrderCancellationEmail = async (user, order, reason) => {
       <div style="background: #f8f9fa; padding: 20px; text-align: center; border-top: 1px solid #e9ecef;">
         <p style="margin: 0; color: #666; font-size: 12px;">
           © ${new Date().getFullYear()} ${branding.companyName}. All rights reserved.<br>
-          This email was sent to ${user.email}
+          This email was sent to ${escapeHtml(user.email)}
         </p>
       </div>
     </div>
@@ -395,7 +396,7 @@ const sendDeliveryConfirmationEmail = async (user, order) => {
       
       <div style="padding: 30px 20px;">
         <h2 style="color: #333;">Order Delivered!</h2>
-        <p>Hi ${user.name},</p>
+        <p>Hi ${escapeHtml(user.name)},</p>
         <p>Great news! Your order has been successfully delivered.</p>
         
         <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
@@ -413,7 +414,7 @@ const sendDeliveryConfirmationEmail = async (user, order) => {
       <div style="background: #f8f9fa; padding: 20px; text-align: center; border-top: 1px solid #e9ecef;">
         <p style="margin: 0; color: #666; font-size: 12px;">
           © ${new Date().getFullYear()} ${branding.companyName}. All rights reserved.<br>
-          This email was sent to ${user.email}
+          This email was sent to ${escapeHtml(user.email)}
         </p>
       </div>
     </div>
