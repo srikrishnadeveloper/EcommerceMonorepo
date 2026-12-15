@@ -3,6 +3,7 @@ const User = require('../models/User');
 const Product = require('../models/Product');
 const mongoose = require('mongoose');
 const Razorpay = require('razorpay');
+const { escapeHtml } = require('../utils/htmlEscape');
 const escapeRegExp = require('../utils/escapeRegExp');
 const {
   reserveOrderInventory,
@@ -1152,7 +1153,7 @@ const processRefund = async (req, res) => {
     if (!order.timeline) order.timeline = [];
     order.timeline.push({
       action: 'Refund Processed',
-      details: `${isFullRefund ? 'Full' : 'Partial'} refund of ₹${refundAmount.toFixed(2)} processed. Reference: ${refundReference}`,
+      details: `${isFullRefund ? 'Full' : 'Partial'} refund of ₹${refundAmount.toFixed(2)} processed. Reference: ${escapeHtml(refundReference)}`,
       performedAt: new Date(),
       performedBy: adminId,
       oldValue: 'paid',
@@ -1176,15 +1177,15 @@ const processRefund = async (req, res) => {
           html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
               <h2 style="color: #28a745;">Refund Processed</h2>
-              <p>Hi ${order.user.name},</p>
+              <p>Hi ${escapeHtml(order.user.name)},</p>
               <p>Your refund has been successfully processed.</p>
               <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
                 <h3>Refund Details</h3>
                 <p><strong>Order #:</strong> ${order._id.toString().slice(-8)}</p>
                 <p><strong>Refund Amount:</strong> ₹${refundAmount.toFixed(2)}</p>
-                <p><strong>Refund Reference:</strong> ${refundReference}</p>
-                <p><strong>Refund Method:</strong> ${refundMethod.replace('_', ' ')}</p>
-                ${reason ? `<p><strong>Reason:</strong> ${reason}</p>` : ''}
+                <p><strong>Refund Reference:</strong> ${escapeHtml(refundReference)}</p>
+                <p><strong>Refund Method:</strong> ${escapeHtml(refundMethod.replace('_', ' '))}</p>
+                ${reason ? `<p><strong>Reason:</strong> ${escapeHtml(reason)}</p>` : ''}
               </div>
               <p>The refund will be credited to your original payment method within 5-10 business days.</p>
               <p>If you have any questions, please contact our support team.</p>

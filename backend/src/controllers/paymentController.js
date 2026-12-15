@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const { guestAccessTokenMatches } = require('../utils/guestAccess');
 const { ensureProcessingReservation } = require('../utils/orderInventory');
 const { isNonEmptyString, isObjectIdString } = require('../utils/inputValidation');
+const { escapeHtml } = require('../utils/htmlEscape');
 
 const PAYMENT_CURRENCY = process.env.PAYMENT_CURRENCY || 'INR';
 
@@ -82,7 +83,7 @@ const recordPaymentInventoryConflict = async (order, razorpayPaymentId, razorpay
   if (!order.timeline) order.timeline = [];
   order.timeline.push({
     action: 'Payment Reconciliation Required',
-    details: `Payment ${razorpayPaymentId} was accepted but inventory could not be reserved: ${inventoryError.message}`,
+    details: `Payment ${escapeHtml(razorpayPaymentId)} was accepted but inventory could not be reserved: ${inventoryError.message}`,
     performedAt: new Date(),
     performedBy: 'System'
   });
@@ -309,7 +310,7 @@ const processPayment = async (req, res) => {
     if (!order.timeline) order.timeline = [];
     order.timeline.push({
       action: 'Payment Received',
-      details: `Payment of ₹${order.total.toFixed(2)} received via ${order.paymentInfo.method}`,
+      details: `Payment of ₹${order.total.toFixed(2)} received via ${escapeHtml(order.paymentInfo.method)}`,
       performedAt: new Date(),
       performedBy: 'System'
     });
@@ -325,14 +326,14 @@ const processPayment = async (req, res) => {
           html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
               <h2 style="color: #28a745;">Payment Successful!</h2>
-              <p>Hi ${order.user.name},</p>
+              <p>Hi ${escapeHtml(order.user.name)},</p>
               <p>Your payment has been successfully processed.</p>
               <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
                 <h3>Payment Details</h3>
                 <p><strong>Order #:</strong> ${order._id.toString().slice(-8)}</p>
-                <p><strong>Transaction ID:</strong> ${transactionId}</p>
+                <p><strong>Transaction ID:</strong> ${escapeHtml(transactionId)}</p>
                 <p><strong>Amount:</strong> ₹${order.total.toFixed(2)}</p>
-                <p><strong>Payment Method:</strong> ${order.paymentInfo.method}</p>
+                <p><strong>Payment Method:</strong> ${escapeHtml(order.paymentInfo.method)}</p>
                 <p><strong>Date:</strong> ${new Date().toLocaleString()}</p>
               </div>
               <p>Your order is now being processed and will be shipped soon.</p>
@@ -573,7 +574,7 @@ const verifyRazorpayPayment = async (req, res) => {
     }
 
     // Validate signature without leaking timing information.
-    const body = `${razorpayOrderId}|${razorpayPaymentId}`;
+    const body = `${razorpayOrderId}|${escapeHtml(razorpayPaymentId)}`;
     const expectedSignature = crypto
       .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
       .update(body)
@@ -647,12 +648,12 @@ const verifyRazorpayPayment = async (req, res) => {
           html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
               <h2 style="color: #28a745;">Payment Successful!</h2>
-              <p>Hi ${order.user.name || 'there'},</p>
+              <p>Hi ${escapeHtml(order.user.name || 'there')},</p>
               <p>Your payment has been successfully processed.</p>
               <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
                 <h3>Payment Details</h3>
                 <p><strong>Order #:</strong> ${order._id.toString().slice(-8)}</p>
-                <p><strong>Transaction ID:</strong> ${razorpayPaymentId}</p>
+                <p><strong>Transaction ID:</strong> ${escapeHtml(razorpayPaymentId)}</p>
                 <p><strong>Amount:</strong> ${order.total.toFixed(2)} ${PAYMENT_CURRENCY}</p>
                 <p><strong>Payment Method:</strong> Razorpay</p>
                 <p><strong>Date:</strong> ${new Date().toLocaleString()}</p>

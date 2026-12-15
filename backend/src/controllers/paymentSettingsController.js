@@ -1,5 +1,6 @@
 const PaymentSettings = require('../models/PaymentSettings');
 const Order = require('../models/Order');
+const { escapeHtml } = require('../utils/htmlEscape');
 const { ensureProcessingReservation } = require('../utils/orderInventory');
 const { guestAccessTokenMatches } = require('../utils/guestAccess');
 const { isNonEmptyString, isObjectIdString } = require('../utils/inputValidation');
@@ -312,7 +313,7 @@ const verifyUPIPayment = async (req, res) => {
       // Add to timeline
       order.timeline.push({
         action: 'Payment Verified',
-        details: `UPI payment verified. Transaction ID: ${order.paymentInfo.upiTransactionId}`,
+        details: `UPI payment verified. Transaction ID: ${escapeHtml(order.paymentInfo.upiTransactionId)}`,
         performedAt: new Date(),
         performedBy: 'Admin',
         notificationSent: true
@@ -324,7 +325,7 @@ const verifyUPIPayment = async (req, res) => {
       try {
         const orderItems = order.items.map(item => 
           `<tr>
-            <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${item.name}</td>
+            <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(item.name)}</td>
             <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">${item.quantity}</td>
             <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right;">₹${item.itemTotal.toFixed(2)}</td>
           </tr>`
@@ -341,13 +342,13 @@ const verifyUPIPayment = async (req, res) => {
               </div>
               
               <div style="padding: 30px;">
-                <p style="font-size: 16px; color: #374151;">Hi ${order.user.name},</p>
+                <p style="font-size: 16px; color: #374151;">Hi ${escapeHtml(order.user.name)},</p>
                 <p style="font-size: 16px; color: #374151;">Great news! Your UPI payment has been verified and your order is now being processed.</p>
                 
                 <div style="background: #f9fafb; border-radius: 12px; padding: 20px; margin: 20px 0;">
                   <h3 style="margin: 0 0 15px 0; color: #111827;">Order Details</h3>
                   <p style="margin: 5px 0; color: #6b7280;"><strong>Order ID:</strong> #${order._id.toString().slice(-8).toUpperCase()}</p>
-                  <p style="margin: 5px 0; color: #6b7280;"><strong>Transaction ID:</strong> ${order.paymentInfo.upiTransactionId}</p>
+                  <p style="margin: 5px 0; color: #6b7280;"><strong>Transaction ID:</strong> ${escapeHtml(order.paymentInfo.upiTransactionId)}</p>
                   <p style="margin: 5px 0; color: #6b7280;"><strong>Payment Method:</strong> UPI</p>
                   <p style="margin: 5px 0; color: #6b7280;"><strong>Amount Paid:</strong> ₹${order.total.toFixed(2)}</p>
                 </div>
@@ -419,11 +420,11 @@ const verifyUPIPayment = async (req, res) => {
               </div>
               
               <div style="padding: 30px;">
-                <p style="font-size: 16px; color: #374151;">Hi ${order.user.name},</p>
+                <p style="font-size: 16px; color: #374151;">Hi ${escapeHtml(order.user.name)},</p>
                 <p style="font-size: 16px; color: #374151;">Unfortunately, we couldn't verify your UPI payment for order #${order._id.toString().slice(-8).toUpperCase()}.</p>
                 
                 <div style="background: #fef2f2; border-radius: 12px; padding: 20px; margin: 20px 0; border-left: 4px solid #ef4444;">
-                  <p style="margin: 0; color: #991b1b;"><strong>Reason:</strong> ${notes || 'Transaction ID could not be verified'}</p>
+                  <p style="margin: 0; color: #991b1b;"><strong>Reason:</strong> ${escapeHtml(notes || 'Transaction ID could not be verified')}</p>
                 </div>
                 
                 <p style="font-size: 16px; color: #374151;">Please try placing your order again with the correct transaction details, or contact our support team for assistance.</p>

@@ -235,3 +235,16 @@ test('transactional order emails escape customer-controlled HTML', () => {
   assert.match(source, /safeHttpUrl\(order\.shippingInfo\.trackingUrl\)/);
   assert.equal(source.includes('Hi ${user.name}'), false);
 });
+
+test('payment and refund emails escape user-controlled HTML', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  for (const file of ['../src/controllers/paymentController.js', '../src/controllers/adminOrderController.js', '../src/controllers/paymentSettingsController.js']) {
+    const source = fs.readFileSync(path.resolve(__dirname, file), 'utf8');
+    assert.match(source, /htmlEscape/);
+    assert.equal(source.includes('Hi ${order.user.name}'), false, `${file} must escape customer names`);
+  }
+  const upi = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentSettingsController.js'), 'utf8');
+  assert.match(upi, /escapeHtml\(order\.paymentInfo\.upiTransactionId\)/);
+  assert.match(upi, /escapeHtml\(notes \|\| 'Transaction ID could not be verified'\)/);
+});
