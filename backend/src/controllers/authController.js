@@ -361,9 +361,9 @@ const signup = async (req, res) => {
 
     // Generate JWT token
     const token = jwt.sign(
-      { id: user._id },
+      { id: user._id, type: 'user' },
       process.env.JWT_SECRET,
-      { expiresIn: USER_TOKEN_EXPIRES_IN }
+      { expiresIn: USER_TOKEN_EXPIRES_IN, audience: 'user' }
     );
 
     // Remove password from output
@@ -419,9 +419,9 @@ const login = async (req, res) => {
 
     // Generate JWT token
     const token = jwt.sign(
-      { id: user._id },
+      { id: user._id, type: 'user' },
       process.env.JWT_SECRET,
-      { expiresIn: USER_TOKEN_EXPIRES_IN }
+      { expiresIn: USER_TOKEN_EXPIRES_IN, audience: 'user' }
     );
 
     // Remove password from output
@@ -571,9 +571,9 @@ const resetPassword = async (req, res) => {
 
     // Generate JWT token
     const jwtToken = jwt.sign(
-      { id: user._id },
+      { id: user._id, type: 'user' },
       process.env.JWT_SECRET,
-      { expiresIn: USER_TOKEN_EXPIRES_IN }
+      { expiresIn: USER_TOKEN_EXPIRES_IN, audience: 'user' }
     );
 
     // Remove password from output
@@ -676,9 +676,9 @@ const updatePassword = async (req, res) => {
 
     // Generate JWT token
     const token = jwt.sign(
-      { id: user._id },
+      { id: user._id, type: 'user' },
       process.env.JWT_SECRET,
-      { expiresIn: USER_TOKEN_EXPIRES_IN }
+      { expiresIn: USER_TOKEN_EXPIRES_IN, audience: 'user' }
     );
 
     // Remove password from output

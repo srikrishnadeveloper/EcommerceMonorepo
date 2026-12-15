@@ -19,6 +19,14 @@ const protect = async (req, res, next) => {
 
     // Verify token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    // Legacy user tokens have no audience/type claims and remain valid.
+    // New explicitly admin-bound tokens must never be accepted on user routes.
+    if ((decoded.aud && decoded.aud !== 'user') || decoded.type === 'admin') {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid token. Please log in again.'
+      });
+    }
 
     // Check if user still exists
     const currentUser = await User.findById(decoded.id);

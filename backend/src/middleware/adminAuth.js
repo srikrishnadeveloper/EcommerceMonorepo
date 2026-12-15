@@ -19,7 +19,7 @@ exports.protectAdmin = async (req, res, next) => {
 
     try {
       // Verify token
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
+      const decoded = jwt.verify(token, process.env.JWT_SECRET, { audience: 'admin' });
 
       // Get admin from database
       const admin = await Admin.findById(decoded.id).select('-password');
@@ -79,8 +79,8 @@ exports.requireSuperAdmin = (req, res, next) => {
 // they unlock product, customer, order, and configuration mutation APIs.
 exports.generateAdminToken = (adminId) => {
   return jwt.sign(
-    { id: adminId },
+    { id: adminId, type: 'admin' },
     process.env.JWT_SECRET,
-    { expiresIn: process.env.ADMIN_TOKEN_EXPIRES_IN || '12h' }
+    { expiresIn: process.env.ADMIN_TOKEN_EXPIRES_IN || '12h', audience: 'admin' }
   );
 };
