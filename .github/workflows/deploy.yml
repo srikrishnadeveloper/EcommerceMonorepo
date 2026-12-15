@@ -114,30 +114,27 @@ jobs:
     steps:
       - name: Trigger Backend Deploy
         run: |
-          curl -X POST "https://api.render.com/v1/services/${{ secrets.RENDER_BACKEND_SERVICE_ID }}/deploys" \
+          curl --fail-with-body -X POST "https://api.render.com/v1/services/${{ secrets.RENDER_BACKEND_SERVICE_ID }}/deploys" \
             -H "accept: application/json" \
             -H "authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
             -H "content-type: application/json" \
-            -d '{"clearCache": "do_not_clear"}' || true
-        continue-on-error: true
+            -d '{"clearCache": "do_not_clear"}'
 
       - name: Trigger Frontend Deploy
         run: |
-          curl -X POST "https://api.render.com/v1/services/${{ secrets.RENDER_FRONTEND_SERVICE_ID }}/deploys" \
+          curl --fail-with-body -X POST "https://api.render.com/v1/services/${{ secrets.RENDER_FRONTEND_SERVICE_ID }}/deploys" \
             -H "accept: application/json" \
             -H "authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
             -H "content-type: application/json" \
-            -d '{"clearCache": "do_not_clear"}' || true
-        continue-on-error: true
+            -d '{"clearCache": "do_not_clear"}'
 
       - name: Trigger Admin Deploy
         run: |
-          curl -X POST "https://api.render.com/v1/services/${{ secrets.RENDER_ADMIN_SERVICE_ID }}/deploys" \
+          curl --fail-with-body -X POST "https://api.render.com/v1/services/${{ secrets.RENDER_ADMIN_SERVICE_ID }}/deploys" \
             -H "accept: application/json" \
             -H "authorization: Bearer ${{ secrets.RENDER_API_KEY }}" \
             -H "content-type: application/json" \
-            -d '{"clearCache": "do_not_clear"}' || true
-        continue-on-error: true
+            -d '{"clearCache": "do_not_clear"}'
 
       # Deploy Admin to Vercel
       - name: Deploy Admin to Vercel
@@ -162,10 +159,9 @@ jobs:
         run: |
           vercel deploy --prod --yes \
             --token=${{ secrets.VERCEL_TOKEN }} \
-            --name="adminfrontend-pi" || true
+            --name="adminfrontend-pi"
         env:
           VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL || 'https://ecommerce-monorepo-kzb8.onrender.com/api' }}
-        continue-on-error: true
 
       - name: Deployment Status
         run: |
