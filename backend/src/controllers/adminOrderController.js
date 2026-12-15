@@ -294,7 +294,7 @@ const updateOrderStatus = async (req, res) => {
     console.log('Status transition valid:', oldStatus, '->', status);
 
     // Handle inventory management based on status change
-    if (status === 'processing' && oldStatus === 'pending' && !order.inventoryReserved) {
+    if ((status === 'processing' || status === 'shipped') && oldStatus === 'pending' && !order.inventoryReserved) {
       // A failed reservation blocks the transition so an oversold order cannot
       // silently enter fulfillment.
       try {
@@ -306,6 +306,7 @@ const updateOrderStatus = async (req, res) => {
         });
       }
       order.inventoryReserved = true;
+      order.inventoryReservedAt = new Date();
     }
 
     if (status === 'processing' && order.paymentReconciliation?.required) {
@@ -631,9 +632,10 @@ const bulkUpdateStatus = async (req, res) => {
           throw new Error(`invalid transition ${oldStatus} → ${status}`);
         }
 
-        if (status === 'processing' && oldStatus === 'pending' && !order.inventoryReserved) {
+        if ((status === 'processing' || status === 'shipped') && oldStatus === 'pending' && !order.inventoryReserved) {
           await reserveOrderInventory(order);
           order.inventoryReserved = true;
+          order.inventoryReservedAt = new Date();
         }
 
         if ((status === 'shipped' && oldStatus === 'processing') || (status === 'shipped' && oldStatus === 'pending')) {
