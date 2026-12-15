@@ -616,13 +616,20 @@ const createRazorpayOrder = async (req, res) => {
       }
     });
 
+    const paymentInitiatedAt = new Date();
     order.paymentInfo = {
       paymentId: razorpayOrder.id,
       method: 'razorpay',
       status: 'initiated',
       amount: order.total,
-      initiatedAt: new Date()
+      initiatedAt: paymentInitiatedAt
     };
+    if (order.inventoryReserved) {
+      // Starting a real gateway checkout is proof the reservation is actively
+      // being paid for; do not let the stale-reservation sweeper cancel it
+      // midway through the customer's payment attempt.
+      order.inventoryReservedAt = paymentInitiatedAt;
+    }
     await order.save();
 
     return res.status(200).json({

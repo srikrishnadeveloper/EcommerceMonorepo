@@ -92,7 +92,7 @@ async function createOrderWithInventory(orderData) {
   try {
     await reserveOrderInventory(orderData);
     reserved = true;
-    return await Order.create({ ...orderData, inventoryReserved: true });
+    return await Order.create({ ...orderData, inventoryReserved: true, inventoryReservedAt: new Date() });
   } catch (error) {
     if (reserved) {
       try {
@@ -109,6 +109,7 @@ async function ensureProcessingReservation(order) {
   if (order.status === 'pending' && !order.inventoryReserved) {
     await reserveOrderInventory(order);
     order.inventoryReserved = true;
+    order.inventoryReservedAt = new Date();
   }
 }
 
@@ -124,7 +125,11 @@ async function releaseStaleOrderReservations() {
     paymentStatus: 'unpaid',
     inventoryReserved: true,
     inventoryUpdated: { $ne: true },
-    createdAt: { $lt: cutoff },
+    $or: [
+      { inventoryReservedAt: { $lt: cutoff } },
+      { inventoryReservedAt: { $exists: false }, createdAt: { $lt: cutoff } },
+      { inventoryReservedAt: null, createdAt: { $lt: cutoff } },
+    ],
   }).limit(50);
 
   let released = 0;
@@ -132,6 +137,7 @@ async function releaseStaleOrderReservations() {
     try {
       await releaseOrderInventory(order);
       order.inventoryReserved = false;
+      order.inventoryReservedAt = undefined;
       order.status = 'cancelled';
       order.cancellation = {
         reason: 'Automatically cancelled after the unpaid inventory reservation expired',

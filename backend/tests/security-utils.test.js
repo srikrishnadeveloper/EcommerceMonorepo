@@ -429,3 +429,14 @@ test('razorpay authorized payments are captured before fulfillment', () => {
   assert.match(source, /captured: payment\?\.status === 'captured'/);
   assert.doesNotMatch(source, /acceptableStatuses/);
 });
+
+test('inventory reservation expiry uses reservation activity time and checkout refreshes it', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const inventory = fs.readFileSync(path.resolve(__dirname, '../src/utils/orderInventory.js'), 'utf8');
+  const payments = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentController.js'), 'utf8');
+  const model = fs.readFileSync(path.resolve(__dirname, '../src/models/Order.js'), 'utf8');
+  assert.match(model, /inventoryReservedAt: Date/);
+  assert.match(inventory, /inventoryReservedAt: \{ \$lt: cutoff \}/);
+  assert.match(payments, /order\.inventoryReservedAt = paymentInitiatedAt/);
+});

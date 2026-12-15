@@ -227,6 +227,7 @@ const orderSchema = new mongoose.Schema(
       type: Boolean,
       default: false
     },
+    inventoryReservedAt: Date,
     inventoryUpdated: {
       type: Boolean,
       default: false
