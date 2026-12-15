@@ -4,6 +4,11 @@ const Product = require('../models/Product');
 const mongoose = require('mongoose');
 const escapeRegExp = require('../utils/escapeRegExp');
 const {
+  reserveInventoryForItem,
+  releaseInventoryForItem,
+  consumeInventoryForItem,
+} = require('../utils/inventory');
+const {
   sendOrderStatusUpdateEmail,
   sendShippingNotificationEmail,
   sendOrderCancellationEmail,
@@ -281,39 +286,83 @@ const updateOrderStatus = async (req, res) => {
     console.log('Status transition valid:', oldStatus, '->', status);
 
     // Handle inventory management based on status change
-    if (status === 'processing' && oldStatus === 'pending') {
-      // Reserve inventory when processing starts
+    if (status === 'processing' && oldStatus === 'pending' && !order.inventoryReserved) {
+      // Reserve inventory when processing starts. Unlike the previous
+      // best-effort flow, a failed reservation blocks the transition so an
+      // oversold order cannot silently enter fulfillment.
+      const reservedItems = [];
+      const reservationErrors = [];
       for (const item of order.items) {
         try {
           const productId = item.product?._id || item.product;
-          if (productId) {
-            const product = await Product.findById(productId);
-            if (product && product.trackInventory) {
-              await product.reserveInventory(item.quantity);
-            }
+          if (!productId) {
+            reservationErrors.push(`${item.name || 'An item'} has no product reference`);
+            continue;
           }
+          const product = await Product.findById(productId);
+          if (!product) {
+            reservationErrors.push(`${item.name || 'A product'} no longer exists`);
+            continue;
+          }
+          await reserveInventoryForItem(product, item);
+          reservedItems.push({ product, item });
         } catch (inventoryError) {
-          console.error('Inventory reservation error:', inventoryError);
-          // Don't fail the status update for inventory errors
+          reservationErrors.push(`${item.name || 'An item'}: ${inventoryError.message}`);
         }
+      }
+
+      if (reservationErrors.length > 0) {
+        for (const { product, item } of reservedItems) {
+          try {
+            await releaseInventoryForItem(product, item);
+          } catch (rollbackError) {
+            console.error('Inventory reservation rollback error:', rollbackError);
+          }
+        }
+        return res.status(409).json({
+          success: false,
+          message: `Cannot process order because inventory is insufficient: ${reservationErrors.join('; ')}`
+        });
       }
       order.inventoryReserved = true;
     }
 
     if ((status === 'shipped' && oldStatus === 'processing') || (status === 'shipped' && oldStatus === 'pending')) {
-      // Update stock when shipped
+      // Validate every stock target before consuming any inventory. This avoids
+      // partially decrementing an order when a product/variant disappeared.
+      const stockTargets = [];
+      const stockValidationErrors = [];
       for (const item of order.items) {
-        try {
-          const productId = item.product?._id || item.product;
-          if (productId) {
-            const product = await Product.findById(productId);
-            if (product && product.trackInventory) {
-              await product.updateStock(item.quantity);
-            }
-          }
-        } catch (inventoryError) {
-          console.error('Stock update error:', inventoryError);
+        const productId = item.product?._id || item.product;
+        if (!productId) {
+          stockValidationErrors.push(`${item.name || 'An item'} has no product reference`);
+          continue;
         }
+        const product = await Product.findById(productId);
+        if (!product) {
+          stockValidationErrors.push(`${item.name || 'A product'} no longer exists`);
+          continue;
+        }
+        stockTargets.push({ product, item });
+      }
+
+      if (stockValidationErrors.length > 0) {
+        return res.status(409).json({
+          success: false,
+          message: `Cannot ship order because inventory records are incomplete: ${stockValidationErrors.join('; ')}`
+        });
+      }
+
+      try {
+        for (const { product, item } of stockTargets) {
+          await consumeInventoryForItem(product, item);
+        }
+      } catch (inventoryError) {
+        console.error('Stock update error:', inventoryError);
+        return res.status(409).json({
+          success: false,
+          message: `Cannot ship order because inventory update failed: ${inventoryError.message}`
+        });
       }
       order.inventoryUpdated = true;
 
@@ -340,7 +389,7 @@ const updateOrderStatus = async (req, res) => {
             if (productId) {
               const product = await Product.findById(productId);
               if (product && product.trackInventory) {
-                await product.releaseInventory(item.quantity);
+                await releaseInventoryForItem(product, item);
               }
             }
           } catch (inventoryError) {

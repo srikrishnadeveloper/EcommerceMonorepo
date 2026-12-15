@@ -51,8 +51,40 @@ async function request(path, options = {}) {
     }],
   });
 
+  const trackedProduct = await Product.create({
+    name: `CI Tracked Smoke ${suffix}`,
+    price: 80,
+    description: 'Temporary CI inventory smoke-test product',
+    category: 'ci-smoke',
+    categoryId: new mongoose.Types.ObjectId(),
+    images: ['/ci-smoke.png'],
+    inStock: true,
+    trackInventory: true,
+    stockQuantity: 1,
+    reservedQuantity: 0,
+  });
+
   let orderId;
   try {
+    const overstock = await request('/api/orders/guest', {
+      method: 'POST',
+      body: JSON.stringify({
+        items: [{ productId: trackedProduct._id.toString(), quantity: 2 }],
+        customerEmail: 'GuestSmoke@Example.com',
+        customerName: 'CI Guest',
+        shippingAddress: {
+          fullName: 'CI Guest',
+          addressLine1: '1 Test Street',
+          city: 'Chennai',
+          state: 'TN',
+          postalCode: '600001',
+          phone: '9999999999',
+        },
+      }),
+    });
+    assert(overstock.status === 400, `overstock guest order status ${overstock.status}: ${JSON.stringify(overstock.body)}`);
+    assert(String(overstock.body?.message || '').includes('Only 1 unit'), 'overstock inventory message missing');
+
     const create = await request('/api/orders/guest', {
       method: 'POST',
       body: JSON.stringify({
@@ -114,6 +146,7 @@ async function request(path, options = {}) {
       await mongoose.connection.collection('orders').deleteOne({ _id: new mongoose.Types.ObjectId(orderId) });
     }
     await Product.deleteOne({ _id: product._id });
+    await Product.deleteOne({ _id: trackedProduct._id });
     await mongoose.disconnect();
   }
 })().catch((error) => {

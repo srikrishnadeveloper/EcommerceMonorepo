@@ -5,6 +5,7 @@ const { sendOrderConfirmationEmail } = require('../utils/orderEmails');
 const { generateGuestAccessToken, hashGuestAccessToken, guestAccessTokenMatches } = require('../utils/guestAccess');
 const { parseOrderQuantity, resolveItemUnitPrice } = require('../utils/orderPricing');
 const { buildOrderTrackingPayload } = require('../utils/orderTracking');
+const { validateOrderInventory } = require('../utils/inventory');
 
 // Create order directly from product selection (for direct checkout)
 const createDirectOrder = async (req, res) => {
@@ -43,6 +44,14 @@ const createDirectOrder = async (req, res) => {
       return res.status(400).json({
         success: false,
         message: 'Product not available'
+      });
+    }
+
+    const inventoryError = validateOrderInventory(product, quantityValue, selectedSize, selectedColor);
+    if (inventoryError) {
+      return res.status(400).json({
+        success: false,
+        message: inventoryError
       });
     }
 
@@ -142,10 +151,18 @@ const createOrderFromCart = async (req, res) => {
 
     let subtotal = 0;
     for (const item of validCartItems) {
-      if (!parseOrderQuantity(item.quantity)) {
+      const quantity = parseOrderQuantity(item.quantity);
+      if (!quantity) {
         return res.status(400).json({
           success: false,
           message: `Invalid quantity for ${item.product.name || 'a cart item'}. Update the cart and try again.`
+        });
+      }
+      const inventoryError = validateOrderInventory(item.product, quantity, item.selectedSize, item.selectedColor);
+      if (inventoryError) {
+        return res.status(400).json({
+          success: false,
+          message: inventoryError
         });
       }
     }
@@ -526,6 +543,10 @@ const createGuestOrder = async (req, res) => {
       const quantity = parseOrderQuantity(item.quantity);
       if (!quantity) {
         return res.status(400).json({ success: false, message: `Invalid quantity for ${product.name}` });
+      }
+      const inventoryError = validateOrderInventory(product, quantity, item.selectedSize, item.selectedColor);
+      if (inventoryError) {
+        return res.status(400).json({ success: false, message: inventoryError });
       }
       const itemTotal = price * quantity;
       subtotal += itemTotal;
