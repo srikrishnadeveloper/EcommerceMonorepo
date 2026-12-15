@@ -2,6 +2,7 @@ const PaymentSettings = require('../models/PaymentSettings');
 const Order = require('../models/Order');
 const { ensureProcessingReservation } = require('../utils/orderInventory');
 const { guestAccessTokenMatches } = require('../utils/guestAccess');
+const { isNonEmptyString, isObjectIdString } = require('../utils/inputValidation');
 const { sendEmail } = require('../utils/email');
 
 // @desc    Get payment settings (public - for frontend to know which mode)
@@ -133,10 +134,12 @@ const submitUPITransaction = async (req, res) => {
   try {
     const { orderId, upiTransactionId, guestEmail = '', guestAccessToken = '' } = req.body;
 
-    if (!orderId || !upiTransactionId) {
+    if (!isObjectIdString(orderId) || typeof upiTransactionId !== 'string' ||
+        (guestEmail !== '' && !isNonEmptyString(guestEmail, 254)) ||
+        (guestAccessToken !== '' && !isNonEmptyString(guestAccessToken, 500))) {
       return res.status(400).json({
         success: false,
-        message: 'Order ID and UPI Transaction ID are required'
+        message: 'Valid order ID and UPI Transaction ID are required'
       });
     }
 
@@ -250,10 +253,10 @@ const verifyUPIPayment = async (req, res) => {
   try {
     const { orderId, verified, notes } = req.body;
     
-    if (!orderId) {
+    if (!isObjectIdString(orderId)) {
       return res.status(400).json({
         success: false,
-        message: 'Order ID is required'
+        message: 'A valid order ID is required'
       });
     }
     

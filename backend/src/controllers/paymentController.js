@@ -4,6 +4,7 @@ const Razorpay = require('razorpay');
 const crypto = require('crypto');
 const { guestAccessTokenMatches } = require('../utils/guestAccess');
 const { ensureProcessingReservation } = require('../utils/orderInventory');
+const { isNonEmptyString, isObjectIdString } = require('../utils/inputValidation');
 
 const PAYMENT_CURRENCY = process.env.PAYMENT_CURRENCY || 'INR';
 
@@ -124,10 +125,10 @@ const initiatePayment = async (req, res) => {
   try {
     const { orderId, paymentMethod = PAYMENT_METHODS.CARD } = req.body;
 
-    if (!orderId) {
+    if (!isObjectIdString(orderId)) {
       return res.status(400).json({
         success: false,
-        message: 'Order ID is required'
+        message: 'A valid order ID is required'
       });
     }
 
@@ -203,10 +204,10 @@ const processPayment = async (req, res) => {
   try {
     const { orderId, paymentId, paymentDetails } = req.body;
 
-    if (!orderId || !paymentId) {
+    if (!isObjectIdString(orderId) || !isNonEmptyString(paymentId, 200)) {
       return res.status(400).json({
         success: false,
-        message: 'Order ID and Payment ID are required'
+        message: 'Valid order ID and payment ID are required'
       });
     }
 
@@ -343,6 +344,13 @@ const getPaymentStatus = async (req, res) => {
   try {
     const { orderId } = req.params;
 
+    if (!isObjectIdString(orderId)) {
+      return res.status(400).json({
+        success: false,
+        message: 'A valid order ID is required'
+      });
+    }
+
     const order = await Order.findOne({ _id: orderId }).select('+guestAccessTokenHash');
     if (!order) {
       return res.status(404).json({
@@ -378,10 +386,10 @@ const processCOD = async (req, res) => {
   try {
     const { orderId, guestEmail = '', guestAccessToken = '' } = req.body;
 
-    if (!orderId) {
+    if (!isObjectIdString(orderId)) {
       return res.status(400).json({
         success: false,
-        message: 'Order ID is required'
+        message: 'A valid order ID is required'
       });
     }
 
@@ -445,8 +453,8 @@ const createRazorpayOrder = async (req, res) => {
     ensureRazorpayConfigured();
     const { orderId, guestEmail = '', guestAccessToken = '' } = req.body;
 
-    if (!orderId) {
-      return res.status(400).json({ success: false, message: 'Order ID is required' });
+    if (!isObjectIdString(orderId)) {
+      return res.status(400).json({ success: false, message: 'A valid order ID is required' });
     }
 
     const order = await Order.findOne({ _id: orderId }).select('+guestAccessTokenHash');
@@ -506,10 +514,12 @@ const verifyRazorpayPayment = async (req, res) => {
     ensureRazorpayConfigured();
     const { orderId, razorpayPaymentId, razorpayOrderId, razorpaySignature, guestEmail = '', guestAccessToken = '' } = req.body;
 
-    if (!orderId || !razorpayPaymentId || !razorpayOrderId || !razorpaySignature) {
+    if (!isObjectIdString(orderId) || !isNonEmptyString(razorpayPaymentId, 200) || !isNonEmptyString(razorpayOrderId, 200) || !isNonEmptyString(razorpaySignature, 500) ||
+        (guestEmail !== '' && !isNonEmptyString(guestEmail, 254)) ||
+        (guestAccessToken !== '' && !isNonEmptyString(guestAccessToken, 500))) {
       return res.status(400).json({
         success: false,
-        message: 'orderId, razorpayPaymentId, razorpayOrderId, and razorpaySignature are required'
+        message: 'Valid order and Razorpay payment values are required'
       });
     }
 

@@ -113,3 +113,14 @@ test('legacy duplicate user auth routes stay unmounted', () => {
   assert.equal(server.includes("app.use('/api/users'"), false);
   assert.equal(fs.existsSync(path.resolve(__dirname, '../src/routes/userRoutes.js')), false);
 });
+
+test('payment endpoints validate object ids and scalar gateway values', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const payments = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentController.js'), 'utf8');
+  const upi = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentSettingsController.js'), 'utf8');
+  assert.match(payments, /isObjectIdString\(orderId\)/);
+  assert.match(payments, /isNonEmptyString\(razorpayPaymentId, 200\)/);
+  assert.match(upi, /isObjectIdString\(orderId\)/);
+  assert.equal(payments.includes("message: 'Order ID is required'"), false);
+});
