@@ -27,18 +27,20 @@ const getAllProducts = async (req, res) => {
       admin = 'false' // Admin flag to include products from disabled categories
     } = req.query;
 
+    const adminView = admin === 'true' && !!req.admin;
+
     // Build filter query
     const filter = {};
 
     // For public access, only show products from active categories
-    if (admin !== 'true') {
+    if (!adminView) {
       const activeCategories = await Category.find({ status: 'active' }).select('_id');
       const activeCategoryIds = activeCategories.map(cat => cat._id);
       filter.categoryId = { $in: activeCategoryIds };
     }
 
     if (category) {
-      if (admin === 'true') {
+      if (adminView) {
         filter.categoryId = category;
       } else {
         // Verify the category is active for public access
@@ -147,7 +149,7 @@ const getAllProducts = async (req, res) => {
 
     // Get price range for filters
     const priceStats = await Product.aggregate([
-      { $match: admin !== 'true' ? { categoryId: { $in: filter.categoryId?.$in || [] } } : {} },
+      { $match: !adminView ? { categoryId: { $in: filter.categoryId?.$in || [] } } : {} },
       {
         $group: {
           _id: null,
@@ -187,6 +189,7 @@ const getAllProducts = async (req, res) => {
 const getProductById = async (req, res) => {
   try {
     const { admin = 'false' } = req.query;
+    const adminView = admin === 'true' && !!req.admin;
 
     const product = await Product.findById(req.params.id);
 
@@ -198,7 +201,7 @@ const getProductById = async (req, res) => {
     }
 
     // For public access, check if the product's category is active
-    if (admin !== 'true') {
+    if (!adminView) {
       const category = await Category.findById(product.categoryId);
       if (!category || category.status !== 'active') {
         return res.status(404).json({

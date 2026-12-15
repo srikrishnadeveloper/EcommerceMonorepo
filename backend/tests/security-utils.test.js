@@ -52,3 +52,25 @@ test('user auth validates scalar credential and profile types', () => {
   assert.match(source, /isNonEmptyString\(currentPassword, 500\)/);
   assert.match(source, /Please provide valid profile values/);
 });
+
+test('admin catalog expansion requires an authenticated admin token', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const middleware = fs.readFileSync(path.resolve(__dirname, '../src/middleware/adminAuth.js'), 'utf8');
+  const products = fs.readFileSync(path.resolve(__dirname, '../src/controllers/productController.js'), 'utf8');
+  const categories = fs.readFileSync(path.resolve(__dirname, '../src/controllers/categoryController.js'), 'utf8');
+  const productRoutes = fs.readFileSync(path.resolve(__dirname, '../src/routes/productRoutes.js'), 'utf8');
+  assert.match(middleware, /exports\.optionalAdmin/);
+  assert.match(products, /admin === 'true' && !!req\.admin/);
+  assert.match(categories, /if \(!req\.admin\) \{\s+query\.status = 'active';/);
+  assert.equal(categories.includes('!req.query.admin'), false);
+  assert.match(productRoutes, /router\.get\('\/', optionalAdmin, getAllProducts\)/);
+});
+
+test('category mongoose hooks do not use removed next callbacks', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/models/Category.js'), 'utf8');
+  assert.equal(/pre\('save', function\(next\)/.test(source), false);
+  assert.match(source, /pre\('save', async function\(\)/);
+});

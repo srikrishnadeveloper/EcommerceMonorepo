@@ -83,6 +83,7 @@ jobs:
           test "$config_status" = "401"
           node scripts/smoke-guest-order.js
           node scripts/smoke-auth-otp.js
+          node scripts/smoke-admin-visibility.js
           echo "Backend smoke test passed"
 
       # Verify Frontend builds

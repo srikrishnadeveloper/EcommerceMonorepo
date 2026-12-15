@@ -56,6 +56,35 @@ exports.protectAdmin = async (req, res, next) => {
   }
 };
 
+// Attach an admin when a valid admin bearer token is present, without making
+// the route private. Public read endpoints use this to decide whether an
+// admin-expanded view is actually authenticated; query-string flags alone are
+// never trusted as proof of admin access.
+exports.optionalAdmin = async (req, res, next) => {
+  try {
+    if (!req.headers.authorization || !req.headers.authorization.startsWith('Bearer')) {
+      return next();
+    }
+
+    const token = req.headers.authorization.split(' ')[1];
+    if (!token) return next();
+
+    try {
+      const decoded = jwt.verify(token, process.env.JWT_SECRET, { audience: 'admin' });
+      const admin = await Admin.findById(decoded.id).select('-password');
+      if (admin && admin.isActive) req.admin = admin;
+    } catch {
+      // Public access remains available when an absent/invalid/expired admin
+      // token is supplied; it simply receives the ordinary public view.
+    }
+
+    next();
+  } catch (error) {
+    console.error('Optional admin auth error:', error);
+    next();
+  }
+};
+
 // Check if admin has priority 1 (super admin)
 exports.requireSuperAdmin = (req, res, next) => {
   if (!req.admin) {

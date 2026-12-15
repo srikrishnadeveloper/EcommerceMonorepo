@@ -106,7 +106,7 @@ categorySchema.virtual('id').get(function() {
 });
 
 // Pre-save middleware to generate slug from name if not provided
-categorySchema.pre('save', function(next) {
+categorySchema.pre('save', async function() {
   if (!this.slug && this.name) {
     this.slug = this.name
       .toLowerCase()
@@ -115,15 +115,13 @@ categorySchema.pre('save', function(next) {
       .replace(/-+/g, '-') // Replace multiple hyphens with single
       .trim('-'); // Remove leading/trailing hyphens
   }
-  next();
 });
 
 // Pre-save middleware to set meta title from name if not provided
-categorySchema.pre('save', function(next) {
+categorySchema.pre('save', async function() {
   if (!this.metaTitle && this.name) {
     this.metaTitle = this.name;
   }
-  next();
 });
 
 // Static method to find active categories
@@ -132,9 +130,9 @@ categorySchema.statics.findActive = function(options = {}) {
 };
 
 // Static method to find categories with product counts
-categorySchema.statics.findWithProductCounts = async function() {
+categorySchema.statics.findWithProductCounts = async function(query = {}) {
   const Product = mongoose.model('Product');
-  const categories = await this.find().sort({ displayOrder: 1, name: 1 });
+  const categories = await this.find(query).sort({ displayOrder: 1, name: 1 });
   
   // Get product counts for each category
   for (let category of categories) {

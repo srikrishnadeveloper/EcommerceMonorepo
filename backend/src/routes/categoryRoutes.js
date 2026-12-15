@@ -12,14 +12,14 @@ const {
   migrateCategories,
   fixCategoryIds
 } = require('../controllers/categoryController');
-const { protectAdmin } = require('../middleware/adminAuth');
+const { protectAdmin, optionalAdmin } = require('../middleware/adminAuth');
 
 const router = express.Router();
 
 // @route   GET /api/categories
 // @desc    Get all categories with filtering and pagination
 // @access  Public
-router.get('/', getCategories);
+router.get('/', optionalAdmin, getCategories);
 
 // @route   GET /api/categories/stats/overview
 // @desc    Get category statistics
@@ -44,12 +44,12 @@ router.patch('/bulk-status', protectAdmin, bulkUpdateStatus);
 // @route   GET /api/categories/:id
 // @desc    Get category by ID
 // @access  Public
-router.get('/:id', getCategoryById);
+router.get('/:id', optionalAdmin, getCategoryById);
 
 // @route   GET /api/categories/:id/products
 // @desc    Get products by category
 // @access  Public
-router.get('/:id/products', getCategoryProducts);
+router.get('/:id/products', optionalAdmin, getCategoryProducts);
 
 // @route   POST /api/categories
 // @desc    Create new category

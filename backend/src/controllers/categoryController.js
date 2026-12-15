@@ -20,8 +20,11 @@ const getCategories = async (req, res) => {
     // Build query
     const query = {};
 
-    // Filter by status (for frontend, only show active; for admin, show all or filter by status)
-    if (status !== 'all') {
+    // Public readers always receive active categories only. Admins may opt into
+    // all/status-filtered views only after optionalAdmin has authenticated them.
+    if (!req.admin) {
+      query.status = 'active';
+    } else if (status !== 'all') {
       query.status = status;
     }
 
@@ -48,7 +51,7 @@ const getCategories = async (req, res) => {
     // Execute query
     let categories;
     if (includeProductCount === 'true') {
-      categories = await Category.findWithProductCounts();
+      categories = await Category.findWithProductCounts(query);
       // Apply pagination to the result
       categories = categories.slice(skip, skip + parseInt(limit));
     } else {
@@ -92,6 +95,13 @@ const getCategoryById = async (req, res) => {
       });
     }
 
+    if (!req.admin && category.status !== 'active') {
+      return res.status(404).json({
+        success: false,
+        message: 'Category not found'
+      });
+    }
+
     // Get product count for this category
     const productCount = await Product.countDocuments({ categoryId: category._id.toString() });
 
@@ -127,7 +137,7 @@ const getCategoryProducts = async (req, res) => {
     }
 
     // For public access, only return products if category is active
-    if (category.status !== 'active' && !req.query.admin) {
+    if (category.status !== 'active' && !req.admin) {
       return res.status(404).json({
         success: false,
         message: 'Category not available'
