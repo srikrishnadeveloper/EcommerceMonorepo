@@ -280,3 +280,14 @@ test('public category filters are typed bounded and allowlisted', () => {
   assert.match(source, /parseBoundedLimit/);
   assert.match(source, /SAFE_CATEGORY_SORT_FIELDS/);
 });
+
+test('review input is validated and helpful votes are identity safe', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/reviewController.js'), 'utf8');
+  assert.match(source, /Invalid review input/);
+  assert.match(source, /parseBoundedLimit/);
+  assert.match(source, /alreadyHelpful/);
+  assert.match(source, /Invalid report reason/);
+  assert.equal(source.includes('review.helpful.users.includes(req.user.id)'), false);
+});

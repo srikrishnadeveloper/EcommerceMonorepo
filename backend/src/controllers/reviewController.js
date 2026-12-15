@@ -3,6 +3,15 @@ const Product = require('../models/Product');
 const Order = require('../models/Order');
 const mongoose = require('mongoose');
 
+const validRating = (value) => Number.isInteger(value) && value >= 1 && value <= 5;
+const validReviewText = (value, maxLength, required = false) => {
+  if (value === undefined || value === null || value === '') return !required;
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= maxLength;
+};
+const validReviewImages = (value) => value === undefined || (Array.isArray(value) && value.length <= 5 && value.every(image => typeof image === 'string' && image.length <= 500));
+const parsePositivePage = (value) => Math.max(1, Number.parseInt(value, 10) || 1);
+const parseBoundedLimit = (value, fallback = 10, max = 50) => Math.min(max, Math.max(1, Number.parseInt(value, 10) || fallback));
+
 // @desc    Get all reviews for a product
 // @route   GET /api/reviews/product/:productId
 // @access  Public
@@ -18,8 +27,14 @@ const getProductReviews = async (req, res) => {
       });
     }
 
+    if (rating !== undefined && !/^[1-5]$/.test(String(rating))) {
+      return res.status(400).json({ success: false, message: 'Invalid rating filter' });
+    }
+    const pageNumber = parsePositivePage(page);
+    const pageSize = parseBoundedLimit(limit, 10, 50);
+
     const filter = { product: productId, status: 'approved' };
-    if (rating) filter.rating = parseInt(rating);
+    if (rating) filter.rating = Number.parseInt(rating, 10);
 
     let sortOptions = {};
     switch (sort) {
@@ -36,13 +51,13 @@ const getProductReviews = async (req, res) => {
         sortOptions = { createdAt: -1 };
     }
 
-    const skip = (parseInt(page) - 1) * parseInt(limit);
+    const skip = (pageNumber - 1) * pageSize;
 
     const reviews = await Review.find(filter)
       .populate('user', 'name')
       .sort(sortOptions)
       .skip(skip)
-      .limit(parseInt(limit))
+      .limit(pageSize)
       .lean();
 
     const totalReviews = await Review.countDocuments(filter);
@@ -64,10 +79,10 @@ const getProductReviews = async (req, res) => {
       data: {
         reviews,
         pagination: {
-          currentPage: parseInt(page),
-          totalPages: Math.ceil(totalReviews / parseInt(limit)),
+          currentPage: pageNumber,
+          totalPages: Math.ceil(totalReviews / pageSize),
           totalReviews,
-          hasNext: parseInt(page) * parseInt(limit) < totalReviews
+          hasNext: pageNumber * pageSize < totalReviews
         },
         ratingDistribution: distribution
       }
@@ -88,10 +103,12 @@ const createReview = async (req, res) => {
   try {
     const { productId, rating, title, comment, orderId, images } = req.body;
 
-    if (!productId || !rating || !comment) {
+    if (!mongoose.Types.ObjectId.isValid(productId) || !validRating(rating) ||
+        !validReviewText(comment, 1000, true) || !validReviewText(title, 100) ||
+        !validReviewImages(images) || (orderId !== undefined && orderId !== null && orderId !== '' && !mongoose.Types.ObjectId.isValid(orderId))) {
       return res.status(400).json({
         success: false,
-        message: 'Product ID, rating, and comment are required'
+        message: 'Invalid review input'
       });
     }
 
@@ -186,6 +203,11 @@ const updateReview = async (req, res) => {
     const { id } = req.params;
     const { rating, title, comment, images } = req.body;
 
+    if ((rating !== undefined && !validRating(rating)) || !validReviewText(title, 100) ||
+        !validReviewText(comment, 1000) || !validReviewImages(images)) {
+      return res.status(400).json({ success: false, message: 'Invalid review update input' });
+    }
+
     const review = await Review.findOne({ _id: id, user: req.user.id });
     if (!review) {
       return res.status(404).json({
@@ -259,15 +281,16 @@ const markHelpful = async (req, res) => {
       });
     }
 
-    // Check if user already marked as helpful
-    if (review.helpful.users.includes(req.user.id)) {
-      // Remove helpful
+    // Check if user already marked as helpful. ObjectId and string identities
+    // must be compared textually or duplicate helpful votes can accumulate.
+    const userIdString = req.user.id.toString();
+    const alreadyHelpful = review.helpful.users.some(userId => userId.toString() === userIdString);
+    if (alreadyHelpful) {
       review.helpful.users = review.helpful.users.filter(
-        userId => userId.toString() !== req.user.id.toString()
+        userId => userId.toString() !== userIdString
       );
       review.helpful.count = Math.max(0, review.helpful.count - 1);
     } else {
-      // Add helpful
       review.helpful.users.push(req.user.id);
       review.helpful.count += 1;
     }
@@ -278,7 +301,7 @@ const markHelpful = async (req, res) => {
       success: true,
       data: {
         helpfulCount: review.helpful.count,
-        isHelpful: review.helpful.users.includes(req.user.id)
+        isHelpful: review.helpful.users.some(userId => userId.toString() === userIdString)
       }
     });
   } catch (error) {
@@ -297,6 +320,10 @@ const reportReview = async (req, res) => {
   try {
     const { id } = req.params;
     const { reason } = req.body;
+
+    if (reason !== undefined && (typeof reason !== 'string' || reason.length > 500)) {
+      return res.status(400).json({ success: false, message: 'Invalid report reason' });
+    }
 
     const review = await Review.findById(id);
     if (!review) {
@@ -357,6 +384,10 @@ const getMyReviews = async (req, res) => {
 const canReviewProduct = async (req, res) => {
   try {
     const { productId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(productId)) {
+      return res.status(400).json({ success: false, message: 'Invalid product ID' });
+    }
 
     // Check if user already reviewed
     const existingReview = await Review.findOne({
