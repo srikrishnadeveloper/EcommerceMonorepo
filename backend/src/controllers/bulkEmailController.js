@@ -248,7 +248,7 @@ exports.sendBulkEmail = async (req, res) => {
         
         case 'high_value': {
           const hvOrders = await Order.aggregate([
-            { $match: { totalAmount: { $gte: 100 } } },
+            { $match: { total: { $gte: 50000 } } },
             { $group: { _id: '$user' } }
           ]);
           userQuery._id = { $in: hvOrders.map(o => o._id) };
