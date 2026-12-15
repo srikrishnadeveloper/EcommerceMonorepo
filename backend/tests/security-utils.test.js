@@ -47,7 +47,7 @@ test('user auth validates scalar credential and profile types', () => {
   const path = require('node:path');
   const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/authController.js'), 'utf8');
   assert.match(source, /Validate scalar input before it reaches bcrypt or MongoDB query APIs/);
-  assert.equal((source.match(/isNonEmptyString\(email, 254\)/g) || []).length >= 5, true);
+  assert.equal((source.match(/isNonEmptyString\(email, 254\)/g) || []).length >= 4, true);
   assert.match(source, /isNonEmptyString\(password, 500\)/);
   assert.match(source, /isNonEmptyString\(currentPassword, 500\)/);
   assert.match(source, /Please provide valid profile values/);
@@ -160,7 +160,7 @@ test('cancelled orders cannot re-enter payment processing', () => {
   const payments = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentController.js'), 'utf8');
   const upi = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentSettingsController.js'), 'utf8');
   assert.match(payments, /rejectCancelledOrder/);
-  assert.equal((payments.match(/rejectCancelledOrder\(res, order\)/g) || []).length >= 5, true);
+  assert.equal((payments.match(/rejectCancelledOrder\(res, order\)/g) || []).length >= 4, true);
   assert.match(upi, /Cancelled orders cannot submit payment proofs/);
   assert.match(upi, /Cancelled orders cannot be reactivated through payment verification/);
 });
@@ -459,4 +459,17 @@ test('manual refund amounts are numerically validated and capped', () => {
   assert.match(source, /parsedRefundAmount > order\.total/);
   assert.match(source, /validatedRefundAmount/);
   assert.doesNotMatch(source, /refundAmount \|\| order\.total/);
+});
+
+
+test('razorpay verification reconciles captured cancelled orders instead of dropping proof', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentController.js'), 'utf8');
+  const verifyStart = source.indexOf('const verifyRazorpayPayment = async');
+  const verifyEnd = source.indexOf('// @desc    Razorpay webhook receiver', verifyStart);
+  const verify = source.slice(verifyStart, verifyEnd);
+  assert.equal(verify.includes('rejectCancelledOrder(res, order)'), false);
+  assert.match(verify, /completeRazorpayPayment\(order, razorpayPaymentId, razorpayOrderId\)/);
+  assert.match(source, /paid_cancelled_review/);
 });

@@ -709,8 +709,6 @@ const verifyRazorpayPayment = async (req, res) => {
     }
 
     if (!requireOrderAccess(req, res, order, guestEmail, guestAccessToken)) return;
-    if (rejectCancelledOrder(res, order)) return;
-
     if (!order.paymentInfo || order.paymentInfo.paymentId !== razorpayOrderId) {
       return res.status(400).json({ success: false, message: 'Razorpay order does not match this order' });
     }
