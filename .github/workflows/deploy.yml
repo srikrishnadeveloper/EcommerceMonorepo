@@ -45,6 +45,10 @@ jobs:
         working-directory: ./backend
         run: npm ci
 
+      - name: Audit Backend production dependencies
+        working-directory: ./backend
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Check Backend JavaScript syntax
         working-directory: ./backend
         run: |
@@ -86,6 +90,10 @@ jobs:
         working-directory: ./frontend
         run: npm ci
 
+      - name: Audit Frontend production dependencies
+        working-directory: ./frontend
+        run: npm audit --omit=dev --audit-level=high
+
       - name: Build Frontend
         working-directory: ./frontend
         run: npm run build
@@ -96,6 +104,10 @@ jobs:
       - name: Install Admin Dependencies
         working-directory: ./adminfrontend
         run: npm ci
+
+      - name: Audit Admin production dependencies
+        working-directory: ./adminfrontend
+        run: npm audit --omit=dev --audit-level=high
 
       - name: Build Admin
         working-directory: ./adminfrontend
