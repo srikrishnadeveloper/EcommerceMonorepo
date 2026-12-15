@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { sendEmail } = require('../utils/email');
+const { OTP_MAX_ATTEMPTS, generateOtp, hashOtp, otpMatches } = require('../utils/otp');
 
 const USER_TOKEN_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '90d';
 
@@ -43,20 +44,18 @@ const sendOTP = async (req, res) => {
     }
 
     // Generate 6-digit OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = generateOtp();
     const otpExpires = Date.now() + 10 * 60 * 1000; // 10 minutes
 
     // Store hashed OTP
-    const hashedOTP = crypto
-      .createHash('sha256')
-      .update(otp)
-      .digest('hex');
+    const hashedOTP = hashOtp(otp);
 
     // Store in pending verifications
     pendingVerifications.set(email.toLowerCase(), {
       otp: hashedOTP,
       otpExpires,
-      verified: false
+      verified: false,
+      attempts: 0
     });
 
     // Email content
@@ -160,13 +159,26 @@ const verifyOTP = async (req, res) => {
       });
     }
 
-    // Verify OTP
-    const hashedOTP = crypto
-      .createHash('sha256')
-      .update(otp)
-      .digest('hex');
+    // Verify OTP with a bounded attempt count. Exhausted entries are removed,
+    // forcing a fresh code rather than allowing distributed brute-force retries.
+    if ((pending.attempts || 0) >= OTP_MAX_ATTEMPTS) {
+      pendingVerifications.delete(email.toLowerCase());
+      return res.status(429).json({
+        success: false,
+        message: 'Too many invalid verification attempts. Please request a new code.'
+      });
+    }
 
-    if (pending.otp !== hashedOTP) {
+    if (!otpMatches(pending.otp, otp)) {
+      pending.attempts = (pending.attempts || 0) + 1;
+      if (pending.attempts >= OTP_MAX_ATTEMPTS) {
+        pendingVerifications.delete(email.toLowerCase());
+        return res.status(429).json({
+          success: false,
+          message: 'Too many invalid verification attempts. Please request a new code.'
+        });
+      }
+      pendingVerifications.set(email.toLowerCase(), pending);
       return res.status(400).json({
         success: false,
         message: 'Invalid verification code. Please try again.'
@@ -215,18 +227,16 @@ const resendOTP = async (req, res) => {
     }
 
     // Generate new OTP
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = generateOtp();
     const otpExpires = Date.now() + 10 * 60 * 1000;
 
-    const hashedOTP = crypto
-      .createHash('sha256')
-      .update(otp)
-      .digest('hex');
+    const hashedOTP = hashOtp(otp);
 
     pendingVerifications.set(email.toLowerCase(), {
       otp: hashedOTP,
       otpExpires,
-      verified: false
+      verified: false,
+      attempts: 0
     });
 
     // Email content
@@ -328,7 +338,8 @@ const signup = async (req, res) => {
 
     // Check if email was verified via OTP
     const pending = pendingVerifications.get(email.toLowerCase());
-    if (!pending || !pending.verified) {
+    if (!pending || !pending.verified || pending.otpExpires < Date.now()) {
+      if (pending && pending.otpExpires < Date.now()) pendingVerifications.delete(email.toLowerCase());
       return res.status(400).json({
         success: false,
         message: 'Please verify your email first before completing registration'
@@ -439,11 +450,12 @@ const forgotPassword = async (req, res) => {
     const { email } = req.body;
 
     // Get user based on email
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: String(email || '').trim().toLowerCase() });
     if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'There is no user with this email address'
+      // Do not disclose whether an account exists for the address.
+      return res.status(200).json({
+        success: true,
+        message: 'If an account exists for this email, a password reset link has been sent.'
       });
     }
 
@@ -500,7 +512,7 @@ const forgotPassword = async (req, res) => {
 
       res.status(200).json({
         success: true,
-        message: 'Password reset link sent to your email'
+        message: 'If an account exists for this email, a password reset link has been sent.'
       });
     } catch (emailError) {
       // If email fails, clear the reset token

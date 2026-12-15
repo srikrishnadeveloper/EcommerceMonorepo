@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
+const { generateOtp, hashOtp, otpMatches } = require('../utils/otp');
 
 // Address sub-schema
 const addressSchema = new mongoose.Schema({
@@ -123,12 +124,11 @@ const userSchema = new mongoose.Schema({
 // Index for faster cart item lookups/updates by product
 userSchema.index({ 'cart.product': 1 });
 
-userSchema.pre('save', async function(next) {
-  if (!this.isModified('password')) return next();
+userSchema.pre('save', async function() {
+  if (!this.isModified('password')) return;
 
   this.password = await bcrypt.hash(this.password, 12);
   this.passwordConfirm = undefined;
-  next();
 });
 
 userSchema.methods.correctPassword = async function(candidatePassword, userPassword) {
@@ -159,13 +159,10 @@ userSchema.methods.createPasswordResetToken = function() {
 // Generate 6-digit OTP for email verification
 userSchema.methods.createVerificationOTP = function() {
   // Generate 6-digit OTP
-  const otp = Math.floor(100000 + Math.random() * 900000).toString();
+  const otp = generateOtp();
   
   // Store hashed OTP
-  this.verificationOTP = crypto
-    .createHash('sha256')
-    .update(otp)
-    .digest('hex');
+  this.verificationOTP = hashOtp(otp);
   
   // OTP expires in 10 minutes
   this.verificationOTPExpires = Date.now() + 10 * 60 * 1000;
@@ -175,12 +172,7 @@ userSchema.methods.createVerificationOTP = function() {
 
 // Verify OTP
 userSchema.methods.verifyOTP = function(candidateOTP) {
-  const hashedOTP = crypto
-    .createHash('sha256')
-    .update(candidateOTP)
-    .digest('hex');
-  
-  return this.verificationOTP === hashedOTP && 
+  return otpMatches(this.verificationOTP, candidateOTP) &&
          this.verificationOTPExpires > Date.now();
 };
 

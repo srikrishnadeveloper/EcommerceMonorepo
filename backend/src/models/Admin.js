@@ -50,13 +50,12 @@ const adminSchema = new mongoose.Schema({
 });
 
 // Hash password before saving
-adminSchema.pre('save', async function(next) {
+adminSchema.pre('save', async function() {
   // Only hash if password is modified
-  if (!this.isModified('password')) return next();
+  if (!this.isModified('password')) return;
   
   // Hash password with cost of 12
   this.password = await bcrypt.hash(this.password, 12);
-  next();
 });
 
 // Method to compare passwords

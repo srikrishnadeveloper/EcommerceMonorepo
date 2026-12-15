@@ -1,10 +1,16 @@
 const sgMail = require('@sendgrid/mail');
 
 // Initialize SendGrid with API key
-sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+if (process.env.SENDGRID_API_KEY) {
+  sgMail.setApiKey(process.env.SENDGRID_API_KEY);
+}
 
 // Basic email sending function using SendGrid
 const sendEmail = async options => {
+  if (!process.env.SENDGRID_API_KEY) {
+    return { success: false, error: 'SENDGRID_API_KEY is not configured' };
+  }
+
   try {
     const msg = {
       to: options.email,
