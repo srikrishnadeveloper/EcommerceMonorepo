@@ -391,3 +391,22 @@ test('admin logout persists token revocation and middleware checks it', () => {
   assert.match(controller, /AdminTokenBlacklist\.updateOne/);
   assert.match(controller, /expiresAt: req\.adminTokenExpiresAt/);
 });
+
+test('mongo sanitizer strips operators recursively without altering valid keys', () => {
+  const { sanitizeValue } = require('../src/middleware/mongoSanitize');
+  const input = {
+    username: { $gt: '' },
+    nested: [{ 'a.b': true, safe: 'kept' }],
+    normal: 'value',
+    __proto__: { polluted: true },
+    constructor: { polluted: true }
+  };
+  sanitizeValue(input);
+  assert.deepEqual(input.username, {});
+  assert.deepEqual(input.nested, [{ safe: 'kept' }]);
+  assert.equal(input.normal, 'value');
+  assert.equal(Object.prototype.polluted, undefined);
+  assert.equal(Object.hasOwn(input, 'constructor'), false);
+  const raw = Buffer.from('{"a":1}');
+  assert.equal(sanitizeValue(raw), raw);
+});

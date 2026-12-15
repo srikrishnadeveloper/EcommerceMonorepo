@@ -16,6 +16,7 @@ const AppError = require('./src/utils/appError');
 const globalErrorHandler = require('./src/controllers/errorController');
 const { releaseStaleOrderReservations } = require('./src/utils/orderInventory');
 const { apiLimiter, authLimiter, createAccountLimiter, passwordResetLimiter, otpLimiter, contactLimiter, orderLimiter, reviewLimiter, searchLimiter } = require('./src/middleware/rateLimiter');
+const mongoSanitize = require('./src/middleware/mongoSanitize');
 
 const app = express();
 
@@ -99,6 +100,7 @@ app.use(cors({
 }));
 app.use('/api/payments/razorpay/webhook', express.raw({ type: 'application/json', limit: process.env.JSON_BODY_LIMIT || '1mb' }));
 app.use(express.json({ limit: process.env.JSON_BODY_LIMIT || '1mb' }));
+app.use(mongoSanitize);
 
 // Apply general API rate limiting, but keep admin login and stats paths unblocked.
 app.use('/api/', (req, res, next) => {
