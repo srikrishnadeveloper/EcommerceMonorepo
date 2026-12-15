@@ -10,13 +10,21 @@ exports.login = async (req, res) => {
   try {
     const { username, password } = req.body;
 
-    // Validate input
-    if (!username || !password) {
+    // Validate scalar input before it reaches the native MongoDB query API.
+    // Objects such as { "$gt": "" } must never become query operators here.
+    if (typeof username !== 'string' || typeof password !== 'string' || !username.trim() || !password) {
       return res.status(400).json({
         success: false,
         message: 'Please provide username and password'
       });
     }
+    if (username.length > 200 || password.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: 'Username or password is too long'
+      });
+    }
+    const normalizedUsername = username.trim();
 
     const adminsCollection = mongoose.connection?.db?.collection('admins');
     if (!adminsCollection) {
@@ -27,7 +35,7 @@ exports.login = async (req, res) => {
     }
 
     // Read directly from collection to avoid schema projection/validation side effects on login path
-    const admin = await adminsCollection.findOne({ username });
+    const admin = await adminsCollection.findOne({ username: normalizedUsername });
 
     if (!admin) {
       return res.status(401).json({
@@ -120,16 +128,23 @@ exports.createAdmin = async (req, res) => {
   try {
     const { username, password, name, email, priority } = req.body;
 
-    // Validate input
-    if (!username || !password) {
+    // Validate scalar input before it reaches MongoDB query operators.
+    if (typeof username !== 'string' || typeof password !== 'string' || !username.trim() || !password) {
       return res.status(400).json({
         success: false,
         message: 'Username and password are required'
       });
     }
+    if (username.length > 200 || password.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: 'Username or password is too long'
+      });
+    }
+    const normalizedUsername = username.trim();
 
     // Check if username already exists
-    const existingAdmin = await Admin.findOne({ username });
+    const existingAdmin = await Admin.findOne({ username: normalizedUsername });
     if (existingAdmin) {
       return res.status(400).json({
         success: false,
@@ -142,7 +157,7 @@ exports.createAdmin = async (req, res) => {
 
     // Create admin
     const newAdmin = await Admin.create({
-      username,
+      username: normalizedUsername,
       password,
       name,
       email,

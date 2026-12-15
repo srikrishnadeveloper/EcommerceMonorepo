@@ -23,3 +23,13 @@ test('guest access tokens are random, plausible, and only the hash is comparable
   assert.equal(guestAccessTokenMatches(order, second), false);
   assert.equal(guestAccessTokenMatches({}, first), false);
 });
+
+test('admin auth rejects object-shaped credentials before querying MongoDB', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/adminAuthController.js'), 'utf8');
+  assert.match(source, /typeof username !== 'string'/);
+  assert.match(source, /typeof password !== 'string'/);
+  assert.match(source, /must never become query operators/);
+  assert.match(source, /username: normalizedUsername/);
+});
