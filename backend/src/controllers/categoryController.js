@@ -1,11 +1,14 @@
 const Category = require('../models/Category');
 const Product = require('../models/Product');
 const escapeRegExp = require('../utils/escapeRegExp');
+const mongoose = require('mongoose');
 
 const parsePositivePage = (value) => Math.max(1, Number.parseInt(value, 10) || 1);
 const parseBoundedLimit = (value, fallback = 50, max = 100) => Math.min(max, Math.max(1, Number.parseInt(value, 10) || fallback));
 const SAFE_CATEGORY_SORT_FIELDS = new Set(['name', 'displayOrder', 'createdAt', 'updatedAt']);
 const SAFE_PRODUCT_SORT_FIELDS = new Set(['createdAt', 'updatedAt', 'price', 'rating', 'reviews', 'name']);
+
+const invalidCategoryId = (res) => res.status(400).json({ success: false, message: 'Invalid category ID' });
 
 // @desc    Get all categories with filtering and pagination
 // @route   GET /api/categories
@@ -98,6 +101,7 @@ const getCategories = async (req, res) => {
 // @access  Public
 const getCategoryById = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return invalidCategoryId(res);
     const category = await Category.findById(req.params.id);
 
     if (!category) {
@@ -139,6 +143,7 @@ const getCategoryById = async (req, res) => {
 // @access  Public
 const getCategoryProducts = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return invalidCategoryId(res);
     const category = await Category.findById(req.params.id);
 
     if (!category) {
@@ -365,6 +370,7 @@ const createCategory = async (req, res) => {
 // @access  Private
 const updateCategory = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return invalidCategoryId(res);
     const category = await Category.findById(req.params.id);
 
     if (!category) {
@@ -448,6 +454,7 @@ const updateCategory = async (req, res) => {
 // @access  Private
 const deleteCategory = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return invalidCategoryId(res);
     const category = await Category.findById(req.params.id);
 
     if (!category) {
@@ -470,6 +477,10 @@ const deleteCategory = async (req, res) => {
           productCount,
           requiresReassignment: true
         });
+      }
+
+      if (!mongoose.Types.ObjectId.isValid(reassignTo)) {
+        return res.status(400).json({ success: false, message: 'Invalid reassignment category ID' });
       }
 
       // Validate reassignment category
@@ -513,6 +524,7 @@ const deleteCategory = async (req, res) => {
 // @access  Private
 const toggleCategoryStatus = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return invalidCategoryId(res);
     const category = await Category.findById(req.params.id);
 
     if (!category) {

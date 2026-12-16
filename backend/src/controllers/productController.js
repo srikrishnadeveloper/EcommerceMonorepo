@@ -271,6 +271,10 @@ const getProductsByCategory = async (req, res) => {
     const pageNumber = parsePositivePage(page);
     const pageSize = parseBoundedLimit(limit, 10, 50);
 
+    if (!mongoose.Types.ObjectId.isValid(categoryId)) {
+      return res.status(400).json({ success: false, message: 'Invalid category ID' });
+    }
+
     const category = await Category.findById(categoryId);
     if (!category || category.status !== 'active') {
       return res.status(404).json({
@@ -584,6 +588,9 @@ const createProduct = async (req, res) => {
 // @access  Private (Admin only)
 const updateProduct = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid product ID' });
+    }
     const existingProduct = await Product.findById(req.params.id);
     if (!existingProduct) {
       return res.status(404).json({
@@ -666,6 +673,9 @@ const updateProduct = async (req, res) => {
 // @access  Private (Admin only)
 const deleteProduct = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid product ID' });
+    }
     const product = await Product.findById(req.params.id);
 
     if (!product) {

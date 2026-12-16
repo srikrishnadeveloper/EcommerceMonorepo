@@ -520,6 +520,18 @@ test('bulk email recipients are normalized and deduplicated', () => {
   ]);
 });
 
+test('category and product id parameters are validated before mongoose casts', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const categorySource = fs.readFileSync(path.resolve(__dirname, '../src/controllers/categoryController.js'), 'utf8');
+  const productSource = fs.readFileSync(path.resolve(__dirname, '../src/controllers/productController.js'), 'utf8');
+  assert.match(categorySource, /Invalid category ID/);
+  assert.match(categorySource, /Invalid reassignment category ID/);
+  assert.match(productSource, /Invalid product ID/);
+  assert.match(productSource, /ObjectId\.isValid\(categoryId\)/);
+});
+
+
 test('product size filters match nested size names', () => {
   const fs = require('node:fs');
   const path = require('node:path');
