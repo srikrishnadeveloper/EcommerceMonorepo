@@ -623,15 +623,35 @@ const updateMe = async (req, res) => {
       });
     }
 
-    // Create filtered object
+    const normalizedEmail = email ? email.trim().toLowerCase() : undefined;
+    if (normalizedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid email address'
+      });
+    }
+
+    // Create filtered object. Changing the login email invalidates the prior
+    // verification state instead of transferring trust to an unverified inbox.
     const filteredBody = {};
+    let clearEmailVerifiedAt = false;
     if (name) filteredBody.name = name.trim();
-    if (email) filteredBody.email = email.trim().toLowerCase();
+    if (normalizedEmail) {
+      filteredBody.email = normalizedEmail;
+      const currentUser = await User.findById(req.user.id).select('email');
+      if (!currentUser || currentUser.email !== normalizedEmail) {
+        filteredBody.emailVerified = false;
+        clearEmailVerifiedAt = true;
+      }
+    }
+
+    const updateOperation = { $set: filteredBody };
+    if (clearEmailVerifiedAt) updateOperation.$unset = { emailVerifiedAt: '' };
 
     // Update user document
     const updatedUser = await User.findByIdAndUpdate(
       req.user.id,
-      filteredBody,
+      updateOperation,
       {
         new: true,
         runValidators: true
@@ -643,6 +663,12 @@ const updateMe = async (req, res) => {
       data: updatedUser
     });
   } catch (error) {
+    if (error?.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: 'An account with this email already exists'
+      });
+    }
     console.error('Update me error:', error);
     res.status(500).json({
       success: false,

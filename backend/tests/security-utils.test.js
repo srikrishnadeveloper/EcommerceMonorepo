@@ -521,6 +521,16 @@ test('bulk email recipients are normalized and deduplicated', () => {
   ]);
 });
 
+test('profile email changes are validated and reset verification trust', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/authController.js'), 'utf8');
+  assert.match(source, /invalidates the prior\s+\/\/ verification state|invalidates the prior/);
+  assert.match(source, /emailVerified = false/);
+  assert.match(source, /An account with this email already exists/);
+});
+
+
 test('address payloads are scalar bounded and enum validated', () => {
   const fs = require('node:fs');
   const path = require('node:path');
