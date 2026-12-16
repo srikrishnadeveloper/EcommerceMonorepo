@@ -36,6 +36,9 @@ interface OrderTrackingData {
       state: string;
       postalCode: string;
     };
+    paymentStatus?: string;
+    paymentMethod?: string;
+    paymentSubmitted?: boolean;
   };
   tracking: TrackingStep[];
   shippingInfo?: {
@@ -170,6 +173,43 @@ const OrderTracking: React.FC = () => {
             </div>
           </div>
         </div>
+
+        {/* Payment status banner — the confusion point: a UPI payer awaiting
+            verification must never read the order as simply "unpaid". */}
+        {trackingData.order.paymentMethod && (
+          <div className={`border rounded-sm lg:rounded-lg p-3 sm:p-4 lg:p-5 mb-3 sm:mb-4 lg:mb-6 flex items-start gap-3 ${
+            trackingData.order.paymentStatus === 'paid'
+              ? 'border-green-200 bg-green-50'
+              : trackingData.order.paymentStatus === 'refunded'
+                ? 'border-gray-200 bg-gray-50'
+                : 'border-amber-200 bg-amber-50'
+          }`}>
+            <span className="text-lg leading-none mt-0.5">
+              {trackingData.order.paymentStatus === 'paid' ? '✓' : trackingData.order.paymentStatus === 'refunded' ? '↩' : '⏳'}
+            </span>
+            <div>
+              <p className={`text-sm lg:text-base font-medium ${
+                trackingData.order.paymentStatus === 'paid' ? 'text-green-900' : trackingData.order.paymentStatus === 'refunded' ? 'text-gray-800' : 'text-amber-900'
+              }`}>
+                {trackingData.order.paymentStatus === 'paid' && 'Payment confirmed'}
+                {trackingData.order.paymentStatus === 'refunded' && 'Payment refunded'}
+                {trackingData.order.paymentStatus === 'unpaid' && trackingData.order.paymentSubmitted && 'Payment received — verification in progress'}
+                {trackingData.order.paymentStatus === 'unpaid' && !trackingData.order.paymentSubmitted && trackingData.order.paymentMethod !== 'cod' && 'Payment not completed'}
+                {trackingData.order.paymentStatus === 'unpaid' && trackingData.order.paymentMethod === 'cod' && 'Cash on delivery'}
+              </p>
+              {trackingData.order.paymentStatus === 'unpaid' && trackingData.order.paymentSubmitted && (
+                <p className="text-amber-800 text-xs sm:text-sm lg:text-base mt-0.5">
+                  Your UPI payment reference has been submitted and is being verified — usually within a few hours. You don't need to pay again.
+                </p>
+              )}
+              {trackingData.order.paymentStatus === 'unpaid' && !trackingData.order.paymentSubmitted && trackingData.order.paymentMethod !== 'cod' && (
+                <p className="text-amber-800 text-xs sm:text-sm lg:text-base mt-0.5">
+                  This order hasn't been paid yet. If you already paid, submit your UPI transaction reference so we can verify it.
+                </p>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Tracking Timeline */}
         <div className="border border-gray-200 rounded-sm lg:rounded-lg p-3 sm:p-4 lg:p-6 mb-3 sm:mb-4 lg:mb-6">

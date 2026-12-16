@@ -49,7 +49,14 @@ function buildOrderTrackingPayload(order) {
       createdAt: order.createdAt,
       items: order.items,
       shippingAddress: order.shippingAddress,
-      returnRequest: order.returnRequest
+      returnRequest: order.returnRequest,
+      // Payment state is the customer's own data and the single biggest source
+      // of tracking-page confusion: a UPI payer whose transfer is awaiting
+      // admin verification would otherwise just read "unpaid" and assume the
+      // payment failed. Only non-sensitive fields — never transaction ids.
+      paymentStatus: order.paymentStatus,
+      paymentMethod: order.paymentInfo?.method || null,
+      paymentSubmitted: Boolean(order.paymentInfo?.upiTransactionId),
     },
     tracking: trackingTimeline,
     shippingInfo: order.shippingInfo
