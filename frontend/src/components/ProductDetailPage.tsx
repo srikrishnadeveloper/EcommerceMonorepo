@@ -678,7 +678,7 @@ const ProductDetailPage: React.FC = () => {
             </svg>
             <div className="min-w-0">
               <h4 className="font-semibold text-black text-xs sm:text-sm lg:text-base" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Delivery Time</h4>
-              <p className="text-xs lg:text-sm text-gray-600" style={{ fontFamily: "'Albert Sans', sans-serif" }}>12–26 days international, 3–6 USA</p>
+              <p className="text-xs lg:text-sm text-gray-600" style={{ fontFamily: "'Albert Sans', sans-serif" }}>3–7 day delivery across India</p>
             </div>
           </div>
           <div className="flex items-center gap-2 sm:gap-3 lg:gap-4 p-2 sm:p-3 lg:p-6 border border-gray-200 rounded-lg hover:shadow-md transition-shadow">
@@ -695,8 +695,8 @@ const ProductDetailPage: React.FC = () => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.031 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
             <div className="min-w-0">
-              <h4 className="font-semibold text-black text-xs sm:text-sm lg:text-base" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Guarantee Safe Checkout</h4>
-              <p className="text-xs lg:text-sm text-gray-600" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Secure payment processing</p>
+              <h4 className="font-semibold text-black text-xs sm:text-sm lg:text-base" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Secure checkout</h4>
+              <p className="text-xs lg:text-sm text-gray-600" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Encrypted payment and protected order data</p>
             </div>
           </div>
         </div>
