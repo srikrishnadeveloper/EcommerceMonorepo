@@ -339,7 +339,7 @@ const verifyUPIPayment = async (req, res) => {
         action: 'Payment Verified',
         details: `UPI payment verified. Transaction ID: ${escapeHtml(order.paymentInfo.upiTransactionId)}`,
         performedAt: new Date(),
-        performedBy: 'Admin',
+        performedBy: req.admin?.username || req.admin?.name || 'Admin',
         notificationSent: true
       });
       
@@ -427,7 +427,7 @@ const verifyUPIPayment = async (req, res) => {
         action: 'Payment Rejected',
         details: notes || 'Payment could not be verified',
         performedAt: new Date(),
-        performedBy: 'Admin',
+        performedBy: req.admin?.username || req.admin?.name || 'Admin',
         notificationSent: true
       });
       
