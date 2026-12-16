@@ -121,7 +121,7 @@ jobs:
 
       - name: Type-check Admin
         working-directory: ./adminfrontend
-        run: npx tsc --noEmit
+        run: npx tsc -p tsconfig.app.json --noEmit
 
       - name: Build Admin
         working-directory: ./adminfrontend

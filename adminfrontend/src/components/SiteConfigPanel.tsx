@@ -98,7 +98,7 @@ const SiteConfigPanel: React.FC = () => {
         console.error('Failed to load config:', response.status, errorData);
         toast.error(`Failed to load site configuration: ${response.status}`);
       }
-    } catch {
+    } catch (error) {
       console.error('Error loading config:', error);
       toast.error('Error loading site configuration');
     } finally {
@@ -140,7 +140,7 @@ const SiteConfigPanel: React.FC = () => {
         console.error('Save request failed:', response.status, errorData);
         toast.error(`Failed to save site configuration: ${response.status}`);
       }
-    } catch {
+    } catch (error) {
       console.error('Error saving config:', error);
       toast.error('Error saving site configuration');
     } finally {
@@ -250,7 +250,7 @@ const SiteConfigPanel: React.FC = () => {
       setConfig(parsedConfig);
       setJsonError(null);
       setHasUnsavedChanges(true);
-    } catch {
+    } catch (error) {
       setJsonError((error as Error).message);
     }
   };
@@ -260,7 +260,7 @@ const SiteConfigPanel: React.FC = () => {
       const formatted = JSON.stringify(JSON.parse(jsonEditorValue), null, 2);
       setJsonEditorValue(formatted);
       setJsonError(null);
-    } catch {
+    } catch (error) {
       setJsonError((error as Error).message);
     }
   };
@@ -288,7 +288,7 @@ const SiteConfigPanel: React.FC = () => {
         setConfig(importedConfig);
         setHasUnsavedChanges(true);
         toast.success('Configuration imported successfully!');
-      } catch {
+      } catch (error) {
         toast.error('Invalid JSON file');
       }
     };

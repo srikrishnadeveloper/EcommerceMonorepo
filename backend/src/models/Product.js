@@ -170,12 +170,26 @@ const productSchema = new Schema({
     default: false
   },
   
+  // Searchable tags used by filtering, text search, and the admin catalog UI
+  tags: {
+    type: [String],
+    default: [],
+    validate: {
+      validator: (tags) => Array.isArray(tags) && tags.length <= 20 && tags.every((tag) => typeof tag === 'string' && tag.length <= 50),
+      message: 'Products support at most 20 tags of 50 characters each'
+    }
+  },
+
   // Marketing flags
   bestseller: {
     type: Boolean,
     default: false
   },
   hotDeal: {
+    type: Boolean,
+    default: false
+  },
+  featured: {
     type: Boolean,
     default: false
   }
@@ -190,6 +204,7 @@ productSchema.index({ price: 1 }); // Price sorting
 productSchema.index({ rating: -1 }); // Rating sorting
 productSchema.index({ bestseller: 1 }); // Bestseller filtering
 productSchema.index({ hotDeal: 1 }); // Hot Deal filtering
+productSchema.index({ featured: 1 }); // Featured filtering
 productSchema.index({ inStock: 1 }); // Stock filtering
 
 // Virtual for calculating discount percentage

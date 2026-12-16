@@ -97,7 +97,7 @@ const BulkEmailSender: React.FC = () => {
         console.error('Preview failed:', data);
         toast.error('Failed to generate preview');
       }
-    } catch {
+    } catch (error) {
       console.error('Preview error:', error);
       const errorMsg = error instanceof Error ? error.message : 'Unknown error';
       toast.error(`Failed to generate preview: ${errorMsg}`);
@@ -130,7 +130,7 @@ const BulkEmailSender: React.FC = () => {
       } else {
         toast.error(data.data?.errors?.[0]?.error || 'Failed to send test email');
       }
-    } catch {
+    } catch (error) {
       toast.error('Failed to send test email');
     } finally {
       setIsTesting(false);
@@ -210,7 +210,7 @@ const BulkEmailSender: React.FC = () => {
       } else {
         toast.error(data.message || 'Failed to send emails');
       }
-    } catch {
+    } catch (error) {
       toast.error('Failed to send emails');
     } finally {
       setIsSending(false);

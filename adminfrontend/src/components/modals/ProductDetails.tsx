@@ -2,22 +2,7 @@ import React from 'react';
 import { Button } from '../ui/button';
 import { X, Star, Package, Tag, Info } from 'lucide-react';
 import { getImageUrl } from '../../utils/imageUrl';
-
-interface Product {
-  _id: string;
-  name: string;
-  description: string;
-  price: number;
-  originalPrice: number;
-  category: string;
-  categoryId: string;
-  inStock: boolean;
-  bestseller: boolean;
-  featured: boolean;
-  rating: number;
-  reviews: number;
-  images: string[];
-}
+import type { Product } from '../../types';
 
 interface ProductDetailsProps {
   isOpen: boolean;

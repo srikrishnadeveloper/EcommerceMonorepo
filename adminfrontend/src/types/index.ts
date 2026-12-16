@@ -73,6 +73,9 @@ export interface Product {
   categoryId: string;
   inStock: boolean;
   hotDeal: boolean;
+  bestseller?: boolean;
+  featured?: boolean;
+  tags?: string[];
   rating: number;
   reviews: number;
   images: string[];

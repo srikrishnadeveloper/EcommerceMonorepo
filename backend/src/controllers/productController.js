@@ -23,6 +23,7 @@ const getAllProducts = async (req, res) => {
       limit = 10,
       category,
       hotDeal,
+      featured,
       bestseller,
       inStock,
       minPrice,
@@ -79,6 +80,7 @@ const getAllProducts = async (req, res) => {
     }
 
     if (hotDeal === 'true') filter.hotDeal = true;
+    if (featured === 'true') filter.featured = true;
     if (bestseller === 'true') filter.bestseller = true;
     if (inStock === 'true') filter.inStock = true;
 
@@ -370,6 +372,33 @@ const getBestsellerProducts = async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Error fetching bestseller products',
+      error: error.message
+    });
+  }
+};
+
+// @desc    Get featured products
+// @route   GET /api/products/featured
+// @access  Public
+const getFeaturedProducts = async (req, res) => {
+  try {
+    const { limit = 8 } = req.query;
+    const activeCategoryIds = await getActiveCategoryIds();
+
+    const products = await Product.find({ featured: true, inStock: true, categoryId: { $in: activeCategoryIds } })
+      .sort({ rating: -1, reviews: -1 })
+      .limit(parseBoundedLimit(limit, 8, 20));
+
+    res.json({
+      success: true,
+      data: products,
+      count: products.length
+    });
+  } catch (error) {
+    console.error('Error fetching featured products:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching featured products',
       error: error.message
     });
   }
@@ -717,11 +746,16 @@ const deleteProduct = async (req, res) => {
 // @access  Private (Admin only)
 const updateProductStatus = async (req, res) => {
   try {
-    const { hotDeal, bestseller, inStock } = req.body;
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid product ID' });
+    }
+
+    const { hotDeal, bestseller, featured, inStock } = req.body;
     const updateFields = {};
-    
+
     if (hotDeal !== undefined) updateFields.hotDeal = hotDeal;
     if (bestseller !== undefined) updateFields.bestseller = bestseller;
+    if (featured !== undefined) updateFields.featured = featured;
     if (inStock !== undefined) updateFields.inStock = inStock;
 
     const product = await Product.findByIdAndUpdate(
@@ -758,6 +792,7 @@ module.exports = {
   getProductsByCategory,
   getHotDealProducts,
   getBestsellerProducts,
+  getFeaturedProducts,
   searchProducts,
   getProductStats,
   getRelatedProducts,

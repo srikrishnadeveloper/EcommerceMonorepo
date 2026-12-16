@@ -342,10 +342,10 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       images: [],
       colors: [],
       sizes: [],
-      features: [],
       specifications: {},
       tags: [],
       inStock: true,
+      hotDeal: false,
       bestseller: false,
       featured: false
     };

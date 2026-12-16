@@ -609,6 +609,7 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             )}
 
             {/* Notes tab hidden - as per user request */}
+            // eslint-disable-next-line no-constant-binary-expression -- notes tab intentionally hidden per user request
             {false && activeTab === 'notes' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">

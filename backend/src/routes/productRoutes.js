@@ -6,6 +6,7 @@ const {
   getProductsByCategory,
   getHotDealProducts,
   getBestsellerProducts,
+  getFeaturedProducts,
   searchProducts,
   getProductStats,
   getRelatedProducts,
@@ -22,6 +23,9 @@ router.get('/hotdeals', getHotDealProducts);
 
 // Route: GET /api/products/bestsellers
 router.get('/bestsellers', getBestsellerProducts);
+
+// Route: GET /api/products/featured
+router.get('/featured', getFeaturedProducts);
 
 // Route: GET /api/products/search
 router.get('/search', searchProducts);
