@@ -528,6 +528,8 @@ const CheckoutPage: React.FC = () => {
                     </label>
                     <input
                       type="text"
+                      name="firstName"
+                      autoComplete="given-name"
                       value={billingDetails.firstName}
                       onChange={(e) => handleInputChange('firstName', e.target.value)}
                       className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
@@ -539,6 +541,8 @@ const CheckoutPage: React.FC = () => {
                     </label>
                     <input
                       type="text"
+                      name="lastName"
+                      autoComplete="family-name"
                       value={billingDetails.lastName}
                       onChange={(e) => handleInputChange('lastName', e.target.value)}
                       className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
@@ -554,6 +558,8 @@ const CheckoutPage: React.FC = () => {
                     </label>
                     <input
                       type="tel"
+                      name="phone"
+                      autoComplete="tel"
                       value={billingDetails.phone}
                       onChange={(e) => handleInputChange('phone', e.target.value)}
                       className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
@@ -565,6 +571,8 @@ const CheckoutPage: React.FC = () => {
                     </label>
                     <input
                       type="email"
+                      name="email"
+                      autoComplete="email"
                       value={billingDetails.email}
                       onChange={(e) => handleInputChange('email', e.target.value)}
                       className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
@@ -579,6 +587,8 @@ const CheckoutPage: React.FC = () => {
                   </label>
                   <input
                     type="text"
+                    name="address"
+                    autoComplete="street-address"
                     value={billingDetails.address}
                     onChange={(e) => handleInputChange('address', e.target.value)}
                     className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
@@ -593,6 +603,7 @@ const CheckoutPage: React.FC = () => {
                     </label>
                     <input
                       type="text"
+                      name="city"
                       autoComplete="address-level2"
                       value={billingDetails.city}
                       onChange={(e) => handleInputChange('city', e.target.value)}
@@ -605,6 +616,7 @@ const CheckoutPage: React.FC = () => {
                     </label>
                     <input
                       type="text"
+                      name="state"
                       autoComplete="address-level1"
                       value={billingDetails.state}
                       onChange={(e) => handleInputChange('state', e.target.value)}
@@ -621,6 +633,7 @@ const CheckoutPage: React.FC = () => {
                     </label>
                     <input
                       type="text"
+                      name="postalCode"
                       inputMode="numeric"
                       autoComplete="postal-code"
                       value={billingDetails.postalCode}
@@ -634,6 +647,7 @@ const CheckoutPage: React.FC = () => {
                     </label>
                     <input
                       type="text"
+                      name="country"
                       autoComplete="country-name"
                       value={billingDetails.country}
                       onChange={(e) => handleInputChange('country', e.target.value)}
@@ -648,6 +662,7 @@ const CheckoutPage: React.FC = () => {
                     Order notes (optional)
                   </label>
                   <textarea
+                    name="orderNotes"
                     value={billingDetails.orderNotes}
                     onChange={(e) => handleInputChange('orderNotes', e.target.value)}
                     rows={3}
