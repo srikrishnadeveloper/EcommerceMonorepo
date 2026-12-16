@@ -70,6 +70,7 @@ const PaymentManagement: React.FC = () => {
   const [selectedOrder, setSelectedOrder] = useState<PendingOrder | null>(null);
   const [verificationNotes, setVerificationNotes] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<{ orderId: string; verified: boolean } | null>(null);
   const [showImageSelector, setShowImageSelector] = useState(false);
 
   useEffect(() => {
@@ -193,7 +194,14 @@ const PaymentManagement: React.FC = () => {
     }
   };
 
-  const handleVerifyPayment = async (orderId: string, verified: boolean) => {
+  const handleVerifyPayment = async (orderId: string, verified: boolean, confirmed = false) => {
+    // Money-moving actions need a deliberate second click: a misclick that
+    // marks an unpaid order as paid ships product without money received.
+    if (!confirmed) {
+      setPendingConfirm({ orderId, verified });
+      return;
+    }
+    setPendingConfirm(null);
     try {
       const token = localStorage.getItem('adminToken');
       
@@ -587,15 +595,27 @@ const PaymentManagement: React.FC = () => {
                       <Eye className="h-4 w-4 mr-2" />
                       {selectedOrder?._id === order._id ? 'Hide Details' : 'View Details'}
                     </Button>
-                    <Button
-                      variant="default"
-                      size="sm"
-                      className="bg-green-600 hover:bg-green-700"
-                      onClick={() => handleVerifyPayment(order._id, true)}
-                    >
-                      <CheckCircle className="h-4 w-4 mr-2" />
-                      Verify
-                    </Button>
+                    {pendingConfirm?.orderId === order._id && pendingConfirm.verified ? (
+                      <Button
+                        variant="default"
+                        size="sm"
+                        className="bg-green-700 hover:bg-green-800 ring-2 ring-green-300"
+                        onClick={() => handleVerifyPayment(order._id, true, true)}
+                      >
+                        <CheckCircle className="h-4 w-4 mr-2" />
+                        Confirm ₹{order.total.toFixed(2)} received?
+                      </Button>
+                    ) : (
+                      <Button
+                        variant="default"
+                        size="sm"
+                        className="bg-green-600 hover:bg-green-700"
+                        onClick={() => handleVerifyPayment(order._id, true)}
+                      >
+                        <CheckCircle className="h-4 w-4 mr-2" />
+                        Verify
+                      </Button>
+                    )}
                     <Button
                       variant="destructive"
                       size="sm"
@@ -634,6 +654,33 @@ const PaymentManagement: React.FC = () => {
                         rows={2}
                         className="w-full px-4 py-2 bg-input border border-border rounded-md text-foreground resize-none"
                       />
+                    </div>
+
+                    <div className="mt-3 flex items-center gap-3">
+                      {pendingConfirm?.orderId === order._id && !pendingConfirm.verified ? (
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          className="ring-2 ring-red-300"
+                          onClick={() => handleVerifyPayment(order._id, false, true)}
+                        >
+                          <XCircle className="h-4 w-4 mr-2" />
+                          Confirm rejection?
+                        </Button>
+                      ) : (
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          disabled={!verificationNotes.trim()}
+                          onClick={() => handleVerifyPayment(order._id, false)}
+                        >
+                          <XCircle className="h-4 w-4 mr-2" />
+                          Reject payment
+                        </Button>
+                      )}
+                      {!verificationNotes.trim() && (
+                        <span className="text-xs text-muted-foreground">A reason is required to reject — the customer sees it.</span>
+                      )}
                     </div>
 
                     <div className="mt-4 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
