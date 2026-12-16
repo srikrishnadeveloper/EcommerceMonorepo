@@ -25,6 +25,8 @@ import {
   CreditCard,
   Image,
   Shield,
+  TrendingUp,
+  FileText,
 } from 'lucide-react';
 import ProductModal from './modals/ProductModal';
 import ProductDetails from './modals/ProductDetails';
@@ -40,6 +42,8 @@ const PaymentManagement = React.lazy(() => import('../pages/PaymentManagement'))
 const ImageManagement = React.lazy(() => import('../pages/ImageManagement'));
 const AdminManagement = React.lazy(() => import('../pages/AdminManagement'));
 const SiteConfigPanel = React.lazy(() => import('./SiteConfigPanel'));
+const OrderAnalytics = React.lazy(() => import('../pages/OrderAnalytics'));
+const AboutUsManagement = React.lazy(() => import('../pages/AboutUsManagement'));
 import type { Product, Category } from '../types';
 
 interface DashboardProps {
@@ -470,6 +474,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
               <Download className="text-muted-foreground group-hover:text-foreground mr-3 h-5 w-5" />
               Export Reports
             </button>
+            <button
+              onClick={() => setCurrentSection('order-insights')}
+              className={`${currentSection === 'order-insights' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'} group flex items-center px-3 py-2 text-sm font-medium rounded-md w-full text-left`}
+            >
+              <TrendingUp className="text-muted-foreground group-hover:text-foreground mr-3 h-5 w-5" />
+              Order Insights
+            </button>
           </div>
           
           <div className="mt-4 pt-4 border-t border-border space-y-1">
@@ -479,6 +490,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             >
               <Settings className="text-muted-foreground group-hover:text-foreground mr-3 h-5 w-5" />
               Settings
+            </button>
+            <button
+              onClick={() => setCurrentSection('about-page')}
+              className={`${currentSection === 'about-page' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'} group flex items-center px-3 py-2 text-sm font-medium rounded-md w-full text-left`}
+            >
+              <FileText className="text-muted-foreground group-hover:text-foreground mr-3 h-5 w-5" />
+              About Page
             </button>
             {/* Admin Management - Only for Priority 1 */}
             {currentAdmin?.priority === 1 && (
@@ -534,6 +552,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                 {currentSection === 'coupons' && 'Coupons'}
                 {currentSection === 'reviews' && 'Review Moderation'}
                 {currentSection === 'export' && 'Export Reports'}
+                {currentSection === 'order-insights' && 'Order Insights'}
+                {currentSection === 'about-page' && 'About Page Content'}
               </h1>
             </div>
             
@@ -782,6 +802,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             <SiteConfigPanel />
           )}
 
+          {currentSection === 'order-insights' && <OrderAnalytics />}
+          {currentSection === 'about-page' && <AboutUsManagement />}
           {currentSection === 'admin-management' && <AdminManagement />}
           </React.Suspense>
         </main>
