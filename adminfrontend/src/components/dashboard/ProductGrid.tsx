@@ -60,7 +60,7 @@ const ProductGrid: React.FC<ProductGridProps> = ({ products, onView, onEdit, onD
             </div>
             
             {/* Stock Status */}
-            <div className="absolute top-3 right-3">
+            <div className="absolute top-3 right-3 flex flex-col items-end space-y-1">
               <span className={`inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-medium backdrop-blur-sm ${
                 product.inStock 
                   ? 'bg-green-500/10 text-green-400 border border-green-500/20' 
@@ -68,6 +68,16 @@ const ProductGrid: React.FC<ProductGridProps> = ({ products, onView, onEdit, onD
               }`}>
                 {product.inStock ? 'In Stock' : 'Out of Stock'}
               </span>
+              {product.trackInventory !== false && typeof product.stockQuantity === 'number' && (
+                <span className={`inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-medium backdrop-blur-sm ${
+                  product.stockQuantity <= (product.lowStockThreshold ?? 5)
+                    ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
+                    : 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
+                }`}>
+                  {product.stockQuantity} left
+                  {(product.reservedQuantity ?? 0) > 0 && ` (+${product.reservedQuantity} held)`}
+                </span>
+              )}
             </div>
           </div>
 
