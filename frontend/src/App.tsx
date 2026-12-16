@@ -16,6 +16,7 @@ const FAQPage = React.lazy(() => import('./components/FAQPage.tsx'));
 const ProductListingPage = React.lazy(() => import('./components/ProductListingPage.tsx'));
 const ProductDetailPage = React.lazy(() => import('./components/ProductDetailPage.tsx'));
 const WishlistPage = React.lazy(() => import('./pages/WishlistPage'));
+const AccountPage = React.lazy(() => import('./components/AccountPage'));
 const CartPage = React.lazy(() => import('./pages/CartPage'));
 const CheckoutPage = React.lazy(() => import('./pages/CheckoutPage'));
 const UPIPaymentPage = React.lazy(() => import('./pages/UPIPaymentPage'));
@@ -105,6 +106,7 @@ const App: React.FC = () => {
           <Route path="/product/:id" element={<ProductDetailPage />} />
           <Route path="/shop" element={<ProductListingPage />} />
           <Route path="/wishlist" element={<WishlistPage />} />
+          <Route path="/account" element={<AccountPage />} />
           <Route path="/cart" element={<CartPage />} />
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/upi-payment" element={<UPIPaymentPage />} />

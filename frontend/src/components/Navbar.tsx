@@ -270,7 +270,7 @@ const Navbar: React.FC = () => {
 
           {/* Account Icon - orders when signed in, sign-in otherwise */}
           <Link
-            to={isLoggedIn ? '/orders' : '/login'}
+            to={isLoggedIn ? '/account' : '/login'}
             className="p-2 hover:bg-gray-100 rounded-full transition-colors duration-200 relative hidden lg:block"
             aria-label={isLoggedIn ? 'Your orders' : 'Sign in'}
             title={isLoggedIn ? 'Your orders' : 'Sign in'}
@@ -429,7 +429,7 @@ const Navbar: React.FC = () => {
             {/* Account links */}
             <div className="mb-2">
               <Link
-                to={isLoggedIn ? '/orders' : '/login'}
+                to={isLoggedIn ? '/account' : '/login'}
                 className="w-full flex items-center justify-between py-2 text-left font-medium text-gray-900 hover:text-black transition-colors"
                 onClick={() => { setIsSidebarOpen(false); window.scrollTo(0, 0); }}
               >
