@@ -116,16 +116,27 @@ const getAllProducts = async (req, res) => {
       filter.tags = { $in: tagArray.map(t => new RegExp(escapeRegExp(t), 'i')) };
     }
 
-    // Text search with regex fallback
+    // Text search, tokenized: shoppers type "roasted cashew" and expect it to
+    // match "Cashew — Roasted" even though the words are neither contiguous
+    // nor in order. Each whitespace-separated token must match at least one
+    // field (AND across tokens, OR across fields); the full untokenized string
+    // is also accepted as a contiguous phrase so exact-phrase intent keeps
+    // working. Tokens are regex-escaped individually.
     if (search) {
-      // Use regex for partial matching (more flexible than $text)
-      const searchRegex = new RegExp(escapeRegExp(search), 'i');
-      filter.$or = [
-        { name: searchRegex },
-        { description: searchRegex },
-        { category: searchRegex },
-        { tags: searchRegex }
-      ];
+      const fields = ['name', 'description', 'category', 'tags'];
+      const tokens = search.trim().split(/\s+/).filter(Boolean).slice(0, 8);
+      const perToken = tokens.map((token) => {
+        const tokenRegex = new RegExp(escapeRegExp(token), 'i');
+        return { $or: fields.map((field) => ({ [field]: tokenRegex })) };
+      });
+      const phraseRegex = new RegExp(escapeRegExp(search.trim()), 'i');
+      filter.$and = filter.$and || [];
+      filter.$and.push({
+        $or: [
+          { $and: perToken },
+          ...fields.map((field) => ({ [field]: phraseRegex })),
+        ],
+      });
     }
 
     // Build sort object
