@@ -43,6 +43,59 @@ const ChevronIcon = ({ isOpen }: { isOpen: boolean }) => (
   </svg>
 );
 
+const AccordionSection = ({ 
+  id, 
+  label, 
+  icon,
+  children,
+  expandedSection,
+  onToggle,
+}: { 
+  id: string; 
+  label: string; 
+  icon: React.ReactNode;
+  children: React.ReactNode;
+  expandedSection: string | null;
+  onToggle: (id: string) => void;
+}) => {
+  const isOpen = expandedSection === id;
+  const isLogout = id === 'logout';
+  const isWishlist = id === 'wishlist';
+  
+  return (
+    <div className="border border-gray-200 rounded-lg lg:rounded-xl overflow-hidden bg-white">
+      <button
+        onClick={() => onToggle(id)}
+        className={`w-full flex items-center justify-between px-4 sm:px-5 lg:px-6 py-4 lg:py-5 text-left transition-colors ${
+          isOpen ? 'bg-gray-50' : 'hover:bg-gray-50'
+        } ${isLogout ? 'text-red-600 hover:bg-red-50' : ''}`}
+      >
+        <div className="flex items-center gap-3 lg:gap-4">
+          <span className={`${isLogout ? 'text-red-500' : 'text-gray-500'}`}>
+            {icon}
+          </span>
+          <span className={`font-medium text-sm sm:text-base lg:text-lg ${isLogout ? 'text-red-600' : 'text-gray-800'}`}>
+            {label}
+          </span>
+        </div>
+        {!isLogout && !isWishlist && (
+          <ChevronIcon isOpen={isOpen} />
+        )}
+        {isWishlist && (
+          <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+          </svg>
+        )}
+      </button>
+      {!isLogout && !isWishlist && isOpen && (
+        <div className="px-4 sm:px-5 lg:px-6 py-4 lg:py-5 border-t border-gray-100 bg-white">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const AccountPage = () => {
   const navigate = useNavigate();
   const [expandedSection, setExpandedSection] = useState<string | null>('dashboard');
@@ -822,54 +875,7 @@ const AccountPage = () => {
   );
 
   // Accordion Section Component
-  const AccordionSection = ({ 
-    id, 
-    label, 
-    icon,
-    children 
-  }: { 
-    id: string; 
-    label: string; 
-    icon: React.ReactNode;
-    children: React.ReactNode;
-  }) => {
-    const isOpen = expandedSection === id;
-    const isLogout = id === 'logout';
-    const isWishlist = id === 'wishlist';
-    
-    return (
-      <div className="border border-gray-200 rounded-lg lg:rounded-xl overflow-hidden bg-white">
-        <button
-          onClick={() => handleSectionToggle(id)}
-          className={`w-full flex items-center justify-between px-4 sm:px-5 lg:px-6 py-4 lg:py-5 text-left transition-colors ${
-            isOpen ? 'bg-gray-50' : 'hover:bg-gray-50'
-          } ${isLogout ? 'text-red-600 hover:bg-red-50' : ''}`}
-        >
-          <div className="flex items-center gap-3 lg:gap-4">
-            <span className={`${isLogout ? 'text-red-500' : 'text-gray-500'}`}>
-              {icon}
-            </span>
-            <span className={`font-medium text-sm sm:text-base lg:text-lg ${isLogout ? 'text-red-600' : 'text-gray-800'}`}>
-              {label}
-            </span>
-          </div>
-          {!isLogout && !isWishlist && (
-            <ChevronIcon isOpen={isOpen} />
-          )}
-          {isWishlist && (
-            <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-            </svg>
-          )}
-        </button>
-        {!isLogout && !isWishlist && isOpen && (
-          <div className="px-4 sm:px-5 lg:px-6 py-4 lg:py-5 border-t border-gray-100 bg-white">
-            {children}
-          </div>
-        )}
-      </div>
-    );
-  };
+
 
   if (loading) {
     return (
@@ -912,7 +918,7 @@ const AccountPage = () => {
       <div className="max-w-3xl lg:max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 lg:py-10">
         <div className="space-y-3 lg:space-y-4">
           {/* Dashboard Section */}
-          <AccordionSection 
+          <AccordionSection expandedSection={expandedSection} onToggle={handleSectionToggle}
             id="dashboard" 
             label="Dashboard"
             icon={
@@ -925,7 +931,7 @@ const AccountPage = () => {
           </AccordionSection>
 
           {/* Orders Section */}
-          <AccordionSection 
+          <AccordionSection expandedSection={expandedSection} onToggle={handleSectionToggle}
             id="orders" 
             label="Orders"
             icon={
@@ -938,7 +944,7 @@ const AccountPage = () => {
           </AccordionSection>
 
           {/* Addresses Section */}
-          <AccordionSection 
+          <AccordionSection expandedSection={expandedSection} onToggle={handleSectionToggle}
             id="addresses" 
             label="Addresses"
             icon={
@@ -952,7 +958,7 @@ const AccountPage = () => {
           </AccordionSection>
 
           {/* Account Details Section */}
-          <AccordionSection 
+          <AccordionSection expandedSection={expandedSection} onToggle={handleSectionToggle}
             id="account-details" 
             label="Account Details"
             icon={
@@ -965,7 +971,7 @@ const AccountPage = () => {
           </AccordionSection>
 
           {/* Wishlist Link */}
-          <AccordionSection 
+          <AccordionSection expandedSection={expandedSection} onToggle={handleSectionToggle}
             id="wishlist" 
             label="Wishlist"
             icon={
@@ -978,7 +984,7 @@ const AccountPage = () => {
           </AccordionSection>
 
           {/* Logout Section */}
-          <AccordionSection 
+          <AccordionSection expandedSection={expandedSection} onToggle={handleSectionToggle}
             id="logout" 
             label="Logout"
             icon={

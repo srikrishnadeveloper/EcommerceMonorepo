@@ -563,7 +563,8 @@ test('address payloads are scalar bounded and enum validated', () => {
   const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/addressController.js'), 'utf8');
   assert.match(source, /validateAddressPayload/);
   assert.match(source, /ADDRESS_LIMITS/);
-  assert.match(source, /Home', 'Work', 'Other/);
+  assert.match(source, /'home', 'work', 'other'/);
+  assert.match(source, /toLowerCase\(\)/);
   assert.match(source, /typeof body\.isDefault !== 'boolean'/);
 });
 

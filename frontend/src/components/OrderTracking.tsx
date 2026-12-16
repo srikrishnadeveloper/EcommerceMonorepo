@@ -27,6 +27,7 @@ interface OrderTrackingData {
       image?: string;
       selectedColor?: string;
       selectedSize?: string;
+    itemTotal?: number;
     }>;
     shippingAddress: {
       fullName: string;

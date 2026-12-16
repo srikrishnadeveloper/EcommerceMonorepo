@@ -24,7 +24,7 @@ function validateAddressPayload(body, requireComplete) {
       : validOptionalString(value, maxLength, requiredField);
     if (!valid) return false;
   }
-  if (body?.label !== undefined && !['Home', 'Work', 'Other'].includes(body.label)) return false;
+  if (body?.label !== undefined && !['home', 'work', 'other'].includes(String(body.label).toLowerCase())) return false;
   if (body?.isDefault !== undefined && typeof body.isDefault !== 'boolean') return false;
   return true;
 }
@@ -81,7 +81,7 @@ const addAddress = async (req, res) => {
     }
 
     const newAddress = {
-      label: label || 'Home',
+      label: label ? label.charAt(0).toUpperCase() + label.slice(1).toLowerCase() : 'Home',
       fullName,
       phone,
       addressLine1,
@@ -149,7 +149,7 @@ const updateAddress = async (req, res) => {
 
     // Update address fields
     const address = user.addresses[addressIndex];
-    if (label !== undefined) address.label = label;
+    if (label !== undefined) address.label = label.charAt(0).toUpperCase() + label.slice(1).toLowerCase();
     if (fullName !== undefined) address.fullName = fullName;
     if (phone !== undefined) address.phone = phone;
     if (addressLine1 !== undefined) address.addressLine1 = addressLine1;

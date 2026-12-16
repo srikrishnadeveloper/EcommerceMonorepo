@@ -17,6 +17,7 @@ const TITLES = {
   '/upi-payment': `UPI Payment — ${SITE}`,
   '/order-confirmation': `Order Confirmation — ${SITE}`,
   '/orders': `Your Orders — ${SITE}`,
+  '/account': `My Account — ${SITE}`,
   '/login': `Sign In — ${SITE}`,
   '/signup': `Create Account — ${SITE}`,
   '/logout': `Sign Out — ${SITE}`,
