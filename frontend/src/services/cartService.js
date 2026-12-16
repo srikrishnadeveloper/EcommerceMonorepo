@@ -94,7 +94,10 @@ class CartService {
       (it) => String(it.productId) === pid && it.selectedColor === selectedColor && it.selectedSize === selectedSize
     );
 
-    // --- Cart total limit: ₹2,000 ---
+    // --- Cart merchandise limit: ₹2,000 (subtotal, not including shipping) ---
+    // NOTE: this is client-side-only UX enforcement — the server has no such
+    // cap, so a crafted API request bypasses it entirely. If the cap is a real
+    // business rule it must be re-implemented server-side to mean anything.
     // Calculate what the price would be for this item
     let itemPrice = productData?.price || 0;
     if (!itemPrice && existing) {
@@ -110,7 +113,7 @@ class CartService {
     }
     }
 
-    const currentTotal = buildCartResponse(items).data.total;
+    const currentTotal = buildCartResponse(items).data.subtotal;
     const addedCost = itemPrice * quantity;
     // Allow updating existing item quantity only if it was already in cart
     if (!existing && currentTotal + addedCost > 2000) {
