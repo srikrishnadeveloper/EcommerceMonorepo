@@ -33,11 +33,11 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_EXPIRES_IN
-        value: 90d
+        value: 7d
       - key: ADMIN_TOKEN_EXPIRES_IN
         value: 12h
       - key: JWT_COOKIE_EXPIRES_IN
-        value: "90"
+        value: "7"
       - key: FRONTEND_URL
         sync: false
       - key: ALLOWED_ORIGINS
