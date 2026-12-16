@@ -1,3 +1,4 @@
+import { isValidPhone, isValidPostalCode } from '../utils/addressValidation';
 import axios from 'axios';
 import { Address, AddressValidationResult, AddressFormData } from '../types/Address';
 
@@ -117,13 +118,13 @@ class AddressService {
     });
 
     // Validate phone number format
-    if (address.phone && !/^\+?[\d\s\-\(\)]{10,}$/.test(address.phone.replace(/\s/g, ''))) {
-      errors.phone = 'Please enter a valid phone number';
+    if (address.phone && !isValidPhone(address.phone)) {
+      errors.phone = 'Please enter a valid phone number (7-15 digits)';
     }
 
-    // Validate postal code format (Indian - 6 digits)
-    if (address.postalCode && !/^\d{6}$/.test(address.postalCode)) {
-      errors.postalCode = 'Please enter a valid 6-digit postal code';
+    // Validate postal code format
+    if (address.postalCode && !isValidPostalCode(address.postalCode)) {
+      errors.postalCode = 'Please enter a valid postal code (e.g. 600001)';
     }
 
     return {

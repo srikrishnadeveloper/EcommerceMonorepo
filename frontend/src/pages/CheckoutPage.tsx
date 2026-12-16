@@ -1,5 +1,6 @@
 import { storeGuestOrderToken } from '../utils/guestOrder';
 import { computeOrderEstimate } from '../utils/pricing';
+import { isValidPhone, isValidPostalCode, isValidEmail } from '../utils/addressValidation';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import cartService from '../services/cartService';
@@ -279,7 +280,7 @@ const CheckoutPage: React.FC = () => {
       setError('Postal code is required');
       return false;
     }
-    if (!/^[A-Za-z0-9][A-Za-z0-9\s\-]{2,9}$/.test(billingDetails.postalCode.trim())) {
+    if (!isValidPostalCode(billingDetails.postalCode)) {
       setError('Please enter a valid postal code (e.g. 600001)');
       return false;
     }
@@ -291,8 +292,7 @@ const CheckoutPage: React.FC = () => {
       setError('Phone number is required');
       return false;
     }
-    const phoneDigits = billingDetails.phone.replace(/[^0-9]/g, '');
-    if (!/^\+?[0-9][0-9\s()\-]{5,18}[0-9]$/.test(billingDetails.phone.trim()) || phoneDigits.length < 7 || phoneDigits.length > 15) {
+    if (!isValidPhone(billingDetails.phone)) {
       setError('Please enter a valid phone number (7-15 digits)');
       return false;
     }
@@ -300,7 +300,7 @@ const CheckoutPage: React.FC = () => {
       setError('Email is required');
       return false;
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(billingDetails.email.trim())) {
+    if (!isValidEmail(billingDetails.email)) {
       setError('Please enter a valid email address');
       return false;
     }
