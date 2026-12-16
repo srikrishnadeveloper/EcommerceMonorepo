@@ -9,6 +9,7 @@ import {
   calculateDiscountPercentage
 } from '../services/dataService';
 import cartService from '../services/cartService';
+import ProductReviews from './ProductReviews';
 import wishlistService from '../services/wishlistService';
 
 interface ArrowIconProps {
@@ -971,6 +972,7 @@ const ProductDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
+      {id && <ProductReviews productId={id} />}
     </div>
   );
 };
