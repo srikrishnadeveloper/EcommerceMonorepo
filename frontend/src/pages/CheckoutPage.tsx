@@ -108,9 +108,13 @@ const CheckoutPage: React.FC = () => {
     setCouponLoading(true);
     setCouponError('');
     try {
+      const validateToken = localStorage.getItem('token');
       const response = await fetch('/api/coupons/validate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          ...(validateToken ? { Authorization: `Bearer ${validateToken}` } : {})
+        },
         body: JSON.stringify({ code, subtotal: cartSubtotal })
       });
       const data = await response.json();
@@ -523,7 +527,17 @@ const CheckoutPage: React.FC = () => {
         return;
       }
     } catch (err: any) {
-      setError(err.message || 'Failed to place order. Please try again.');
+      const message = err.message || 'Failed to place order. Please try again.';
+      // Coupon rejections surface only at order creation (atomic enforcement);
+      // clear the stale coupon so the summary can't keep showing a discount
+      // the backend refused, and point the user at the coupon input.
+      if (/coupon/i.test(message)) {
+        setAppliedCoupon(null);
+        setCouponError(message);
+        setError('');
+      } else {
+        setError(message);
+      }
       setSubmitting(false);
     }
   };

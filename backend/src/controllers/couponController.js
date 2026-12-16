@@ -1,7 +1,23 @@
 const Coupon = require('../models/Coupon');
+const jwt = require('jsonwebtoken');
 const { validateCouponForSubtotal } = require('../utils/coupons');
 
 const validBoundedString = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max;
+
+// Decode-only optional bearer token: this is a UX hint for the per-user cap
+// pre-check — the atomic redemption at order creation remains the enforcer,
+// so full blacklist/password-change validation is unnecessary here.
+const optionalUserId = (req) => {
+  try {
+    const header = req.headers.authorization || '';
+    if (!header.startsWith('Bearer ') || !process.env.JWT_SECRET) return null;
+    const decoded = jwt.verify(header.slice(7), process.env.JWT_SECRET);
+    if ((decoded.aud && decoded.aud !== 'user') || decoded.type === 'admin') return null;
+    return decoded.id || null;
+  } catch {
+    return null;
+  }
+};
 
 // @desc    Validate a coupon code against a subtotal (no redemption)
 // @route   POST /api/coupons/validate
@@ -14,7 +30,8 @@ const validateCoupon = async (req, res) => {
       return res.status(400).json({ success: false, message: 'A coupon code and valid subtotal are required' });
     }
 
-    const result = await validateCouponForSubtotal(code, subtotalValue);
+    const userId = optionalUserId(req);
+    const result = await validateCouponForSubtotal(code, subtotalValue, userId ? { userId } : undefined);
     if (result.error) {
       return res.status(400).json({ success: false, message: result.error });
     }

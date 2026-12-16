@@ -19,15 +19,29 @@ async function findCouponByCode(code) {
 
 /**
  * Validate a coupon against a subtotal without redeeming it.
- * Returns { coupon, discount } or { error }.
+ * Returns { coupon, discount } or { error }. When an identity ({ userId,
+ * guestEmail }) is given, the per-user usage cap is pre-checked so signed-in
+ * users are told at apply-time instead of order-time.
  */
-async function validateCouponForSubtotal(code, subtotal) {
+async function validateCouponForSubtotal(code, subtotal, identity) {
   const coupon = await findCouponByCode(code);
   if (!coupon) return { error: 'Invalid coupon code' };
   const state = coupon.isCurrentlyValid();
   if (!state.valid) return { error: state.reason };
   if (coupon.usageLimit !== null && coupon.usageCount >= coupon.usageLimit) {
     return { error: 'This coupon has been fully used' };
+  }
+  if (identity) {
+    const key = redemptionKey(identity);
+    if (key) {
+      const usageKey = key.replace(/\./g, '_');
+      const used = coupon.userUsage && typeof coupon.userUsage.get === 'function'
+        ? coupon.userUsage.get(usageKey) || 0
+        : 0;
+      if (coupon.perUserLimit !== null && used >= coupon.perUserLimit) {
+        return { error: 'You have already used this coupon the maximum number of times' };
+      }
+    }
   }
   if (subtotal < coupon.minOrderAmount) {
     return { error: `This coupon requires a minimum order of ₹${coupon.minOrderAmount}` };
