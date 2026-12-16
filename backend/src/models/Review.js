@@ -110,15 +110,25 @@ reviewSchema.statics.calcAverageRating = async function(productId) {
   }
 };
 
-// Update product rating after save
-reviewSchema.post('save', function() {
-  this.constructor.calcAverageRating(this.product);
+// Update product rating after save. The hook must be async/awaited: a floating
+// promise here becomes an unhandled rejection (which can crash the process)
+// whenever the aggregation or product update fails.
+reviewSchema.post('save', async function() {
+  try {
+    await this.constructor.calcAverageRating(this.product);
+  } catch (error) {
+    console.error('Failed to recalculate product rating after review save:', error);
+  }
 });
 
 // Update product rating after delete
 reviewSchema.post('findOneAndDelete', async function(doc) {
   if (doc) {
-    await doc.constructor.calcAverageRating(doc.product);
+    try {
+      await doc.constructor.calcAverageRating(doc.product);
+    } catch (error) {
+      console.error('Failed to recalculate product rating after review delete:', error);
+    }
   }
 });
 
