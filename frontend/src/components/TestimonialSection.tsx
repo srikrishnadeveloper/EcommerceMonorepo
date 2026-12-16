@@ -20,66 +20,20 @@ const TestimonialSection: React.FC = () => {
         const homepageConfig = await siteConfigService.getConfig('homepage');
         setConfig(homepageConfig);
       } catch (error) {
-        // Set fallback config on error
-        setConfig({
-          testimonialSection: {
-            title: "Customer Testimonials",
-            navigationLabels: { previous: "Previous", next: "Next" },
-            testimonials: [
-              {
-                name: "John Doe",
-                role: "Customer",
-                text: "Great service and fast delivery!",
-                rating: 5
-              },
-              {
-                name: "Jane Smith",
-                role: "Customer",
-                text: "Excellent quality products.",
-                rating: 5
-              },
-              {
-                name: "Mike Johnson",
-                role: "Customer",
-                text: "Highly recommended!",
-                rating: 5
-              }
-            ]
-          }
-        });
+        // Never fabricate testimonials: displaying invented reviews as customer
+        // voices is deceptive. When the config is unreachable the section simply
+        // does not render.
+        setConfig({ testimonialSection: { enabled: false } });
       }
     };
 
     loadHomepageConfig();
   }, []);
 
-  if (!config) return <div>Loading...</div>;
+  if (!config) return null;
 
   // Get testimonialSection from config with fallback
-  const testimonialSection: TestimonialSectionType = config.testimonialSection || {
-    title: "Customer Testimonials",
-    navigationLabels: { previous: "Previous", next: "Next" },
-    testimonials: [
-      {
-        name: "John Doe",
-        role: "Customer",
-        text: "Great service and fast delivery!",
-        rating: 5
-      },
-      {
-        name: "Jane Smith",
-        role: "Customer",
-        text: "Excellent quality products.",
-        rating: 5
-      },
-      {
-        name: "Mike Johnson",
-        role: "Customer",
-        text: "Highly recommended!",
-        rating: 5
-      }
-    ]
-  };
+  const testimonialSection: TestimonialSectionType = config.testimonialSection || { enabled: false } as any;
   
   // Check if section is disabled by admin
   if (testimonialSection.enabled === false) {
