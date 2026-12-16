@@ -57,17 +57,25 @@ const normalizeOrigin = (value) => {
   return String(value).trim().replace(/\/$/, '');
 };
 
-const fallbackOrigins = [
+const productionOrigins = [
   process.env.FRONTEND_URL,
   process.env.ADMIN_FRONTEND_URL,
   'https://frontend-three-eta-33.vercel.app',
-  'https://adminfrontend-pi-rosy.vercel.app',
+  'https://adminfrontend-pi-rosy.vercel.app'
+];
+
+const developmentOrigins = [
   'http://localhost:5173',
   'http://localhost:5177',
   'http://localhost:5178',
   'http://localhost:5174',
   'http://localhost:8090',
   'http://localhost:8091'
+];
+
+const fallbackOrigins = [
+  ...productionOrigins,
+  ...(process.env.NODE_ENV === 'production' ? [] : developmentOrigins)
 ].map(normalizeOrigin).filter(Boolean);
 
 const envOrigins = (process.env.ALLOWED_ORIGINS || '')
