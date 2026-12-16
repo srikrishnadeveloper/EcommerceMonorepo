@@ -382,19 +382,29 @@ const getOrderById = async (req, res) => {
 // Update order status (user can cancel pending orders)
 const cancelMyOrder = async (req, res) => {
   try {
-    const order = await Order.findOne({ _id: req.params.id, user: req.user.id });
+    // The cancellation must be a single conditional write: a read-then-write
+    // sequence races with payment verification, so a payment completing
+    // mid-cancel could have its 'processing' status silently overwritten back
+    // to cancelled — money captured, order dead, no review flag. Claim the
+    // order atomically instead; if the update matches nothing, either the
+    // order doesn't exist or it already left 'pending'.
+    const order = await Order.findOneAndUpdate(
+      { _id: req.params.id, user: req.user.id, status: 'pending', paymentStatus: { $ne: 'paid' } },
+      { $set: { status: 'cancelled' } },
+      { new: true }
+    );
     if (!order) {
-      return res.status(404).json({ success: false, message: 'Order not found' });
-    }
-    if (order.status !== 'pending') {
+      const existing = await Order.findOne({ _id: req.params.id, user: req.user.id }).select('_id status paymentStatus');
+      if (!existing) {
+        return res.status(404).json({ success: false, message: 'Order not found' });
+      }
       return res.status(400).json({ success: false, message: 'Only pending orders can be cancelled' });
     }
     if (order.inventoryReserved && !order.inventoryUpdated) {
       await releaseOrderInventory(order);
       order.inventoryReserved = false;
+      await order.save();
     }
-    order.status = 'cancelled';
-    await order.save();
     await releaseRedemptionForOrder(order);
     return res.status(200).json({ success: true, data: order });
   } catch (error) {
