@@ -6,6 +6,7 @@ const Razorpay = require('razorpay');
 const { escapeHtml } = require('../utils/htmlEscape');
 const escapeRegExp = require('../utils/escapeRegExp');
 const { releaseRedemptionForOrder } = require('../utils/coupons');
+const { shippingForSubtotal } = require('../utils/orderPricing');
 const {
   reserveOrderInventory,
   consumeOrderInventory,
@@ -886,7 +887,7 @@ const updateOrderItems = async (req, res) => {
       subtotal += item.itemTotal;
     }
 
-    const shipping = subtotal > 50 ? 0 : 10; // Free shipping over ₹50
+    const shipping = shippingForSubtotal(subtotal);
     const total = subtotal + shipping;
 
     order.subtotal = subtotal;

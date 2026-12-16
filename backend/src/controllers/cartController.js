@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const Product = require('../models/Product');
-const { parseOrderQuantity, maxOrderItemQuantity, resolveItemUnitPrice } = require('../utils/orderPricing');
+const { parseOrderQuantity, maxOrderItemQuantity, resolveItemUnitPrice, shippingForSubtotal } = require('../utils/orderPricing');
 const { isObjectIdString } = require('../utils/inputValidation');
 
 const cartItemUnitPrice = (item) => resolveItemUnitPrice(item.product, item.selectedSize, item.selectedColor);
@@ -53,8 +53,8 @@ const getCart = async (req, res) => {
         items: cartItems,
         subtotal: subtotal,
         totalItems: totalItems,
-        shipping: subtotal > 50 ? 0 : 10,
-        total: subtotal + (subtotal > 50 ? 0 : 10)
+        shipping: shippingForSubtotal(subtotal),
+        total: subtotal + shippingForSubtotal(subtotal)
       }
     });
   } catch (error) {
@@ -191,8 +191,8 @@ const addToCart = async (req, res) => {
         items: cartItems,
         subtotal,
         totalItems,
-        shipping: subtotal > 50 ? 0 : 10,
-        total: subtotal + (subtotal > 50 ? 0 : 10)
+        shipping: shippingForSubtotal(subtotal),
+        total: subtotal + shippingForSubtotal(subtotal)
       }
     });
   } catch (error) {
@@ -261,8 +261,8 @@ const updateCartItem = async (req, res) => {
         items: cartItems,
         subtotal,
         totalItems,
-        shipping: subtotal > 50 ? 0 : 10,
-        total: subtotal + (subtotal > 50 ? 0 : 10)
+        shipping: shippingForSubtotal(subtotal),
+        total: subtotal + shippingForSubtotal(subtotal)
       }
     });
   } catch (error) {
@@ -328,8 +328,8 @@ const removeFromCart = async (req, res) => {
         items: cartItems,
         subtotal,
         totalItems,
-        shipping: subtotal > 50 ? 0 : 10,
-        total: subtotal + (subtotal > 50 ? 0 : 10)
+        shipping: shippingForSubtotal(subtotal),
+        total: subtotal + shippingForSubtotal(subtotal)
       }
     });
   } catch (error) {

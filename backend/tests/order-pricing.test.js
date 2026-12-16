@@ -54,3 +54,13 @@ test('shippingForSubtotal is free strictly above 50 and flat otherwise', () => {
   assert.equal(shippingForSubtotal(0), 10);
   assert.equal(shippingForSubtotal(49.99), 10);
 });
+
+test('cart and admin order totals use the shared shipping rule', () => {
+  const fs = require('node:fs');
+  const cart = fs.readFileSync(require.resolve('../src/controllers/cartController.js'), 'utf8');
+  const adminOrders = fs.readFileSync(require.resolve('../src/controllers/adminOrderController.js'), 'utf8');
+  assert.match(cart, /shippingForSubtotal/);
+  assert.match(adminOrders, /shippingForSubtotal/);
+  assert.doesNotMatch(cart, /subtotal\s*>\s*50\s*\?\s*0\s*:\s*10/);
+  assert.doesNotMatch(adminOrders, /subtotal\s*>\s*50\s*\?\s*0\s*:\s*10/);
+});
