@@ -153,7 +153,7 @@ const ProductReviews: React.FC<{ productId: string }> = ({ productId }) => {
 
       {submitted && (
         <div className="mb-4 p-3 bg-green-50 text-green-700 text-sm rounded-lg">
-          Thank you! Your review has been submitted and will appear once approved.
+          Thank you! Your review has been submitted and is now visible to other customers.
         </div>
       )}
 
