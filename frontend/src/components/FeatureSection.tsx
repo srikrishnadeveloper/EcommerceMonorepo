@@ -21,21 +21,21 @@ export default function FeatureSection(): React.ReactElement {
               features: [
                 {
                   icon: "feature1",
-                  title: "Electronics",
-                  description: "Latest gadgets and technology",
-                  image: "/images/IMAGE_11.png"
+                  title: "Premium Quality",
+                  description: "Handpicked dry fruits and nuts",
+                  image: "/images/placeholder.svg"
                 },
                 {
                   icon: "feature2",
-                  title: "Fashion",
-                  description: "Trendy clothing and accessories",
-                  image: "/images/IMAGE_11.png"
+                  title: "Freshness Guaranteed",
+                  description: "Sealed for freshness in every pack",
+                  image: "/images/placeholder.svg"
                 },
                 {
                   icon: "feature3",
-                  title: "Home & Living",
-                  description: "Comfort and style for your home",
-                  image: "/images/IMAGE_11.png"
+                  title: "Fast Delivery",
+                  description: "Quick doorstep delivery across India",
+                  image: "/images/placeholder.svg"
                 }
               ]
             }
@@ -57,21 +57,21 @@ export default function FeatureSection(): React.ReactElement {
     features: [
       {
         icon: "feature1",
-        title: "Electronics",
-        description: "Latest gadgets and technology",
-        image: "/images/IMAGE_11.png"
+        title: "Premium Quality",
+        description: "Handpicked dry fruits and nuts",
+        image: "/images/placeholder.svg"
       },
       {
         icon: "feature2",
-        title: "Fashion",
-        description: "Trendy clothing and accessories",
-        image: "/images/IMAGE_11.png"
+        title: "Freshness Guaranteed",
+        description: "Sealed for freshness in every pack",
+        image: "/images/placeholder.svg"
       },
       {
         icon: "feature3",
-        title: "Home & Living",
-        description: "Comfort and style for your home",
-        image: "/images/IMAGE_11.png"
+        title: "Fast Delivery",
+        description: "Quick doorstep delivery across India",
+        image: "/images/placeholder.svg"
       }
     ]
   };
@@ -111,7 +111,7 @@ export default function FeatureSection(): React.ReactElement {
                     ? (feature.image.startsWith('/siteconfig-api/') || feature.image.startsWith('http')
                         ? feature.image
                         : `/siteconfig-api/images/${feature.image}`)
-                    : '/images/IMAGE_11.png'
+                    : '/images/placeholder.svg'
                 })`,
                 fontFamily: "'Albert Sans', sans-serif",
               }}

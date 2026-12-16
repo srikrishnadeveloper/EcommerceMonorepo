@@ -25,22 +25,22 @@ const TwoBoxSection: React.FC = () => {
           collections: [
             {
               id: 1,
-              title: 'Electronics',
-              subtitle: 'Latest Tech',
-              description: 'Discover the latest in technology',
-              image: '/images/IMAGE_11.png',
+              title: 'Premium Dry Fruits',
+              subtitle: 'Fresh & Natural',
+              description: 'Explore our range of premium dry fruits and nuts',
+              image: '/images/placeholder.svg',
               buttonText: 'Shop Now',
-              buttonLink: '/collections/electronics',
+              buttonLink: '/products',
               gradient: 'from-blue-500 to-purple-600'
             },
             {
               id: 2,
-              title: 'Fashion',
-              subtitle: 'Trendy Styles',
-              description: 'Stay fashionable with our latest collection',
-              image: '/images/IMAGE_11.png',
+              title: 'Gift Combos',
+              subtitle: 'Curated For You',
+              description: 'Handpicked combos for every occasion',
+              image: '/images/placeholder.svg',
               buttonText: 'Explore',
-              buttonLink: '/collections/fashion',
+              buttonLink: '/products',
               gradient: 'from-pink-500 to-red-600'
             }
           ]
