@@ -30,7 +30,6 @@ const VALID_STATUS_TRANSITIONS = {
 // @access  Private (Admin)
 const getAllOrders = async (req, res) => {
   try {
-    console.log('Admin orders endpoint called');
     const {
       page = 1,
       limit = 20,
@@ -77,7 +76,6 @@ const getAllOrders = async (req, res) => {
     const sortOptions = {};
     sortOptions[safeSortBy] = sortOrder === 'desc' ? -1 : 1;
 
-    console.log('Fetching orders with filter:', filter);
 
     // Handle search - search by order ID, customer name, or email
     let orders;
@@ -151,7 +149,6 @@ const getAllOrders = async (req, res) => {
       .lean();
     totalOrders = await Order.countDocuments(searchFilter);
 
-    console.log('Orders found:', orders.length);
 
     const totalPages = Math.ceil(totalOrders / pageSize);
 
@@ -167,7 +164,6 @@ const getAllOrders = async (req, res) => {
     const paymentCounts = Object.fromEntries(paymentAgg.map(row => [row._id, row.count]));
     const totalRevenue = revenueAgg[0]?.total || 0;
 
-    console.log('Sending response');
 
     res.json({
       success: true,
@@ -245,7 +241,6 @@ const updateOrderStatus = async (req, res) => {
     const { id } = req.params;
     const { status, notes, shippingInfo, adminId = 'admin' } = req.body;
 
-    console.log('Update order status called:', { id, status, notes });
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
@@ -291,7 +286,6 @@ const updateOrderStatus = async (req, res) => {
       });
     }
 
-    console.log('Status transition valid:', oldStatus, '->', status);
 
     // Handle inventory management based on status change
     if ((status === 'processing' || status === 'shipped') && oldStatus === 'pending' && !order.inventoryReserved) {
@@ -390,14 +384,12 @@ const updateOrderStatus = async (req, res) => {
     }
 
     await order.save();
-    console.log('Order saved successfully');
 
     // Send email notification to customer
     // Always send email if user has email (don't depend on notification preferences which might not be set)
     if (order.user?.email) {
       try {
         let emailSent = false;
-        console.log('Sending status update email to:', order.user.email);
 
         switch (status) {
           case 'shipped':
@@ -421,14 +413,12 @@ const updateOrderStatus = async (req, res) => {
           // Update timeline to mark notification as sent
           order.timeline[order.timeline.length - 1].notificationSent = true;
           await order.save();
-          console.log('Email sent successfully');
         }
       } catch (emailError) {
         console.error('Email notification failed:', emailError);
         // Don't fail the status update if email fails
       }
     } else {
-      console.log('No user email found, skipping notification');
     }
 
     res.json({
@@ -732,7 +722,6 @@ const bulkUpdateStatus = async (req, res) => {
 // @access  Private (Admin)
 const getOrderAnalytics = async (req, res) => {
   try {
-    console.log('Analytics endpoint called');
     const { period = '30d' } = req.query;
 
     // Calculate date range based on period
@@ -806,7 +795,6 @@ const getOrderAnalytics = async (req, res) => {
       });
     }
 
-    console.log('Analytics calculated successfully');
 
     res.json({
       success: true,
