@@ -756,15 +756,15 @@ productSchema.methods.updateVariantStock = async function(variantId, quantity) {
 // Restore stock that was consumed for fulfillment when a later item in the
 // same order fails. Unlike restock(), this also restores the reservation in
 // the same atomic write, avoiding a temporary window of oversellable stock.
-productSchema.methods.restoreConsumedInventory = async function(quantity) {
+productSchema.methods.restoreConsumedInventory = async function(stockRestoreQuantity, reservationRestoreQuantity = stockRestoreQuantity) {
   if (!this.trackInventory) return true;
-  if (!Number.isInteger(quantity) || quantity < 1) throw new Error('Quantity must be a positive integer');
+  if (!Number.isInteger(stockRestoreQuantity) || stockRestoreQuantity < 0 || !Number.isInteger(reservationRestoreQuantity) || reservationRestoreQuantity < 0 || (stockRestoreQuantity === 0 && reservationRestoreQuantity === 0)) throw new Error('Restore quantities must be non-negative integers');
 
   const updated = await this.constructor.findOneAndUpdate({ _id: this._id }, [
     {
       $set: {
-        stockQuantity: { $add: [{ $ifNull: ['$stockQuantity', 0] }, quantity] },
-        reservedQuantity: { $add: [{ $ifNull: ['$reservedQuantity', 0] }, quantity] },
+        stockQuantity: { $add: [{ $ifNull: ['$stockQuantity', 0] }, stockRestoreQuantity] },
+        reservedQuantity: { $add: [{ $ifNull: ['$reservedQuantity', 0] }, reservationRestoreQuantity] },
       },
     },
     {
@@ -786,9 +786,9 @@ productSchema.methods.restoreConsumedInventory = async function(quantity) {
   return true;
 };
 
-productSchema.methods.restoreConsumedVariantInventory = async function(variantId, quantity) {
-  if (!this.hasVariants) return this.restoreConsumedInventory(quantity);
-  if (!Number.isInteger(quantity) || quantity < 1) throw new Error('Quantity must be a positive integer');
+productSchema.methods.restoreConsumedVariantInventory = async function(variantId, stockRestoreQuantity, reservationRestoreQuantity = stockRestoreQuantity) {
+  if (!this.hasVariants) return this.restoreConsumedInventory(stockRestoreQuantity, reservationRestoreQuantity);
+  if (!Number.isInteger(stockRestoreQuantity) || stockRestoreQuantity < 0 || !Number.isInteger(reservationRestoreQuantity) || reservationRestoreQuantity < 0 || (stockRestoreQuantity === 0 && reservationRestoreQuantity === 0)) throw new Error('Restore quantities must be non-negative integers');
 
   const variantObjectId = typeof variantId === 'string' ? new mongoose.Types.ObjectId(variantId) : variantId;
   const variant = this.variants.id(variantObjectId);
@@ -808,8 +808,8 @@ productSchema.methods.restoreConsumedVariantInventory = async function(variantId
                   $mergeObjects: [
                     '$$variant',
                     {
-                      stockQuantity: { $add: [{ $ifNull: ['$$variant.stockQuantity', 0] }, quantity] },
-                      reservedQuantity: { $add: [{ $ifNull: ['$$variant.reservedQuantity', 0] }, quantity] },
+                      stockQuantity: { $add: [{ $ifNull: ['$$variant.stockQuantity', 0] }, stockRestoreQuantity] },
+                      reservedQuantity: { $add: [{ $ifNull: ['$$variant.reservedQuantity', 0] }, reservationRestoreQuantity] },
                     },
                   ],
                 },

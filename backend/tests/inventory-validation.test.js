@@ -108,3 +108,48 @@ test('consumeOrderInventory compensates earlier consumed items when a later item
     Product.findById = originalFindById;
   }
 });
+
+test('backorder inventory rollback restores reservations without inventing stock', async () => {
+  const Product = require('../src/models/Product');
+  const { consumeOrderInventory } = require('../src/utils/orderInventory');
+  const originalFindById = Product.findById;
+
+  const restoreCalls = [];
+  const backordered = {
+    name: 'Backordered',
+    inStock: true,
+    trackInventory: true,
+    allowBackorder: true,
+    stockQuantity: 0,
+    reservedQuantity: 2,
+    variants: [],
+    updateStock: async function() {},
+    restoreConsumedInventory: async function(...args) { restoreCalls.push(args); },
+  };
+  const failing = {
+    name: 'Failing',
+    inStock: true,
+    trackInventory: true,
+    stockQuantity: 10,
+    reservedQuantity: 2,
+    variants: [],
+    updateStock: async function() { throw new Error('write failed'); },
+    restoreConsumedInventory: async function() {},
+  };
+
+  Product.findById = async (id) => id === 'backordered' ? backordered : failing;
+  try {
+    await assert.rejects(
+      consumeOrderInventory({
+        items: [
+          { product: 'backordered', name: 'Backordered', quantity: 1 },
+          { product: 'failing', name: 'Failing', quantity: 1 },
+        ],
+      }),
+      /write failed/
+    );
+    assert.deepEqual(restoreCalls, [[0, 1]]);
+  } finally {
+    Product.findById = originalFindById;
+  }
+});

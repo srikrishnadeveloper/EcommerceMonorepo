@@ -67,13 +67,13 @@ async function consumeOrderInventory(order) {
   const consumedTargets = [];
   for (const target of stockTargets) {
     try {
-      await consumeInventoryForItem(target.product, target.item);
-      consumedTargets.push(target);
+      const restoration = await consumeInventoryForItem(target.product, target.item);
+      consumedTargets.push({ ...target, restoration });
     } catch (error) {
       const rollbackErrors = [];
       for (const consumed of consumedTargets) {
         try {
-          await restoreConsumedInventoryForItem(consumed.product, consumed.item);
+          await restoreConsumedInventoryForItem(consumed.product, consumed.item, consumed.restoration);
         } catch (rollbackError) {
           rollbackErrors.push(rollbackError);
           console.error('Inventory consume rollback error:', rollbackError);

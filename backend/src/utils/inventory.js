@@ -63,24 +63,37 @@ async function releaseInventoryForItem(product, item) {
 }
 
 
-async function restoreConsumedInventoryForItem(product, item) {
+async function restoreConsumedInventoryForItem(product, item, restoration) {
   const selection = inventorySelection(product, item.selectedSize, item.selectedColor);
-  if (!selection.tracked) return;
+  if (!selection.tracked || !restoration) return;
+  if (restoration.stockRestoreQuantity === 0 && restoration.reservationRestoreQuantity === 0) return;
   if (selection.variant) {
-    await product.restoreConsumedVariantInventory(selection.variant._id, item.quantity);
+    await product.restoreConsumedVariantInventory(selection.variant._id, restoration.stockRestoreQuantity, restoration.reservationRestoreQuantity);
   } else {
-    await product.restoreConsumedInventory(item.quantity);
+    await product.restoreConsumedInventory(restoration.stockRestoreQuantity, restoration.reservationRestoreQuantity);
   }
 }
 
 async function consumeInventoryForItem(product, item) {
   const selection = inventorySelection(product, item.selectedSize, item.selectedColor);
-  if (!selection.tracked) return;
+  if (!selection.tracked) return null;
+
+  const stockBefore = Math.max(0, Number(selection.variant ? selection.variant.stockQuantity : product.stockQuantity) || 0);
+  const reservedBefore = Math.max(0, Number(selection.variant ? selection.variant.reservedQuantity : product.reservedQuantity) || 0);
+
   if (selection.variant) {
     await product.updateVariantStock(selection.variant._id, item.quantity);
   } else {
     await product.updateStock(item.quantity);
   }
+
+  // updateStock/updateVariantStock clamp at zero to support backorders. Return
+  // the maximum actual decrements implied by the pre-write values so partial
+  // rollback does not invent stock for backordered products.
+  return {
+    stockRestoreQuantity: Math.min(item.quantity, stockBefore),
+    reservationRestoreQuantity: Math.min(item.quantity, reservedBefore),
+  };
 }
 
 module.exports = {
