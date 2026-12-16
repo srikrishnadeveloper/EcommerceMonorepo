@@ -42,10 +42,10 @@ const LogoutPage = () => {
           </button>
         ) : (
           <button
-            onClick={() => window.dispatchEvent(new Event('auth:openLogin'))}
+            onClick={() => navigate('/login')}
             className="inline-block bg-black text-white py-3 px-6 rounded-md font-medium hover:bg-gray-800"
           >
-            Open Login
+            Sign in again
           </button>
         )}
 

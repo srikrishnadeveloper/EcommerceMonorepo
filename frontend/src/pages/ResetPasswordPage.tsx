@@ -201,9 +201,8 @@ const ResetPasswordPage: React.FC = () => {
 
           <div className="mt-6 sm:mt-8 text-center">
             <Link 
-              to="/" 
+              to="/login" 
               className="text-xs sm:text-sm text-gray-500 hover:text-gray-900 hover:underline transition-colors"
-              onClick={() => window.dispatchEvent(new Event('auth:openLogin'))}
             >
               ← Back to login
             </Link>

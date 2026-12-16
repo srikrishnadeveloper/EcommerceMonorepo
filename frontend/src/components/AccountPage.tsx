@@ -155,8 +155,7 @@ const AccountPage = () => {
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (!token) {
-      navigate('/');
-      window.dispatchEvent(new Event('auth:openLogin'));
+      navigate('/login');
       return;
     }
     fetchUserData();
@@ -189,8 +188,7 @@ const AccountPage = () => {
         if (response.status === 401) {
           localStorage.removeItem('token');
           localStorage.removeItem('user');
-          navigate('/');
-          window.dispatchEvent(new Event('auth:openLogin'));
+          navigate('/login');
           return;
         }
         throw new Error('Failed to fetch user data');
