@@ -106,6 +106,17 @@ test('public site configuration redacts credential-shaped values', () => {
   assert.match(routes, /router\.get\('\/', optionalAdmin, getSiteConfig\)/);
 });
 
+test('product page configuration has safe defaults and camelCase legacy lookup support', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const controller = fs.readFileSync(path.resolve(__dirname, '../src/controllers/siteConfigController.js'), 'utf8');
+  assert.match(controller, /productpages: \{/);
+  assert.match(controller, /Premium Dry Fruits & Nuts/);
+  assert.match(controller, /productpages: \['productpages', 'productPages'\]/);
+  assert.match(controller, /sectionCaseInsensitive\(consolidated\.config, keyLower\)/);
+  assert.match(controller, /legacyKeyCandidates\(keyLower\)/);
+});
+
 test('legacy duplicate user auth routes stay unmounted', () => {
   const fs = require('node:fs');
   const path = require('node:path');

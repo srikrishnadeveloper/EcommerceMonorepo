@@ -35,6 +35,20 @@ const sanitizePublicConfig = (value) => {
   return value;
 };
 
+const LEGACY_KEY_CANDIDATES = {
+  announcementbar: ['announcementbar', 'announcementBar'],
+  productpages: ['productpages', 'productPages']
+};
+
+const legacyKeyCandidates = (keyLower) => LEGACY_KEY_CANDIDATES[keyLower] || [keyLower];
+
+const sectionCaseInsensitive = (config, keyLower) => {
+  if (!config || typeof config !== 'object') return undefined;
+  if (config[keyLower] !== undefined) return config[keyLower];
+  const actualKey = Object.keys(config).find((configKey) => configKey.toLowerCase() === keyLower);
+  return actualKey ? config[actualKey] : undefined;
+};
+
 // Minimal safe defaults for known sections to keep UI functional
 const DEFAULT_SECTIONS = {
   all: {},
@@ -98,6 +112,12 @@ const DEFAULT_SECTIONS = {
     ],
     footerNav: []
   },
+  productpages: {
+    listing: {
+      title: 'Premium Dry Fruits & Nuts',
+      description: 'Discover our finest selection of premium dry fruits, nuts, and healthy snacks at unbeatable prices'
+    }
+  },
   hero: {
     slides: [
       {
@@ -150,7 +170,7 @@ const getSiteConfig = async (req, res) => {
           return res.status(200).json({ success: true, data: req.admin ? consolidated.config : sanitizePublicConfig(consolidated.config), version: consolidated.version, lastUpdated: consolidated.updatedAt });
         }
 
-        const section = consolidated.config?.[keyLower];
+        const section = sectionCaseInsensitive(consolidated.config, keyLower);
         if (section === undefined) {
           // Return minimal defaults for known sections instead of 404
           const defaults = DEFAULT_SECTIONS[keyLower];
@@ -162,8 +182,9 @@ const getSiteConfig = async (req, res) => {
         return res.status(200).json({ success: true, data: req.admin ? section : sanitizePublicConfig(section), version: consolidated.version, lastUpdated: consolidated.updatedAt });
       }
 
-      // Legacy per-key documents fallback
-      const config = await SiteConfig.findOne({ key: keyLower, isActive: true });
+      // Legacy per-key documents fallback. Older seed scripts wrote a few
+      // camelCase keys, while newer writes are canonical lowercase keys.
+      const config = await SiteConfig.findOne({ key: { $in: legacyKeyCandidates(keyLower) }, isActive: true });
       if (!config) {
         // Return minimal defaults for known sections instead of 404 (no version info)
         const defaults = DEFAULT_SECTIONS[keyLower];
