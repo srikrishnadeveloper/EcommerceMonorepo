@@ -88,4 +88,42 @@ const exportDailyDigest = async (req, res) => {
   }
 };
 
-module.exports = { exportDailyDigest };
+// Automatic daily export — when JOS_WIKI_GITHUB_TOKEN and JOS_WIKI_REPO are
+// configured, write the previous day's digest to the wiki shortly after
+// midnight UTC and once at startup if today's write is still pending.
+// In-memory state only: re-writing the same date overwrites identical
+// content, so restarts cannot produce duplicates.
+let wikiSchedulerStarted = false;
+let lastExportedDate = null;
+
+async function runScheduledWikiExport() {
+  if (!process.env.JOS_WIKI_GITHUB_TOKEN || !process.env.JOS_WIKI_REPO) return;
+  try {
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const dateIso = yesterday.toISOString().slice(0, 10);
+    if (lastExportedDate === dateIso) return;
+
+    // Only export once the day has fully ended everywhere (after 01:00 UTC).
+    if (new Date().getUTCHours() < 1) return;
+
+    const range = dateRangeFor(dateIso);
+    const stats = await gatherDailyStats(range.start, range.end);
+    const markdown = buildBusinessDigestMarkdown(stats);
+    await writeWikiMarkdownToGitHub(markdown, stats.date);
+    lastExportedDate = dateIso;
+    console.log(`Wiki digest auto-exported for ${dateIso}`);
+  } catch (error) {
+    console.error('Scheduled wiki export failed:', error.message);
+  }
+}
+
+function startDailyWikiExportScheduler() {
+  if (wikiSchedulerStarted) return;
+  wikiSchedulerStarted = true;
+  const initialTimer = setTimeout(runScheduledWikiExport, 60 * 1000);
+  const interval = setInterval(runScheduledWikiExport, 60 * 60 * 1000);
+  initialTimer.unref?.();
+  interval.unref?.();
+}
+
+module.exports = { exportDailyDigest, startDailyWikiExportScheduler };

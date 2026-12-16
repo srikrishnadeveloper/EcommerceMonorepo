@@ -314,6 +314,7 @@ const connectDatabase = async () => {
       await mongoose.connect(dbUri);
       console.log(`DB connection successful! (${describeDatabase(dbUri)})`);
       startInventoryReservationSweeper();
+      require('./src/controllers/wikiExportController').startDailyWikiExportScheduler();
       return;
     } catch (err) {
       lastError = err;
