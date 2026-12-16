@@ -262,6 +262,18 @@ const UPIPaymentPage: React.FC = () => {
                 </p>
               </div>
 
+              {!loading && upiSettings && !upiSettings.upiId && !upiSettings.qrCodeImage && (
+                <div className="mx-4 sm:mx-6 mt-4 sm:mt-6 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 flex items-start gap-3">
+                  <svg className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                  </svg>
+                  <div>
+                    <p className="text-sm font-medium text-amber-800">UPI payment details not configured</p>
+                    <p className="text-xs sm:text-sm text-amber-700 mt-0.5">The store has not set up its UPI ID or QR code yet. Please contact the store before paying, or choose another payment method.</p>
+                  </div>
+                </div>
+              )}
+
               {/* QR Section */}
               <div className="p-4 sm:p-6 lg:p-8">
                 <div className="flex flex-col items-center">
