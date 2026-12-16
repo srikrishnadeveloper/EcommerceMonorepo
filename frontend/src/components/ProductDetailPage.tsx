@@ -593,6 +593,20 @@ const ProductDetailPage: React.FC = () => {
                 </div>
               </div>
 
+              {/* Low-stock urgency — the conversion signal: visible whenever
+                  tracked inventory is genuinely scarce, not only when the
+                  shopper over-adds.
+              {selectedAvailableQuantity !== null &&
+                selectedAvailableQuantity > 0 &&
+                selectedAvailableQuantity <= (currentProduct?.lowStockThreshold ?? 5) &&
+                currentProduct?.inStock &&
+                inventoryVariant?.inStock !== false && (
+                <p className="text-amber-700 text-xs lg:text-sm font-medium flex items-center gap-1.5" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                  Only {selectedAvailableQuantity} left in stock — order soon
+                </p>
+              )}
+
               {/* Action Buttons */}
               <div className="space-y-3 lg:space-y-4">
                 <div className="flex gap-2 lg:gap-4">
