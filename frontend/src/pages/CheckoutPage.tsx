@@ -270,23 +270,38 @@ const CheckoutPage: React.FC = () => {
         selectedSize: item.selectedSize || ''
       }));
 
-      // Create guest order
-      const response = await fetch('/api/orders/guest', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          items,
-          shippingAddress,
-          customerEmail: billingDetails.email,
-          customerName: `${billingDetails.firstName} ${billingDetails.lastName}`.trim(),
-          customerPhone: billingDetails.phone,
-          orderNotes: billingDetails.orderNotes,
-          paymentMethod,
-          couponCode: appliedCoupon?.code || undefined
-        })
-      });
+      // Signed-in users order against their account so history/tracking work;
+      // guests use the capability-token flow.
+      const authToken = localStorage.getItem('token');
+      const authHeaders: Record<string, string> = authToken ? { Authorization: `Bearer ${authToken}` } : {};
+      const response = authToken
+        ? await fetch('/api/orders/items', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...authHeaders },
+            body: JSON.stringify({
+              items,
+              shippingAddress,
+              orderNotes: billingDetails.orderNotes,
+              paymentMethod,
+              couponCode: appliedCoupon?.code || undefined
+            })
+          })
+        : await fetch('/api/orders/guest', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              items,
+              shippingAddress,
+              customerEmail: billingDetails.email,
+              customerName: `${billingDetails.firstName} ${billingDetails.lastName}`.trim(),
+              customerPhone: billingDetails.phone,
+              orderNotes: billingDetails.orderNotes,
+              paymentMethod,
+              couponCode: appliedCoupon?.code || undefined
+            })
+          });
       
       const data = await response.json();
       if (!data.success || !data.data?._id) {
@@ -294,18 +309,22 @@ const CheckoutPage: React.FC = () => {
       }
 
       const createdOrder = data.data;
-      storeGuestOrderToken(createdOrder._id, createdOrder.guestAccessToken);
+      if (createdOrder.guestAccessToken) {
+        storeGuestOrderToken(createdOrder._id, createdOrder.guestAccessToken);
+      }
+      const guestProof = createdOrder.guestAccessToken
+        ? { guestEmail: billingDetails.email, guestAccessToken: createdOrder.guestAccessToken }
+        : {};
 
       // Razorpay flow: create a gateway order, open checkout, then verify the
       // signed callback server-side before showing confirmation.
       if (paymentMode === 'razorpay') {
         const razorpayOrderResponse = await fetch('/api/payments/razorpay/order', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...authHeaders },
           body: JSON.stringify({
             orderId: createdOrder._id,
-            guestEmail: billingDetails.email,
-            guestAccessToken: createdOrder.guestAccessToken
+            ...guestProof
           })
         });
         const razorpayOrder = await razorpayOrderResponse.json();
@@ -341,11 +360,10 @@ const CheckoutPage: React.FC = () => {
             try {
               const verifyResponse = await fetch('/api/payments/razorpay/verify', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', ...authHeaders },
                 body: JSON.stringify({
                   orderId: createdOrder._id,
-                  guestEmail: billingDetails.email,
-                  guestAccessToken: createdOrder.guestAccessToken,
+                  ...guestProof,
                   razorpayPaymentId: paymentResult.razorpay_payment_id,
                   razorpayOrderId: paymentResult.razorpay_order_id,
                   razorpaySignature: paymentResult.razorpay_signature
@@ -380,9 +398,10 @@ const CheckoutPage: React.FC = () => {
         const codResponse = await fetch('/api/payments/cod', {
           method: 'POST',
           headers: {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            ...authHeaders
           },
-          body: JSON.stringify({ orderId: createdOrder._id, guestEmail: billingDetails.email, guestAccessToken: createdOrder.guestAccessToken })
+          body: JSON.stringify({ orderId: createdOrder._id, ...guestProof })
         });
 
         const codResult = await codResponse.json();

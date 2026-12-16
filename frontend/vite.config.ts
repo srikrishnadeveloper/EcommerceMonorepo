@@ -11,12 +11,12 @@ export default defineConfig({
     proxy: {
       // Proxy API requests to backend
       '/api': {
-        target: 'http://localhost:5001',
+        target: process.env.VITE_PROXY_TARGET || 'http://localhost:5001',
         changeOrigin: true,
       },
       // Proxy image requests to backend static server so /images/* works in dev
       '/images': {
-        target: 'http://localhost:5001',
+        target: process.env.VITE_PROXY_TARGET || 'http://localhost:5001',
         changeOrigin: true,
       },
     },

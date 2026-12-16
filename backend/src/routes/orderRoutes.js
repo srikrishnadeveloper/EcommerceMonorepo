@@ -2,6 +2,7 @@ const express = require('express');
 const { protect } = require('../middleware/auth');
 const {
   createDirectOrder,
+  createUserOrderFromItems,
   createOrderFromCart,
   getMyOrders,
   getOrderById,
@@ -27,6 +28,9 @@ router.use(protect);
 
 // Create order directly from product selection
 router.post('/direct', createDirectOrder);
+
+// Authenticated multi-item checkout mirroring the guest flow
+router.post('/items', createUserOrderFromItems);
 
 // Create order from the current cart
 router.post('/', createOrderFromCart);

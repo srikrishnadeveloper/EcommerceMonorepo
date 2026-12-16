@@ -16,6 +16,10 @@ const TITLES = {
   '/checkout': `Checkout — ${SITE}`,
   '/upi-payment': `UPI Payment — ${SITE}`,
   '/order-confirmation': `Order Confirmation — ${SITE}`,
+  '/orders': `Your Orders — ${SITE}`,
+  '/login': `Sign In — ${SITE}`,
+  '/signup': `Create Account — ${SITE}`,
+  '/logout': `Sign Out — ${SITE}`,
   '/policies': `Policies — ${SITE}`,
   '/refund-policy': `Refund Policy — ${SITE}`,
   '/terms-conditions': `Terms & Conditions — ${SITE}`,
@@ -29,6 +33,10 @@ export default function RouteSeo() {
   useEffect(() => {
     if (pathname.startsWith('/product/')) {
       document.title = `Product — ${SITE}`;
+      return;
+    }
+    if (pathname.startsWith('/reset-password')) {
+      document.title = `Reset Password — ${SITE}`;
       return;
     }
     if (pathname.startsWith('/order-tracking/')) {

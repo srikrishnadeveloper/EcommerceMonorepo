@@ -1,17 +1,29 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import authService from '../services/authService';
 import LogoutConfirmation from '../components/LogoutConfirmation.tsx';
 
 const LogoutPage = () => {
   const [showConfirmation, setShowConfirmation] = useState(false);
+  const navigate = useNavigate();
   const isLoggedIn = authService.isAuthenticated();
 
   const handleLogoutClick = () => {
     setShowConfirmation(true);
   };
 
-  const handleLogoutConfirm = () => {
+  const handleLogoutConfirm = async () => {
+    try {
+      await authService.logout();
+    } catch {
+      // Even if the server call fails, local auth state must be cleared.
+    }
+    authService.clearLocalAuth?.();
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    window.dispatchEvent(new Event('auth:changed'));
     setShowConfirmation(false);
+    navigate('/');
   };
 
   return (

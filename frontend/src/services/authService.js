@@ -94,6 +94,36 @@ class AuthService {
     }
   }
 
+  // Send a signup verification code to the email address
+  async sendOTP(email) {
+    try {
+      const response = await api.post('/auth/send-otp', { email });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to send verification code' };
+    }
+  }
+
+  // Verify the signup code. The backend marks the email as verified, which
+  // signup then requires.
+  async verifyOTP(email, otp) {
+    try {
+      const response = await api.post('/auth/verify-otp', { email, otp });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Verification failed' };
+    }
+  }
+
+  async resendOTP(email) {
+    try {
+      const response = await api.post('/auth/resend-otp', { email });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to resend verification code' };
+    }
+  }
+
   // Register new user
   async signup(userData) {
     try {

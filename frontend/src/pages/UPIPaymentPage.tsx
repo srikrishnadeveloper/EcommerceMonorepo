@@ -25,7 +25,7 @@ const UPIPaymentPage: React.FC = () => {
       navigate('/checkout');
       return;
     }
-    storeGuestOrderToken(order._id, order.guestAccessToken);
+    if (order.guestAccessToken) storeGuestOrderToken(order._id, order.guestAccessToken);
     loadPaymentSettings();
   }, [order, navigate]);
 

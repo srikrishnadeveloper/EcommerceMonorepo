@@ -638,6 +638,119 @@ const requestReturn = async (req, res) => {
 };
 
 // Create guest order (no authentication required)
+
+// Validate a client-supplied items array against the live catalog and build
+// order items with authoritative pricing. Shared by guest and authenticated
+// multi-item checkout so the two paths can never diverge.
+async function buildValidatedOrderItems(items) {
+  if (!items || !Array.isArray(items) || items.length === 0) {
+    return { error: 'Order items are required' };
+  }
+  if (items.length > 20) {
+    return { error: 'Invalid order input' };
+  }
+  let subtotal = 0;
+  const orderItems = [];
+  for (const item of items) {
+    if (!item || typeof item !== 'object' || Array.isArray(item) || !isObjectIdString(item.productId)) {
+      return { error: 'Invalid order item input' };
+    }
+    const variantSelection = normalizedVariantSelection(item);
+    if (!variantSelection) {
+      return { error: 'Invalid variant selection' };
+    }
+    const product = await Product.findById(item.productId);
+    if (!(await isProductPubliclyOrderable(product))) {
+      return { error: 'A product in this order is not available' };
+    }
+    const price = resolveItemUnitPrice(product, variantSelection.selectedSize, variantSelection.selectedColor);
+    const quantity = parseOrderQuantity(item.quantity);
+    if (!quantity) {
+      return { error: 'Invalid quantity in order' };
+    }
+    const inventoryError = validateOrderInventory(product, quantity, variantSelection.selectedSize, variantSelection.selectedColor);
+    if (inventoryError) {
+      return { error: inventoryError };
+    }
+    const itemTotal = price * quantity;
+    subtotal += itemTotal;
+    orderItems.push({
+      product: product._id,
+      name: product.name,
+      price,
+      image: Array.isArray(product.images) && product.images.length > 0 ? product.images[0] : undefined,
+      quantity,
+      itemTotal,
+      selectedColor: variantSelection.selectedColor,
+      selectedSize: variantSelection.selectedSize
+    });
+  }
+  return { orderItems, subtotal };
+}
+
+// Create authenticated multi-item order from client-side cart
+const createUserOrderFromItems = async (req, res) => {
+  try {
+    const { items, shippingAddress, orderNotes, paymentMethod } = req.body;
+
+    if (!shippingAddress || !shippingAddressIsValid(shippingAddress)) {
+      return res.status(400).json({ success: false, message: 'Missing or invalid shipping address fields' });
+    }
+    const customerFieldsValid = [orderNotes, paymentMethod]
+      .every(value => value === undefined || value === null || (typeof value === 'string' && value.length <= 500));
+    if (!customerFieldsValid) {
+      return res.status(400).json({ success: false, message: 'Invalid order input' });
+    }
+
+    const built = await buildValidatedOrderItems(items);
+    if (built.error) {
+      return res.status(400).json({ success: false, message: built.error });
+    }
+    const { orderItems, subtotal } = built;
+
+    const couponResult = await redeemRequestedCoupon(req.body.couponCode, subtotal, { userId: req.user.id });
+    if (couponResult.error) {
+      return res.status(400).json({ success: false, message: couponResult.error });
+    }
+    const discount = couponResult.discount || 0;
+    const discountedSubtotal = roundMoney(subtotal - discount);
+    const shipping = shippingForSubtotal(discountedSubtotal);
+    const total = roundMoney(discountedSubtotal + shipping);
+
+    let order;
+    try {
+      order = await createOrderWithInventory({
+        user: req.user.id,
+        items: orderItems,
+        subtotal,
+        discount,
+        couponCode: couponResult.redemption ? couponResult.redemption.coupon.code : '',
+        shipping,
+        total,
+        status: 'pending',
+        paymentStatus: 'unpaid',
+        shippingAddress: {
+          ...shippingAddress,
+          country: shippingAddress.country || 'India'
+        },
+        orderNotes: orderNotes || undefined
+      });
+    } catch (creationError) {
+      await releaseCouponRedemption(couponResult.redemption);
+      throw creationError;
+    }
+
+    await order.populate('items.product', 'name images category');
+    return res.status(201).json({ success: true, data: order });
+  } catch (error) {
+    console.error('Create user order error:', error);
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.statusCode ? error.message : 'Server Error'
+    });
+  }
+};
+
 const createGuestOrder = async (req, res) => {
   try {
     const { items, shippingAddress, customerEmail, customerName, customerPhone, orderNotes, paymentMethod } = req.body;
@@ -840,6 +953,7 @@ module.exports = {
   getMyOrderStats,
   requestReturn,
   createGuestOrder,
+  createUserOrderFromItems,
   getGuestOrder,
   getGuestOrderTracking
 };
