@@ -39,7 +39,7 @@ services:
       - key: JWT_COOKIE_EXPIRES_IN
         value: "7"
       - key: FRONTEND_URL
-        sync: false
+        value: https://nutrinuts-store.vercel.app
       - key: STOREFRONT_URL
         value: https://nutrinuts-store.vercel.app
       - key: ALLOWED_ORIGINS
