@@ -15,6 +15,21 @@ const isNonEmptyString = (value, maxLength = 1000) => (
 
 const isValidEmail = (value) => typeof value === 'string' && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
+
+function normalizeRecipients(recipients) {
+  const seen = new Set();
+  const normalized = [];
+  for (const recipient of recipients) {
+    const email = String(typeof recipient === 'string' ? recipient : recipient?.email || '').trim().toLowerCase();
+    if (!isValidEmail(email) || seen.has(email)) continue;
+    seen.add(email);
+    normalized.push(typeof recipient === 'string'
+      ? email
+      : { ...recipient, email });
+  }
+  return normalized;
+}
+
 // Email templates
 const emailTemplates = {
   promotional: {
@@ -286,6 +301,8 @@ exports.sendBulkEmail = async (req, res) => {
       recipients = users.map(u => ({ email: u.email, name: u.name }));
     }
 
+    recipients = normalizeRecipients(recipients);
+
     if (recipients.length === 0) {
       return res.status(400).json({
         status: 'error',
@@ -438,3 +455,5 @@ exports.testEmailConnection = async (req, res) => {
     });
   }
 };
+
+exports._normalizeRecipients = normalizeRecipients;

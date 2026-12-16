@@ -503,3 +503,18 @@ test('manual upi verification uses guest contact details when no user account ex
   );
   assert.equal(orderCustomerContact({ user: null }).name, 'Customer');
 });
+
+test('bulk email recipients are normalized and deduplicated', () => {
+  const { _normalizeRecipients } = require('../src/controllers/bulkEmailController');
+  const recipients = _normalizeRecipients([
+    ' USER@example.com ',
+    'user@example.com',
+    { email: 'Person@Example.com', name: 'Person' },
+    { email: 'person@example.com', name: 'Duplicate' },
+    'not-an-email',
+  ]);
+  assert.deepEqual(recipients, [
+    'user@example.com',
+    { email: 'person@example.com', name: 'Person' },
+  ]);
+});
