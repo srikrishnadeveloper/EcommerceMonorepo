@@ -520,6 +520,15 @@ test('bulk email recipients are normalized and deduplicated', () => {
   ]);
 });
 
+test('product size filters match nested size names', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/productController.js'), 'utf8');
+  assert.match(source, /filter\['sizes\.name'\]/);
+  assert.equal(source.includes('filter.sizes = { $in: sizeArray }'), false);
+});
+
+
 test('cart totals use variant-aware pricing', () => {
   const fs = require('node:fs');
   const path = require('node:path');

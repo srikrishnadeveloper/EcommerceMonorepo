@@ -103,7 +103,7 @@ const getAllProducts = async (req, res) => {
     // Size filter (comma-separated)
     if (sizes) {
       const sizeArray = sizes.split(',').map(s => s.trim());
-      filter.sizes = { $in: sizeArray };
+      filter['sizes.name'] = { $in: sizeArray.map(size => new RegExp(`^${escapeRegExp(size)}$`, 'i')) };
     }
 
     // Tags filter (comma-separated)
