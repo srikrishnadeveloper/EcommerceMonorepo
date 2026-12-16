@@ -185,7 +185,7 @@ const OrderTracking: React.FC = () => {
                 : 'border-amber-200 bg-amber-50'
           }`}>
             <span className="text-lg leading-none mt-0.5">
-              {trackingData.order.paymentStatus === 'paid' ? '✓' : trackingData.order.paymentStatus === 'refunded' ? '↩' : '⏳'}
+              {trackingData.order.paymentStatus === 'paid' ? '✓' : trackingData.order.paymentStatus === 'refunded' ? '↩' : '◷'}
             </span>
             <div>
               <p className={`text-sm lg:text-base font-medium ${
