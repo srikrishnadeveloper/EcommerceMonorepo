@@ -1013,7 +1013,9 @@ const ProductDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
-      {id && <ProductReviews productId={id} />}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {id && <ProductReviews productId={id} />}
+      </div>
     </div>
   );
 };

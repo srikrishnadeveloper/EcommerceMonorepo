@@ -140,6 +140,11 @@ const ProductReviews: React.FC<{ productId: string }> = ({ productId }) => {
               <option value="helpful">Most helpful</option>
             </select>
           )}
+          {token && canReview && !canReview.canReview && canReview.reason === 'already_reviewed' && !submitted && (
+            <span className="text-xs text-gray-500 border border-gray-200 rounded-lg px-3 py-1.5">
+              You&#39;ve already reviewed this product
+            </span>
+          )}
           {token && canReview?.canReview && !submitted && (
             <button
               onClick={() => setShowForm(!showForm)}
