@@ -137,7 +137,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
 
       // Auto-select the uploaded images
       if (response.data && response.data.length > 0) {
-        const newImagePaths = response.data.map((img: any) => img.path);
+        const newImagePaths = (response.data as Array<{ path: string }>).map((img) => img.path);
         setFormData(prev => ({
           ...prev,
           images: [...prev.images, ...newImagePaths]
@@ -241,17 +241,17 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
 
   const addImageToColor = (colorIndex: number, imagePath: string) => {
     const newColors = [...formData.colors];
-    const currentImages = (newColors[colorIndex] as any).images || [];
+    const currentImages = newColors[colorIndex].images || [];
     if (!currentImages.includes(imagePath)) {
-      (newColors[colorIndex] as any).images = [...currentImages, imagePath];
+      newColors[colorIndex].images = [...currentImages, imagePath];
       setFormData((prev) => ({ ...prev, colors: newColors }));
     }
   };
 
   const removeImageFromColor = (colorIndex: number, imageIndex: number) => {
     const newColors = [...formData.colors];
-    const currentImages = (newColors[colorIndex] as any).images || [];
-    (newColors[colorIndex] as any).images = currentImages.filter((_: any, i: number) => i !== imageIndex);
+    const currentImages = newColors[colorIndex].images || [];
+    newColors[colorIndex].images = currentImages.filter((_unused, i) => i !== imageIndex);
     setFormData((prev) => ({ ...prev, colors: newColors }));
   };
 
@@ -265,10 +265,10 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
     
     if (draggedImage.imageIndex !== targetIndex) {
       const newColors = [...formData.colors];
-      const images = [...((newColors[colorIndex] as any).images || [])];
+      const images = [...(newColors[colorIndex].images || [])];
       const [removed] = images.splice(draggedImage.imageIndex, 1);
       images.splice(targetIndex, 0, removed);
-      (newColors[colorIndex] as any).images = images;
+      newColors[colorIndex].images = images;
       setFormData((prev) => ({ ...prev, colors: newColors }));
       setDraggedImage({ colorIndex, imageIndex: targetIndex });
     }
@@ -392,13 +392,13 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
       colors: (formData.colors || []).map(color => ({
         name: color.name || '',
         value: color.value || '',
-        images: ((color as any).images || []).filter((img: string) => img && img.trim())
+        images: (color.images || []).filter((img: string) => img && img.trim())
       })).filter(color => color.name && color.value),
       // Clean sizes with proper structure
-      sizes: (formData.sizes || []).map((size: any) => ({
+      sizes: (formData.sizes || []).map((size) => ({
         name: size.name || '',
         price: Number(size.price) || 0
-      })).filter((size: any) => size.name),
+      })).filter((size) => size.name),
       // Ensure required fields are present and properly typed
       price: Number(formData.price) || 0,
       originalPrice: Number(formData.originalPrice) || 0,
@@ -411,7 +411,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
     };
 
     // Remove virtual fields that shouldn't be sent to API
-    const { discountPercentage, onSale, id, __v, createdAt, updatedAt, ...dataToSend } = cleanedData as any;
+    const { discountPercentage: _dp, onSale: _os, id: _id2, __v: _v, createdAt: _ca, updatedAt: _ua, ...dataToSend } = cleanedData as Product & Record<string, unknown>;
 
     console.log('Sending product data:', dataToSend);
     onSave(dataToSend);
@@ -438,7 +438,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
             <button
               key={tab.key}
               type="button"
-              onClick={() => setActiveTab(tab.key as any)}
+              onClick={() => setActiveTab(tab.key as 'basic' | 'advanced' | 'images' | 'json')}
               className={`px-6 py-3 rounded-t-lg flex items-center space-x-2 font-medium transition-colors ${
                 activeTab === tab.key
                   ? 'bg-blue-600 text-white'
@@ -665,9 +665,9 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                             <Label className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3 block">
                               Images for <span className="text-blue-600">{color.name || 'this color'}</span>
                               <span className="text-gray-400 font-normal ml-2">
-                                ({((color as any).images || []).length} selected)
+                                ({(color.images || []).length} selected)
                               </span>
-                              {((color as any).images || []).length > 1 && (
+                              {(color.images || []).length > 1 && (
                                 <span className="text-blue-500 font-normal ml-2">• Drag selected images to reorder</span>
                               )}
                             </Label>
@@ -675,7 +675,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                             {(formData.images || []).length > 0 ? (
                               <div className="grid grid-cols-8 gap-2">
                                 {/* First show selected images in order - draggable */}
-                                {((color as any).images || []).map((imgPath: string, imgIdx: number) => (
+                                {(color.images || []).map((imgPath: string, imgIdx: number) => (
                                   <div
                                     key={`selected-${imgPath}`}
                                     draggable
@@ -714,7 +714,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                                 ))}
                                 
                                 {/* Then show unselected images */}
-                                {(formData.images || []).filter(img => !((color as any).images || []).includes(img)).map((img, imgIdx) => (
+                                {(formData.images || []).filter(img => !(color.images || []).includes(img)).map((img, imgIdx) => (
                                   <div
                                     key={`unselected-${imgIdx}`}
                                     onClick={() => addImageToColor(colorIndex, img)}
@@ -768,7 +768,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                     </Button>
                   </div>
                   <div className="space-y-3">
-                    {(formData.sizes || []).map((size: any, index: number) => (
+                    {(formData.sizes || []).map((size, index: number) => (
                       <div key={index} className="flex items-center gap-3 p-3 bg-white dark:bg-gray-800 rounded-lg border">
                         <div className="flex-1">
                           <Label className="text-xs text-gray-500 mb-1 block">Size Name</Label>

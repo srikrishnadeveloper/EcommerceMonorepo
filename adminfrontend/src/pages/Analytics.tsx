@@ -26,6 +26,25 @@ import {
 import { authFetch } from '../services/api';
 
 // Types
+interface RevenueTimeSeriesItem { _id: { year: number; month?: number; day?: number }; revenue?: number; orders?: number }
+interface PaymentMethodStat { _id: string; orders?: number }
+interface RevenueApiData { timeSeries?: RevenueTimeSeriesItem[]; paymentMethods?: PaymentMethodStat[] }
+interface TopSellingProduct { name?: string; quantitySold?: number; revenue?: number }
+interface RecentOrder { orderId?: string; _id?: string; customerName?: string; total?: number; status?: string; createdAt?: string; shippingAddress?: { fullName?: string }; user?: { name?: string } }
+interface OrdersByHourItem { hour?: number; _id?: number; orders?: number; count?: number }
+interface OrdersApiData { recentOrders?: RecentOrder[]; ordersByHour?: OrdersByHourItem[] }
+interface TopCustomer { customerInfo?: { name?: string; email?: string }; name?: string; email?: string; totalSpent?: number; orderCount?: number }
+interface CustomersApiData { topCustomers?: TopCustomer[]; totalCustomers?: number; total?: number }
+interface DashboardApiData {
+  products?: { topSellingProducts?: TopSellingProduct[] };
+  customers?: { totalActiveCustomers?: number; totalCustomers?: number; newCustomers?: number; returningCustomers?: number };
+  revenue?: { totalRevenue?: number; revenueGrowth?: number; averageOrderValue?: number; orderGrowth?: number; totalOrders?: number };
+  orders?: { totalOrders?: number; statusDistribution?: Record<string, number> };
+  conversion?: { conversionRate?: number; totalUsers?: number };
+}
+interface ProductsApiData { totalProducts?: number; lowStockCount?: number; outOfStockCount?: number; data?: { total?: number } }
+interface TooltipPayloadEntry { name?: string; value?: number; color?: string; dataKey?: string | number }
+
 interface AnalyticsMetrics {
   revenue: {
     totalRevenue: number;
@@ -181,7 +200,7 @@ const Analytics: React.FC = () => {
                 ? recentOrdersData.orders 
                 : [];
           
-          ordersData.recentOrders = ordersArray.slice(0, 5).map((order: any) => ({
+          ordersData.recentOrders = ordersArray.slice(0, 5).map((order: RecentOrder) => ({
             orderId: order.orderId || order._id,
             customerName: order.shippingAddress?.fullName || order.user?.name || 'Unknown',
             total: order.total,
@@ -225,9 +244,9 @@ const Analytics: React.FC = () => {
   });
 
   // Synchronous transform function
-  const transformApiDataSync = async (dashboardData: any, revenueData: any, ordersData: any, customersData: any, productsData: any): Promise<AnalyticsMetrics> => {
+  const transformApiDataSync = async (dashboardData: DashboardApiData, revenueData: RevenueApiData, ordersData: OrdersApiData, customersData: CustomersApiData, productsData: ProductsApiData): Promise<AnalyticsMetrics> => {
     // Transform time series data from revenue endpoint
-    const revenueByDay = revenueData?.timeSeries?.map((item: any) => {
+    const revenueByDay = revenueData?.timeSeries?.map((item) => {
       const date = new Date(item._id.year, (item._id.month || 1) - 1, item._id.day || 1);
       return {
         date: date.toLocaleDateString('en-IN', { month: 'short', day: 'numeric' }),
@@ -239,22 +258,22 @@ const Analytics: React.FC = () => {
     // Transform payment methods data
     const paymentMethods: Record<string, number> = {};
     if (revenueData?.paymentMethods && revenueData.paymentMethods.length > 0) {
-      const totalPayments = revenueData.paymentMethods.reduce((sum: number, pm: any) => sum + (pm.orders || 0), 0);
-      revenueData.paymentMethods.forEach((pm: any) => {
+      const totalPayments = revenueData.paymentMethods.reduce((sum: number, pm) => sum + (pm.orders || 0), 0);
+      revenueData.paymentMethods.forEach((pm) => {
         const methodName = pm._id === 'razorpay' ? 'Online Payment' : pm._id === 'cod' ? 'COD' : pm._id || 'Other';
         paymentMethods[methodName] = totalPayments > 0 ? Math.round((pm.orders / totalPayments) * 100) : 0;
       });
     }
 
     // Get top products
-    const topSellingProducts = dashboardData?.products?.topSellingProducts?.map((p: any) => ({
+    const topSellingProducts = dashboardData?.products?.topSellingProducts?.map((p) => ({
       name: p.name || 'Unknown',
       sales: p.quantitySold || 0,
       revenue: p.revenue || 0
     })) || [];
 
     // Get recent orders
-    const recentOrders = ordersData?.recentOrders?.map((order: any) => ({
+    const recentOrders = ordersData?.recentOrders?.map((order) => ({
       id: `ORD-${(order.orderId || order._id || '').toString().slice(-8).toUpperCase()}`,
       customer: order.customerName || 'Unknown',
       amount: order.total || 0,
@@ -263,7 +282,7 @@ const Analytics: React.FC = () => {
     })) || [];
 
     // Get top customers from customer analytics
-    const topCustomers = customersData?.topCustomers?.map((c: any) => ({
+    const topCustomers = customersData?.topCustomers?.map((c) => ({
       name: c.customerInfo?.name || c.name || 'Unknown',
       email: c.customerInfo?.email || c.email || '',
       totalSpent: c.totalSpent || 0,
@@ -271,7 +290,7 @@ const Analytics: React.FC = () => {
     })) || [];
 
     // Get orders by hour from real data (if available from API) - no fake data
-    const ordersByHour = ordersData?.ordersByHour?.map((item: any) => ({
+    const ordersByHour = ordersData?.ordersByHour?.map((item) => ({
       hour: item.hour || item._id || 0,
       orders: item.orders || item.count || 0
     })) || [];
@@ -364,12 +383,12 @@ const Analytics: React.FC = () => {
     return num.toLocaleString();
   };
 
-  const CustomTooltip = ({ active, payload, label }: any) => {
+  const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: TooltipPayloadEntry[]; label?: string }) => {
     if (active && payload && payload.length) {
       return (
         <div className="bg-gray-900 border border-gray-700 p-3 rounded-lg shadow-xl">
           <p className="font-medium text-white mb-2">{label}</p>
-          {payload.map((entry: any, index: number) => (
+          {payload.map((entry, index) => (
             <div key={index} className="flex items-center gap-2 text-sm">
               <div className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
               <span className="text-gray-400">{entry.name}:</span>
