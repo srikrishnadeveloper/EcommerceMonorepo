@@ -14,8 +14,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@heroicons/react": "^2.2.0",
-    "@tailwindcss/line-clamp": "^0.4.4",
     "axios": "^1.11.0",
     "gsap": "^3.13.0",
     "lucide-react": "^0.555.0",
