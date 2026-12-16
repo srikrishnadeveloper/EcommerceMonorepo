@@ -73,7 +73,15 @@ const AboutUsManagement: React.FC = () => {
       const response = await authFetch('/aboutus');
       const result = await response.json();
       if (result.success && result.data) {
-        setData(result.data);
+        const d = result.data;
+        // Merge defensively: a partial or legacy-shaped config must never crash the editor
+        setData({
+          ...defaultData,
+          ...d,
+          storyParagraphs: Array.isArray(d.storyParagraphs) ? d.storyParagraphs : defaultData.storyParagraphs,
+          values: Array.isArray(d.values) ? d.values : defaultData.values,
+          stats: Array.isArray(d.stats) ? d.stats : defaultData.stats,
+        });
       }
     } catch (error) {
       console.error('Error fetching about us:', error);

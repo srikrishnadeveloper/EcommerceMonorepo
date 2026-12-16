@@ -77,12 +77,18 @@ const AboutUs: React.FC = () => {
   useEffect(() => {
     const fetchAboutUs = async () => {
       try {
-        console.log('Fetching About Us data from /api/aboutus...');
         const response = await fetch('/api/aboutus');
         const result = await response.json();
-        console.log('About Us API response:', result);
         if (result.success) {
-          setData(result.data);
+          const d = result.data || {};
+          // Merge defensively: partial/legacy config shapes must not crash the public page
+          setData({
+            ...DEFAULT_ABOUT_US,
+            ...d,
+            storyParagraphs: Array.isArray(d.storyParagraphs) ? d.storyParagraphs : DEFAULT_ABOUT_US.storyParagraphs,
+            values: Array.isArray(d.values) ? d.values : DEFAULT_ABOUT_US.values,
+            stats: Array.isArray(d.stats) ? d.stats : DEFAULT_ABOUT_US.stats,
+          });
         } else {
           console.error('About Us API returned error:', result.message);
           setData(DEFAULT_ABOUT_US);
