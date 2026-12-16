@@ -68,7 +68,7 @@ const Footer = () => {
         title: 'Support',
         links: [
           { name: 'FAQ', link: '/faq' },
-          { name: 'My Account', link: '/account' },
+          { name: 'My Orders', link: '/orders' },
           { name: 'Policies', link: '/policies' }
         ]
       }

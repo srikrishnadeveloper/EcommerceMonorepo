@@ -117,7 +117,7 @@ const OrderTracking: React.FC = () => {
           <h2 className="text-xl font-semibold text-black mb-2">Order Not Found</h2>
           <p className="text-sm text-gray-600 mb-4">{error}</p>
           <Link 
-            to="/account?tab=orders" 
+            to="/orders" 
             className="inline-block bg-black text-white px-5 py-2 text-sm rounded hover:bg-gray-800 transition-colors"
           >
             View All Orders
@@ -305,7 +305,7 @@ const OrderTracking: React.FC = () => {
         {/* Back to Orders */}
         <div className="mt-4 sm:mt-6 lg:mt-8 text-center">
           <Link 
-            to="/account?tab=orders" 
+            to="/orders" 
             className="text-black hover:text-gray-600 text-xs sm:text-sm lg:text-base underline inline-flex items-center"
           >
             ← Back to All Orders

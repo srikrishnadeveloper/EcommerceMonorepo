@@ -15,7 +15,8 @@ interface Order {
   status: string;
   paymentStatus?: string;
   paymentMethod?: string;
-  totalAmount: number;
+  totalAmount?: number;
+  total?: number;
   items: OrderItem[];
   createdAt: string;
 }
@@ -149,7 +150,7 @@ const OrderHistoryPage: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="text-base font-semibold text-gray-900">{formatPrice(order.totalAmount)}</div>
+                <div className="text-base font-semibold text-gray-900">{formatPrice(order.total ?? order.totalAmount ?? 0)}</div>
                 <div className="flex items-center gap-2">
                   <Link
                     to={`/order-tracking/${order._id}`}
