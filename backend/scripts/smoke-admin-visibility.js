@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const Category = require('../src/models/Category');
 const Product = require('../src/models/Product');
 const Admin = require('../src/models/Admin');
@@ -31,7 +32,7 @@ function assert(cond, msg) { if (!cond) throw new Error(msg); }
     hotDeal: true,
     bestseller: true
   });
-  const token = jwt.sign({ id: admin._id, type: 'admin' }, process.env.JWT_SECRET || 'ci-test-secret-with-at-least-32-characters', { audience: 'admin' });
+  const token = jwt.sign({ id: admin._id, type: 'admin', jti: crypto.randomUUID() }, process.env.JWT_SECRET || 'ci-test-secret-with-at-least-32-characters', { audience: 'admin' });
   try {
     let r = await json('/categories');
     assert(!JSON.stringify(r.body).includes(slug), 'public categories exposed disabled category');

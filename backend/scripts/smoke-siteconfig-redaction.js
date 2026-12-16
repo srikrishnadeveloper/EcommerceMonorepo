@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
+const crypto = require('crypto');
 const SiteConfig = require('../src/models/SiteConfig');
 const Admin = require('../src/models/Admin');
 
@@ -19,7 +20,7 @@ async function json(path, token) {
     { key: 'ci-redaction-test', isActive: true, version: 1, config: { display: 'safe', nested: { password: 'do-not-show', note: `token ${secretJwt}` } } },
     { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
   );
-  const token = jwt.sign({ id: admin._id, type: 'admin' }, process.env.JWT_SECRET || 'ci-test-secret-with-at-least-32-characters', { audience: 'admin' });
+  const token = jwt.sign({ id: admin._id, type: 'admin', jti: crypto.randomUUID() }, process.env.JWT_SECRET || 'ci-test-secret-with-at-least-32-characters', { audience: 'admin' });
   try {
     const pub = await json('/siteconfig/ci-redaction-test');
     assert(pub.status === 200, `public config status ${pub.status}`);
