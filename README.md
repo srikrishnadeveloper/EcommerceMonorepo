@@ -62,6 +62,9 @@ graph TB
 - 🔄 Product return system
 - 👤 User authentication & profile
 - 💳 Secure checkout process
+- 🏷️ Coupon codes with automatic discounts
+- ⚡ Guest checkout — no account required, token-secured order tracking
+- 🔍 Full-text product search with SEO-optimized catalog pages
 
 </td>
 <td width="50%">
@@ -69,8 +72,12 @@ graph TB
 ### ⚙️ Admin Management
 - 📊 Comprehensive dashboard analytics
 - 📦 Product & inventory management
-- 👥 Customer management
+- 👥 Customer management & contact inquiries
 - 📋 Order processing & fulfillment
+- 🏷️ Coupon management with usage analytics
+- 📈 Order insights dashboard
+- 📝 About-page content editor
+- 📤 Wiki business digest export (privacy-preserving)
 - 🔄 Return request handling
 - 🎨 Dynamic site configuration
 - 📧 Email template customization
