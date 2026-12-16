@@ -178,6 +178,23 @@ const OrderConfirmationPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Guest tracking guidance — for a guest, the tokenized link and the
+              email are the ONLY ways back to this order. Say so explicitly at
+              the one moment they are guaranteed to see it. */}
+          {getGuestOrderToken(order._id) && (
+            <div className="mt-6 lg:mt-8 rounded-lg lg:rounded-xl border border-amber-200 bg-amber-50 px-4 lg:px-5 py-3 lg:py-4 text-left">
+              <p className="text-amber-900 text-sm lg:text-base font-medium">
+                Save your tracking link
+              </p>
+              <p className="text-amber-800 text-sm lg:text-base mt-1">
+                You checked out as a guest — the Track Order link below (and the
+                confirmation email) is the only way to follow this order. Bookmark it
+                or keep the email. If you lose both, you can recover access from the
+                order tracking page with your email and order number.
+              </p>
+            </div>
+          )}
+
           {/* Action Buttons */}
           <div className="flex flex-col sm:flex-row gap-4 lg:gap-5 mt-8 lg:mt-10">
             <Link
