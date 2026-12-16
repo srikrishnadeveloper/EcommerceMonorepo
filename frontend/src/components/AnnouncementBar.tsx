@@ -26,9 +26,9 @@ const AnnouncementBar: React.FC = () => {
       return announcementData.announcements.filter((a: string) => a && a.trim().length > 0);
     }
     return [
-      'Welcome to our store - Free shipping on orders over ₹50!',
-      'Summer Sale - Up to 50% off selected items!',
-      'New arrivals just landed - Shop the latest trends!'
+      'Free shipping on orders over ₹50',
+      'Freshly packed almonds, cashews, dates and pistachios',
+      'Easy returns on eligible dry-fruit orders'
     ];
   }, [announcementData?.announcements]);
 

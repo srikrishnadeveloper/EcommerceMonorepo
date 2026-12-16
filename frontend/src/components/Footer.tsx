@@ -40,7 +40,7 @@ const Footer = () => {
   // Use default values if data is not loaded yet
   const configData = activeConfig;
   const footerData = configData.footer || {
-    copyright: `© ${new Date().getFullYear()} Our Store. All Rights Reserved.`,
+    copyright: `© ${new Date().getFullYear()} NutriNuts. All Rights Reserved.`,
     getDirectionText: 'Get Direction',
     getDirectionLink: '#',
     newsletter: {
@@ -133,8 +133,8 @@ const Footer = () => {
             {/* Logo */}
             <div className="mb-4 sm:mb-5 md:mb-6">
               <img
-                src={configData.branding?.logo?.url || '/images/placeholder.svg'}
-                alt={configData.branding?.logo?.alt || 'Logo'}
+                src={configData.branding?.logo?.url || configData.branding?.logo?.light || configData.branding?.logoUrl || '/images/nutrinuts-logo.svg'}
+                alt={configData.branding?.logo?.alt || 'NutriNuts logo'}
                 className="h-4 sm:h-5 md:h-6 lg:h-6 xl:h-7 w-auto"
               />
             </div>

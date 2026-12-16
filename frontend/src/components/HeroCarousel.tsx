@@ -31,7 +31,7 @@ const HeroCarousel = () => {
   useEffect(() => {
     siteConfigService.getHero()
       .then(config => {
-        if (config.slides && Array.isArray(config.slides)) {
+        if (Array.isArray(config.slides) && config.slides.length > 0) {
           setSlides(config.slides);
         }
       })

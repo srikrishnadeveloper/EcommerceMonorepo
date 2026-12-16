@@ -1,5 +1,33 @@
 {
-	"hero": {
-		"slides": []
-	}
+  "hero": {
+    "slides": [
+      {
+        "id": "hero-premium-nuts",
+        "heading": "Premium nuts, honestly sourced",
+        "subheading": "Handpicked almonds, cashews, pistachios and dates packed fresh for everyday nutrition.",
+        "button": "Shop the collection",
+        "buttonLink": "/products",
+        "image": "/images/hero-1.png",
+        "textColor": "#241812"
+      },
+      {
+        "id": "hero-dates-energy",
+        "heading": "Naturally sweet energy",
+        "subheading": "Medjool and Ajwa dates with no added sugar — a cleaner pantry staple for busy days.",
+        "button": "Explore dates",
+        "buttonLink": "/products",
+        "image": "/images/hero-5.png",
+        "textColor": "#241812"
+      },
+      {
+        "id": "hero-mixed-bowls",
+        "heading": "Build a better snack bowl",
+        "subheading": "Roasted, glazed and mixed dry-fruit blends for mindful snacking at home or work.",
+        "button": "Browse snacks",
+        "buttonLink": "/products",
+        "image": "/images/hero-4.png",
+        "textColor": "#241812"
+      }
+    ]
+  }
 }

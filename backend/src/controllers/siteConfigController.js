@@ -39,17 +39,56 @@ const sanitizePublicConfig = (value) => {
 const DEFAULT_SECTIONS = {
   all: {},
   branding: {
-    siteName: 'Ecommerce',
-    logoUrl: '',
-    faviconUrl: ''
+    siteName: 'NutriNuts',
+    logoUrl: '/images/nutrinuts-logo.svg',
+    faviconUrl: '/images/nutrinuts-logo.svg',
+    logo: {
+      url: '/images/nutrinuts-logo.svg',
+      light: '/images/nutrinuts-logo.svg',
+      dark: '/images/nutrinuts-logo.svg',
+      alt: 'NutriNuts logo'
+    }
   },
   announcementbar: {
-    enabled: false,
-    text: ''
+    enabled: true,
+    text: 'Free shipping on orders over ₹50',
+    announcements: [
+      'Free shipping on orders over ₹50',
+      'Freshly packed almonds, cashews, dates and pistachios',
+      'Easy returns on eligible dry-fruit orders'
+    ],
+    backgroundColor: '#2c3bc5',
+    textColor: '#ffffff'
   },
   homepage: {
     heroEnabled: true,
-    featuredProducts: []
+    featuredProducts: [],
+    featuredCollections: {
+      title: 'Featured Collections',
+      enabled: true,
+      collections: [
+        {
+          id: 'collection-cashews',
+          title: 'Premium Cashews',
+          subtitle: 'Creamy whole kernels',
+          description: 'Carefully graded cashews for snacking, cooking and gifting.',
+          image: '/images/cashew-1.png',
+          buttonText: 'Shop cashews',
+          buttonLink: '/products',
+          gradient: 'from-black/60 to-black/20'
+        },
+        {
+          id: 'collection-almonds',
+          title: 'California Almonds',
+          subtitle: 'Crunchy everyday nutrition',
+          description: 'Vitamin-rich almonds packed fresh for breakfast bowls and mindful snacks.',
+          image: '/images/almond-1.png',
+          buttonText: 'Shop almonds',
+          buttonLink: '/products',
+          gradient: 'from-black/60 to-black/20'
+        }
+      ]
+    }
   },
   navigation: {
     mainMenu: [
@@ -59,7 +98,37 @@ const DEFAULT_SECTIONS = {
     ],
     footerNav: []
   },
-  hero: { slides: [] }
+  hero: {
+    slides: [
+      {
+        id: 'hero-premium-nuts',
+        heading: 'Premium nuts, honestly sourced',
+        subheading: 'Handpicked almonds, cashews, pistachios and dates packed fresh for everyday nutrition.',
+        button: 'Shop the collection',
+        buttonLink: '/products',
+        image: '/images/hero-1.png',
+        textColor: '#241812'
+      },
+      {
+        id: 'hero-dates-energy',
+        heading: 'Naturally sweet energy',
+        subheading: 'Medjool and Ajwa dates with no added sugar — a cleaner pantry staple for busy days.',
+        button: 'Explore dates',
+        buttonLink: '/products',
+        image: '/images/hero-5.png',
+        textColor: '#241812'
+      },
+      {
+        id: 'hero-mixed-bowls',
+        heading: 'Build a better snack bowl',
+        subheading: 'Roasted, glazed and mixed dry-fruit blends for mindful snacking at home or work.',
+        button: 'Browse snacks',
+        buttonLink: '/products',
+        image: '/images/hero-4.png',
+        textColor: '#241812'
+      }
+    ]
+  }
 };
 
 // @desc    Get all site configuration or specific config by key

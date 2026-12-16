@@ -189,8 +189,8 @@ const Navbar: React.FC = () => {
   };
 
   const brandData = branding || {};
-  const logoUrl = brandData?.logo?.url || '/images/placeholder.svg';
-  const logoAlt = brandData?.logo?.alt || 'Logo';
+  const logoUrl = brandData?.logo?.url || brandData?.logo?.light || brandData?.logoUrl || '/images/nutrinuts-logo.svg';
+  const logoAlt = brandData?.logo?.alt || `${brandData?.siteName || 'NutriNuts'} logo`;
 
   return (
     <>
