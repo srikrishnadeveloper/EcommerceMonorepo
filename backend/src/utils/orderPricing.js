@@ -1,3 +1,12 @@
+const FREE_SHIPPING_THRESHOLD = 50;
+const FLAT_SHIPPING_FEE = 10;
+
+// Free shipping strictly above the threshold of the discounted subtotal.
+// Mirrors the storefront estimate in frontend/src/utils/pricing.ts.
+function shippingForSubtotal(subtotal) {
+  return subtotal > FREE_SHIPPING_THRESHOLD ? 0 : FLAT_SHIPPING_FEE;
+}
+
 const DEFAULT_MAX_ITEM_QUANTITY = 99;
 
 function maxOrderItemQuantity() {
@@ -52,6 +61,7 @@ function resolveItemUnitPrice(product, selectedSize, selectedColor) {
 }
 
 module.exports = {
+  shippingForSubtotal,
   parseOrderQuantity,
   resolveItemUnitPrice,
   findMatchingVariant,

@@ -4,7 +4,7 @@ const Product = require('../models/Product');
 const Category = require('../models/Category');
 const { sendOrderConfirmationEmail } = require('../utils/orderEmails');
 const { generateGuestAccessToken, hashGuestAccessToken, guestAccessTokenMatches } = require('../utils/guestAccess');
-const { parseOrderQuantity, resolveItemUnitPrice } = require('../utils/orderPricing');
+const { shippingForSubtotal, parseOrderQuantity, resolveItemUnitPrice } = require('../utils/orderPricing');
 const { buildOrderTrackingPayload } = require('../utils/orderTracking');
 const { validateOrderInventory } = require('../utils/inventory');
 const { createOrderWithInventory, releaseOrderInventory } = require('../utils/orderInventory');
@@ -14,7 +14,7 @@ const { redeemCoupon, releaseRedemption, releaseRedemptionForOrder } = require('
 
 const roundMoney = (value) => Math.round(value * 100) / 100;
 
-const shippingForSubtotal = (subtotal) => (subtotal > 50 ? 0 : 10);
+
 
 /**
  * Redeem a requested coupon against the computed pre-discount subtotal.
@@ -466,7 +466,7 @@ const reorderFromOrder = async (req, res) => {
       });
     }
 
-    const shipping = subtotal > 50 ? 0 : 10;
+    const shipping = shippingForSubtotal(subtotal);
     const total = subtotal + shipping;
 
     const newOrder = await createOrderWithInventory({
