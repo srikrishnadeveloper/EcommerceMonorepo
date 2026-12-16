@@ -2,6 +2,8 @@ import { storeGuestOrderToken } from '../utils/guestOrder';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import cartService from '../services/cartService';
+import addressService from '../services/addressService';
+import { Address } from '../types/Address';
 
 interface CartItem {
   _id: string;
@@ -148,6 +150,23 @@ const CheckoutPage: React.FC = () => {
     orderNotes: ''
   });
 
+  const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
+
+  const applySavedAddress = (addr: Address) => {
+    const parts = String(addr.fullName || '').trim().split(/\s+/).filter(Boolean);
+    setBillingDetails((prev) => ({
+      ...prev,
+      firstName: parts[0] || prev.firstName,
+      lastName: parts.slice(1).join(' ') || prev.lastName,
+      phone: addr.phone || prev.phone,
+      address: [addr.addressLine1, addr.addressLine2].filter(Boolean).join(', ') || prev.address,
+      city: addr.city || prev.city,
+      state: addr.state || prev.state,
+      postalCode: addr.postalCode || prev.postalCode,
+      country: addr.country || prev.country || 'India'
+    }));
+  };
+
   useEffect(() => {
     try {
       const savedUser = JSON.parse(localStorage.getItem('user') || 'null');
@@ -202,6 +221,33 @@ const CheckoutPage: React.FC = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (!localStorage.getItem('token')) return;
+    let cancelled = false;
+    addressService.getAddresses().then((addrs) => {
+      if (cancelled || !Array.isArray(addrs) || addrs.length === 0) return;
+      setSavedAddresses(addrs);
+      const def = addrs.find((a) => a.isDefault) || addrs[0];
+      setBillingDetails((prev) => {
+        // only autofill if the user has not started typing an address yet
+        if (prev.address || prev.city || prev.postalCode) return prev;
+        const parts = String(def.fullName || '').trim().split(/\s+/).filter(Boolean);
+        return {
+          ...prev,
+          firstName: prev.firstName || parts[0] || '',
+          lastName: prev.lastName || parts.slice(1).join(' '),
+          phone: prev.phone || def.phone || '',
+          address: [def.addressLine1, def.addressLine2].filter(Boolean).join(', '),
+          city: def.city || '',
+          state: def.state || '',
+          postalCode: def.postalCode || '',
+          country: def.country || prev.country || 'India'
+        };
+      });
+    }).catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   const handleInputChange = (field: keyof BillingDetails, value: string) => {
     setBillingDetails(prev => ({ ...prev, [field]: value }));
@@ -520,6 +566,28 @@ const CheckoutPage: React.FC = () => {
               </h2>
               
               <div className="space-y-4">
+                {savedAddresses.length > 0 && (
+                  <div>
+                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                      Use a saved address
+                    </label>
+                    <select
+                      className="w-full h-11 px-3 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-black"
+                      defaultValue=""
+                      onChange={(e) => {
+                        const addr = savedAddresses.find((a) => String(a._id) === e.target.value);
+                        if (addr) applySavedAddress(addr);
+                      }}
+                    >
+                      <option value="" disabled>Select address…</option>
+                      {savedAddresses.map((a) => (
+                        <option key={String(a._id)} value={String(a._id)}>
+                          {a.label}{a.isDefault ? ' (default)' : ''} — {a.addressLine1}, {a.city}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 {/* Name Row */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
