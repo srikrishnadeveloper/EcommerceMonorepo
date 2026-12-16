@@ -2,6 +2,7 @@ import React from 'react';
 import { Button } from '../ui/button';
 import { AlertCircle, FileText } from 'lucide-react';
 import Editor from '@monaco-editor/react';
+import './monacoSetup';
 
 interface JsonTabProps {
   jsonEditorValue: string;

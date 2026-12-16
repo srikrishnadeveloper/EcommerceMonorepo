@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { Button } from './ui/button';
 import { Input } from './ui/input';
 import { Textarea } from './ui/textarea';
@@ -37,7 +37,7 @@ import ContactUsTab from './siteconfig/ContactUsTab';
 import AboutUsTab from './siteconfig/AboutUsTab';
 import ProductPagesTab from './siteconfig/ProductPagesTab';
 
-import JsonTab from './siteconfig/JsonTab';
+const JsonTab = lazy(() => import('./siteconfig/JsonTab'));
 
 interface SiteConfig {
   [key: string]: any;
@@ -398,12 +398,14 @@ const SiteConfigPanel: React.FC = () => {
 
       case 'json':
         return (
-          <JsonTab
-            jsonEditorValue={jsonEditorValue}
-            jsonError={jsonError}
-            handleJsonEditorChange={handleJsonEditorChange}
-            formatJsonEditor={formatJsonEditor}
-          />
+          <Suspense fallback={<div className="p-6 text-sm text-muted-foreground">Loading JSON editor...</div>}>
+            <JsonTab
+              jsonEditorValue={jsonEditorValue}
+              jsonError={jsonError}
+              handleJsonEditorChange={handleJsonEditorChange}
+              formatJsonEditor={formatJsonEditor}
+            />
+          </Suspense>
         );
       default:
         return null;
