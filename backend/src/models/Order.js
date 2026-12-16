@@ -82,6 +82,7 @@ const orderSchema = new mongoose.Schema(
       default: '',
       maxlength: 40,
     },
+    couponReleased: { type: Boolean, default: false },
     shipping: {
       type: Number,
       required: true,

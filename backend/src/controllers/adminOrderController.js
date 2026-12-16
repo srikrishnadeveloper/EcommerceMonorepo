@@ -5,6 +5,7 @@ const mongoose = require('mongoose');
 const Razorpay = require('razorpay');
 const { escapeHtml } = require('../utils/htmlEscape');
 const escapeRegExp = require('../utils/escapeRegExp');
+const { releaseRedemptionForOrder } = require('../utils/coupons');
 const {
   reserveOrderInventory,
   consumeOrderInventory,
@@ -341,6 +342,9 @@ const updateOrderStatus = async (req, res) => {
         await releaseOrderInventory(order);
         order.inventoryReserved = false;
       }
+
+      // Release the coupon redemption so the customer can reuse it
+      await releaseRedemptionForOrder(order);
 
       // Set cancellation info
       order.cancellation = {

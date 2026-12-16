@@ -86,10 +86,35 @@ async function releaseRedemption(couponId, usageKey) {
   }
 }
 
+/**
+ * Release the coupon redemption attached to a cancelled order. Idempotent:
+ * an atomic guard flag on the order ensures concurrent or repeated
+ * cancellations release the redemption exactly once.
+ */
+async function releaseRedemptionForOrder(order) {
+  if (!order || !order.couponCode) return;
+  try {
+    const Order = require('mongoose').model('Order');
+    const guard = await Order.updateOne(
+      { _id: order._id, couponReleased: { $ne: true } },
+      { $set: { couponReleased: true } }
+    );
+    if (guard.modifiedCount === 0) return;
+    const key = redemptionKey({ userId: order.user, guestEmail: order.guestEmail });
+    const coupon = await findCouponByCode(order.couponCode);
+    if (!coupon || !key) return;
+    const usageKey = `userUsage.${key.replace(/\./g, '_')}`;
+    await releaseRedemption(coupon._id, usageKey);
+  } catch (error) {
+    console.error('Order coupon release failed:', error);
+  }
+}
+
 module.exports = {
   findCouponByCode,
   validateCouponForSubtotal,
   redeemCoupon,
   releaseRedemption,
+  releaseRedemptionForOrder,
   redemptionKey,
 };

@@ -9,7 +9,7 @@ const { buildOrderTrackingPayload } = require('../utils/orderTracking');
 const { validateOrderInventory } = require('../utils/inventory');
 const { createOrderWithInventory, releaseOrderInventory } = require('../utils/orderInventory');
 const { isNonEmptyString, isObjectIdString } = require('../utils/inputValidation');
-const { redeemCoupon, releaseRedemption } = require('../utils/coupons');
+const { redeemCoupon, releaseRedemption, releaseRedemptionForOrder } = require('../utils/coupons');
 
 
 const roundMoney = (value) => Math.round(value * 100) / 100;
@@ -365,6 +365,7 @@ const cancelMyOrder = async (req, res) => {
     }
     order.status = 'cancelled';
     await order.save();
+    await releaseRedemptionForOrder(order);
     return res.status(200).json({ success: true, data: order });
   } catch (error) {
     console.error('Cancel order error:', error);
