@@ -15,7 +15,7 @@ interface SiteConfig {
 
 interface BrandingTabProps {
   config: SiteConfig;
-  updateConfig: (path: string, value: any) => void;
+  updateConfig: (path: string, value: unknown) => void;
   setPickerTarget: (target: string) => void;
   setPickerOpen: (open: boolean) => void;
 }

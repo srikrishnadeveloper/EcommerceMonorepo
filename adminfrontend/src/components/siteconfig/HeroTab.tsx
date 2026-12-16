@@ -20,8 +20,8 @@ interface SiteConfig {
 
 interface HeroTabProps {
   config: SiteConfig;
-  updateConfig: (path: string, value: any) => void;
-  addArrayItem: (path: string, item: any) => void;
+  updateConfig: (path: string, value: unknown) => void;
+  addArrayItem: (path: string, item: unknown) => void;
   removeArrayItem: (path: string, index: number) => void;
   setPickerTarget: (target: string) => void;
   setPickerOpen: (open: boolean) => void;

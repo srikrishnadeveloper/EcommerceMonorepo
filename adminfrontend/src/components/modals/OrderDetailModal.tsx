@@ -380,7 +380,7 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                   </label>
                   <select
                     value={newStatus}
-                    onChange={(e) => setNewStatus(e.target.value as any)}
+                    onChange={(e) => setNewStatus(e.target.value as typeof order.status)}
                     className="w-full px-3 py-2 bg-background border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-foreground"
                     disabled={order.status === 'cancelled'}
                   >
@@ -433,7 +433,7 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                   </label>
                   <select
                     value={newPaymentStatus}
-                    onChange={(e) => setNewPaymentStatus(e.target.value as any)}
+                    onChange={(e) => setNewPaymentStatus(e.target.value as typeof order.paymentStatus)}
                     className="w-full px-3 py-2 bg-background border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-foreground"
                   >
                     <option value="unpaid">Unpaid</option>

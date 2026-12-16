@@ -4,7 +4,7 @@ import { Textarea } from '../ui/textarea';
 
 interface ProductPagesTabProps {
   config: any;
-  updateConfig: (path: string, value: any) => void;
+  updateConfig: (path: string, value: unknown) => void;
 }
 
 const ProductPagesTab: React.FC<ProductPagesTabProps> = ({ config, updateConfig }) => {

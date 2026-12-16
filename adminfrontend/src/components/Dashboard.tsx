@@ -64,7 +64,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [currentSection, setCurrentSection] = useState<string>('analytics');
-  const [currentAdmin, setCurrentAdmin] = useState<any>(null);
+  const [currentAdmin, setCurrentAdmin] = useState<{ priority?: number; name?: string; email?: string } | null>(null);
 
   // Get current admin info
   useEffect(() => {

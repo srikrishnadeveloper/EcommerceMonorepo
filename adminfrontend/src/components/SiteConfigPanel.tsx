@@ -34,9 +34,12 @@ import ProductPagesTab from './siteconfig/ProductPagesTab';
 
 const JsonTab = lazy(() => import('./siteconfig/JsonTab'));
 
-interface SiteConfig {
-  [key: string]: any;
-}
+// The site config document is schema-less JSON edited dynamically by path
+// (including a raw JSON editor tab), so it is intentionally loosely typed here;
+// each section tab narrows the shape it owns.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type ConfigBlob = Record<string, any>;
+type SiteConfig = ConfigBlob;
 
 interface ValidationResult {
   isValid: boolean;
@@ -173,7 +176,7 @@ const SiteConfigPanel: React.FC = () => {
     }
   };
 
-  const updateConfig = (path: string, value: any) => {
+  const updateConfig = (path: string, value: unknown) => {
     setConfig(prev => {
       // Deep clone to avoid mutation issues with React StrictMode
       const newConfig = JSON.parse(JSON.stringify(prev));
@@ -193,7 +196,7 @@ const SiteConfigPanel: React.FC = () => {
     });
   };
 
-  const addArrayItem = (path: string, item: any) => {
+  const addArrayItem = (path: string, item: unknown) => {
     setConfig(prev => {
       // Deep clone to avoid mutation issues with React StrictMode
       const newConfig = JSON.parse(JSON.stringify(prev));
@@ -288,7 +291,7 @@ const SiteConfigPanel: React.FC = () => {
         setConfig(importedConfig);
         setHasUnsavedChanges(true);
         toast.success('Configuration imported successfully!');
-      } catch (error) {
+      } catch {
         toast.error('Invalid JSON file');
       }
     };

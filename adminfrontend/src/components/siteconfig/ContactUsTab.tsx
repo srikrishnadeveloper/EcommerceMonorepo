@@ -6,8 +6,8 @@ import { Plus, Trash2, Phone, Mail, MapPin, Clock, Globe } from 'lucide-react';
 
 interface ContactUsTabProps {
   config: any;
-  updateConfig: (path: string, value: any) => void;
-  addArrayItem: (path: string, item: any) => void;
+  updateConfig: (path: string, value: unknown) => void;
+  addArrayItem: (path: string, item: unknown) => void;
   removeArrayItem: (path: string, index: number) => void;
 }
 

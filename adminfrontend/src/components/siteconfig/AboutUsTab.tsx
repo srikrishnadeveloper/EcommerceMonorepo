@@ -102,7 +102,7 @@ const AboutUsTab: React.FC = () => {
     }
   };
 
-  const updateField = (field: keyof AboutUsData, value: any) => {
+  const updateField = (field: keyof AboutUsData, value: unknown) => {
     setData(prev => ({ ...prev, [field]: value }));
   };
 
