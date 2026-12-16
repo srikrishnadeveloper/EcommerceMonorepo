@@ -136,9 +136,18 @@ app.use('/api/', (req, res, next) => {
   return apiLimiter(req, res, next);
 });
 
-// Lightweight health endpoint for readiness/liveness checks
+// Lightweight health endpoint for readiness/liveness checks. The version
+// fields make deploys externally verifiable — without them there is no way
+// to tell whether a redeploy actually landed new code. Render injects
+// RENDER_GIT_COMMIT automatically; local dev falls back to the npm version.
 app.get('/api/health', (req, res) => {
-  res.status(200).json({ success: true, message: 'OK' });
+  res.status(200).json({
+    success: true,
+    message: 'OK',
+    version: require('./package.json').version,
+    commit: process.env.RENDER_GIT_COMMIT || process.env.GIT_COMMIT || undefined,
+    uptimeSeconds: Math.round(process.uptime()),
+  });
 });
 
 
