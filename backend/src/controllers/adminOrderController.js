@@ -396,25 +396,31 @@ const updateOrderStatus = async (req, res) => {
 
     // Send email notification to customer
     // Always send email if user has email (don't depend on notification preferences which might not be set)
-    if (order.user?.email) {
+    // Guest orders have no linked user account — fall back to the guest details captured at checkout.
+    const recipient = order.user?.email
+      ? order.user
+      : order.guestEmail
+        ? { email: order.guestEmail, name: order.guestName || order.shippingAddress?.fullName || 'Customer' }
+        : null;
+    if (recipient) {
       try {
         let emailSent = false;
 
         switch (status) {
           case 'shipped':
-            await sendShippingNotificationEmail(order.user, order);
+            await sendShippingNotificationEmail(recipient, order);
             emailSent = true;
             break;
           case 'delivered':
-            await sendDeliveryConfirmationEmail(order.user, order);
+            await sendDeliveryConfirmationEmail(recipient, order);
             emailSent = true;
             break;
           case 'cancelled':
-            await sendOrderCancellationEmail(order.user, order, notes);
+            await sendOrderCancellationEmail(recipient, order, notes);
             emailSent = true;
             break;
           default:
-            await sendOrderStatusUpdateEmail(order.user, order, oldStatus, status);
+            await sendOrderStatusUpdateEmail(recipient, order, oldStatus, status);
             emailSent = true;
         }
 

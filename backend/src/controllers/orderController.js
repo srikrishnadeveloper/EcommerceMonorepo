@@ -860,6 +860,18 @@ const createGuestOrder = async (req, res) => {
 
     await order.populate('items.product', 'name images category');
 
+    // Guests have no account, so this confirmation email is their only durable
+    // proof-of-purchase beyond the access token. Send it just like registered orders.
+    try {
+      await sendOrderConfirmationEmail(
+        { email: normalizedGuestEmail, name: order.guestName || 'Customer' },
+        order
+      );
+    } catch (emailError) {
+      console.error('Guest order confirmation email failed:', emailError);
+      // Don't fail order creation if email fails
+    }
+
     const responseOrder = order.toObject();
     // This is the only time the plaintext capability token is exposed. Clients
     // need it for subsequent guest order/payment proof; only its hash is stored.
