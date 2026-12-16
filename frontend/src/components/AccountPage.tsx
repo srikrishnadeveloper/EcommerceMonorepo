@@ -300,7 +300,7 @@ const AccountPage = () => {
   const handleEditAddress = (address: Address) => {
     setEditingAddress(address);
     setAddressFormData({
-      label: address.label,
+      label: (address.label || 'home').toLowerCase() as 'home' | 'work' | 'other',
       fullName: address.fullName,
       phone: address.phone,
       addressLine1: address.addressLine1,
