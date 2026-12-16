@@ -2,7 +2,11 @@
 // This service handles all data operations for the e-commerce platform
 // Updated to use backend API endpoints instead of static JSON files
 
-const API_BASE_URL = '/api';
+// Environment-aware API base: production builds set VITE_API_BASE_URL to the
+// backend origin; locally '/api' is proxied/rewritten. API_ROOT_URL strips the
+// /api suffix for direct asset URLs.
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
+const API_ROOT_URL = API_BASE_URL.replace(/\/api\/?$/, '');
 
 // Generic API request function with error handling
 const apiRequest = async (endpoint, options = {}) => {
@@ -383,6 +387,47 @@ export const getDealsProducts = async (limit = 8) => {
 // =============================================================================
 // EXPORT ALL FUNCTIONS
 // =============================================================================
+
+
+// Section-specific site config getters (from the former dataService.ts — the
+// duplicate typed copy whose edits never reached runtime).
+export const getBrandingConfig = async () => {
+  try {
+    const res = await apiRequest(`/siteconfig/branding?_t=${Date.now()}`);
+    return res.data || res;
+  } catch {
+    return null;
+  }
+};
+
+export const getFooterConfig = async () => {
+  try {
+    const res = await apiRequest(`/siteconfig/footer?_t=${Date.now()}`);
+    return res.data || res;
+  } catch {
+    return null;
+  }
+};
+
+export const getHomepageConfig = async () => {
+  try {
+    const res = await apiRequest(`/siteconfig/homepage?_t=${Date.now()}`);
+    return res.data || res;
+  } catch {
+    return null;
+  }
+};
+
+export const getNavigationConfig = async () => {
+  try {
+    const res = await apiRequest(`/siteconfig/navigation?_t=${Date.now()}`);
+    return res.data || res;
+  } catch {
+    return null;
+  }
+};
+
+export { API_BASE_URL, API_ROOT_URL };
 
 export default {
   // Product functions
