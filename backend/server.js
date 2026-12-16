@@ -87,26 +87,40 @@ const envOrigins = (process.env.ALLOWED_ORIGINS || '')
 
 const allowedOrigins = new Set([...fallbackOrigins, ...envOrigins]);
 
-app.use(cors({
-  origin: function(origin, callback) {
-    // Allow requests with no origin (mobile apps, curl, etc)
-    if (!origin) return callback(null, true);
+app.use(cors((req, resCallback) => {
+  resCallback(null, {
+    origin: function(origin, callback) {
+      // Allow requests with no origin (mobile apps, curl, etc)
+      if (!origin) return callback(null, true);
 
-    const normalizedOrigin = normalizeOrigin(origin);
+      const normalizedOrigin = normalizeOrigin(origin);
 
-    if (process.env.NODE_ENV !== 'production' && isPrivateNetworkOrigin(origin)) {
-      return callback(null, true);
-    }
+      // A single-process deployment serves the API and frontend from the same
+      // origin. Browser fetch calls can still carry an Origin header, so treat
+      // the request's own host as allowed without adding deployment-specific
+      // domains to the CORS allowlist.
+      try {
+        if (new URL(normalizedOrigin).host === req.headers.host) {
+          return callback(null, true);
+        }
+      } catch {
+        // Fall through to the configured allowlist.
+      }
 
-    if (allowedOrigins.has(normalizedOrigin)) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
-    }
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+      if (process.env.NODE_ENV !== 'production' && isPrivateNetworkOrigin(origin)) {
+        return callback(null, true);
+      }
+
+      if (allowedOrigins.has(normalizedOrigin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+  });
 }));
 app.use('/api/payments/razorpay/webhook', express.raw({ type: 'application/json', limit: process.env.JSON_BODY_LIMIT || '1mb' }));
 app.use(express.json({ limit: process.env.JSON_BODY_LIMIT || '1mb' }));
