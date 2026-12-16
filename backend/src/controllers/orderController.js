@@ -40,10 +40,19 @@ async function releaseCouponRedemption(redemption) {
   }
 }
 
+// Format guards are intentionally international-lenient: the store ships
+// primarily within India but accepts other countries, so postal codes allow
+// alphanumeric styles (UK/CA) and phones allow international formats.
+const PHONE_PATTERN = /^\+?[0-9][0-9\s()\-]{5,18}[0-9]$/;
+const POSTAL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9\s\-]{2,9}$/;
+
 const shippingAddressIsValid = (shippingAddress) => {
   if (!shippingAddress || typeof shippingAddress !== 'object' || Array.isArray(shippingAddress)) return false;
   const required = ['fullName', 'addressLine1', 'city', 'state', 'postalCode', 'phone'];
   if (!required.every(field => isNonEmptyString(shippingAddress[field], 200))) return false;
+  if (!POSTAL_PATTERN.test(String(shippingAddress.postalCode).trim())) return false;
+  const phoneDigits = String(shippingAddress.phone).replace(/[^0-9]/g, '');
+  if (!PHONE_PATTERN.test(String(shippingAddress.phone).trim()) || phoneDigits.length < 7 || phoneDigits.length > 15) return false;
   const optional = ['addressLine2', 'country'];
   return optional.every(field => shippingAddress[field] === undefined || shippingAddress[field] === null || typeof shippingAddress[field] === 'string' && shippingAddress[field].length <= 200);
 };

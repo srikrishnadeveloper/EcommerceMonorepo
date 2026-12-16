@@ -279,6 +279,10 @@ const CheckoutPage: React.FC = () => {
       setError('Postal code is required');
       return false;
     }
+    if (!/^[A-Za-z0-9][A-Za-z0-9\s\-]{2,9}$/.test(billingDetails.postalCode.trim())) {
+      setError('Please enter a valid postal code (e.g. 600001)');
+      return false;
+    }
     if (!billingDetails.country.trim()) {
       setError('Country is required');
       return false;
@@ -287,8 +291,17 @@ const CheckoutPage: React.FC = () => {
       setError('Phone number is required');
       return false;
     }
+    const phoneDigits = billingDetails.phone.replace(/[^0-9]/g, '');
+    if (!/^\+?[0-9][0-9\s()\-]{5,18}[0-9]$/.test(billingDetails.phone.trim()) || phoneDigits.length < 7 || phoneDigits.length > 15) {
+      setError('Please enter a valid phone number (7-15 digits)');
+      return false;
+    }
     if (!billingDetails.email.trim()) {
       setError('Email is required');
+      return false;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(billingDetails.email.trim())) {
+      setError('Please enter a valid email address');
       return false;
     }
     if (!agreeTerms) {
