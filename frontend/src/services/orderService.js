@@ -152,7 +152,7 @@ class OrderService {
     // codes alphanumeric). Mirrors the server's POSTAL_PATTERN in
     // backend/src/controllers/orderController.js — the previous US-only ZIP
     // regex would have rejected every Indian customer's real PIN.
-    if (address.postalCode && !/^[A-Za-z0-9][A-Za-z0-9\s\-]{2,9}$/.test(address.postalCode.trim())) {
+    if (address.postalCode && !/^[A-Za-z0-9][A-Za-z0-9\s-]{2,9}$/.test(address.postalCode.trim())) {
       errors.postalCode = 'Please enter a valid postal code';
     }
 
