@@ -53,9 +53,14 @@ ${urls.join('\n')}
 // always see current inventory without a rebuild. Cached per host for an hour.
 router.get('/sitemap.xml', async (req, res) => {
   try {
+    // The sitemap must reference the STOREFRONT origin, not whatever host the
+    // request arrived on: in production the storefront proxies /sitemap.xml to
+    // this API service, so the request host is the backend domain — indexing
+    // those URLs would send searchers to JSON endpoints instead of the store.
+    const configured = (process.env.STOREFRONT_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '');
     const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
     const host = req.headers['x-forwarded-host'] || req.get('host');
-    const origin = `${proto}://${host}`;
+    const origin = configured || `${proto}://${host}`;
     const now = Date.now();
     const cached = cache.get(origin);
     if (cached && cached.expiresAt > now) {
