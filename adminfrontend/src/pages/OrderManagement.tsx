@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '../components/ui/button';
 import OrderDetailModal from '../components/modals/OrderDetailModal';
 import toast from 'react-hot-toast';
@@ -122,7 +122,7 @@ const OrderManagement: React.FC = () => {
   }, [searchTerm]);
 
   // Fetch orders
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
     try {
       setIsLoading(true);
       console.log('Fetching orders...');
@@ -175,11 +175,11 @@ const OrderManagement: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [currentPage, debouncedSearch, statusFilter, paymentFilter, dateFrom, dateTo]);
 
   useEffect(() => {
     fetchOrders();
-  }, [currentPage, debouncedSearch, statusFilter, paymentFilter, dateFrom, dateTo]);
+  }, [fetchOrders]);
 
   // Format currency
   const formatPrice = (price: number) => {

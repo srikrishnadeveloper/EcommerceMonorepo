@@ -241,6 +241,8 @@ app.use('/api/contact', contactRoutes);
 app.use('/api/aboutus', aboutUsRoutes);
 app.use('/api/admin-auth', adminAuthRoutes);
 
+app.use('/', require('./src/routes/sitemapRoutes'));
+
 // In single-process deployments, serve the built storefront beside the API.
 // The check keeps backend-only hosts (for example Render) unchanged when the
 // sibling frontend build is not present.

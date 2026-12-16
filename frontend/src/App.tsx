@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react'
+import RouteSeo from './components/RouteSeo'
 import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom'
 import Toast from './components/Toast'
 import AnnouncementBar from './components/AnnouncementBar.tsx'
@@ -84,6 +85,7 @@ const App: React.FC = () => {
   return (
     <Router>
       <ScrollToTop />
+      <RouteSeo />
       <div className="min-h-screen bg-white">
         <AnnouncementBar />
         <Navbar />

@@ -16,6 +16,10 @@
       "destination": "https://ecommerce-monorepo-kzb8.onrender.com/images/:path*"
     },
     {
+      "source": "/sitemap.xml",
+      "destination": "https://ecommerce-monorepo-kzb8.onrender.com/sitemap.xml"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

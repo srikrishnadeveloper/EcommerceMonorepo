@@ -71,6 +71,7 @@ const ProductDetailPage: React.FC = () => {
         if (!isActive) return;
         setCurrentProduct(prod);
         if (prod) {
+          document.title = `${prod.name} — NutriNuts`;
           // Use categoryId field for proper category matching
           const catId = prod.categoryId || null;
           const rel = await getRelatedProducts((prod._id || prod.id || '').toString(), catId, 12);
