@@ -40,6 +40,8 @@ services:
         value: "7"
       - key: FRONTEND_URL
         sync: false
+      - key: STOREFRONT_URL
+        value: https://nutrinuts-store.vercel.app
       - key: ALLOWED_ORIGINS
         sync: false
       - key: SENDGRID_API_KEY
