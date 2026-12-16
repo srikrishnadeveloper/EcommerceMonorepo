@@ -19,7 +19,13 @@ const couponSchema = new mongoose.Schema({
   value: {
     type: Number,
     required: [true, 'Coupon value is required'],
-    min: [0.01, 'Coupon value must be positive']
+    min: [0.01, 'Coupon value must be positive'],
+    validate: {
+      validator(value) {
+        return this.type !== 'percent' || value <= 100;
+      },
+      message: 'Percent coupon value cannot exceed 100'
+    }
   },
   minOrderAmount: {
     type: Number,
