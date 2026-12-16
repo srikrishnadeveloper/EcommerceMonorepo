@@ -20,6 +20,8 @@ interface Order {
   subtotal: number;
   shipping: number;
   total: number;
+  discount?: number;
+  couponCode?: string;
   status: string;
   paymentStatus: string;
   createdAt: string;
@@ -114,6 +116,12 @@ const OrderDetails: React.FC = () => {
               <span>Subtotal</span>
               <span>₹{order.subtotal.toFixed(2)}</span>
             </div>
+            {order.discount ? (
+              <div className="flex justify-between text-green-700">
+                <span>Discount{order.couponCode ? ` (${order.couponCode})` : ''}</span>
+                <span>−₹{order.discount.toFixed(2)}</span>
+              </div>
+            ) : null}
             <div className="flex justify-between">
               <span>Shipping</span>
               <span>{order.shipping === 0 ? 'Free' : `₹${order.shipping.toFixed(2)}`}</span>

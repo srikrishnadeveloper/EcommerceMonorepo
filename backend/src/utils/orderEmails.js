@@ -139,6 +139,11 @@ const sendOrderConfirmationEmail = async (user, order) => {
                 <td style="padding: 8px 0; color: #666; font-size: 14px;">Subtotal:</td>
                 <td style="padding: 8px 0; color: #333; font-weight: 500; text-align: right;">₹${order.subtotal.toFixed(2)}</td>
               </tr>
+              ${order.discount > 0 ? `
+              <tr>
+                <td style="padding: 8px 0; color: #666; font-size: 14px;">Discount${order.couponCode ? ` (${escapeHtml(order.couponCode)})` : ''}:</td>
+                <td style="padding: 8px 0; color: #28a745; font-weight: 500; text-align: right;">−₹${order.discount.toFixed(2)}</td>
+              </tr>` : ''}
               <tr>
                 <td style="padding: 8px 0; color: #666; font-size: 14px;">Shipping:</td>
                 <td style="padding: 8px 0; color: #333; font-weight: 500; text-align: right;">

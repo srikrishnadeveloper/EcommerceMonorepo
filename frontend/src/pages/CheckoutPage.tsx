@@ -75,7 +75,6 @@ const CheckoutPage: React.FC = () => {
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
   const [couponError, setCouponError] = useState('');
   const [couponLoading, setCouponLoading] = useState(false);
-  const [discountCode, setDiscountCode] = useState('');
   const [paymentMode, setPaymentMode] = useState<'razorpay' | 'manual_upi'>('manual_upi');
   const [paymentMethod, setPaymentMethod] = useState('upi');
 

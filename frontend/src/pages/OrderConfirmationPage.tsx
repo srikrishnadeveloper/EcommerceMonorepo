@@ -19,6 +19,8 @@ interface Order {
   subtotal: number;
   shipping: number;
   total: number;
+  discount?: number;
+  couponCode?: string;
   status: string;
   paymentStatus: string;
   shippingAddress?: {
@@ -151,9 +153,27 @@ const OrderConfirmationPage: React.FC = () => {
               <span className="text-gray-900 text-base lg:text-lg">{order.shippingAddress?.phone || 'N/A'}</span>
             </div>
             
-            {/* Subtotal */}
+            {/* Price breakdown */}
             <div className="flex justify-between items-center py-2 lg:py-3 pt-4">
-              <span className="text-gray-900 font-semibold text-base lg:text-lg">Subtotal</span>
+              <span className="text-gray-600 text-base lg:text-lg">Subtotal</span>
+              <span className="text-gray-900 text-base lg:text-lg">{formatPrice(order.subtotal)}</span>
+            </div>
+            {order.discount ? (
+              <div className="flex justify-between items-center py-2 lg:py-3">
+                <span className="text-gray-600 text-base lg:text-lg">
+                  Discount{order.couponCode ? ` (${order.couponCode})` : ''}
+                </span>
+                <span className="text-green-700 text-base lg:text-lg">−{formatPrice(order.discount)}</span>
+              </div>
+            ) : null}
+            <div className="flex justify-between items-center py-2 lg:py-3">
+              <span className="text-gray-600 text-base lg:text-lg">Shipping</span>
+              <span className="text-gray-900 text-base lg:text-lg">
+                {order.shipping === 0 ? 'FREE' : formatPrice(order.shipping)}
+              </span>
+            </div>
+            <div className="flex justify-between items-center py-2 lg:py-3 pt-4">
+              <span className="text-gray-900 font-semibold text-base lg:text-lg">Total</span>
               <span className="text-gray-900 font-semibold text-base lg:text-lg">{formatPrice(order.total)}</span>
             </div>
           </div>
