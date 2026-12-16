@@ -521,6 +521,17 @@ test('bulk email recipients are normalized and deduplicated', () => {
   ]);
 });
 
+test('address payloads are scalar bounded and enum validated', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/addressController.js'), 'utf8');
+  assert.match(source, /validateAddressPayload/);
+  assert.match(source, /ADDRESS_LIMITS/);
+  assert.match(source, /Home', 'Work', 'Other/);
+  assert.match(source, /typeof body\.isDefault !== 'boolean'/);
+});
+
+
 test('contact inquiry id parameters are validated', () => {
   const fs = require('node:fs');
   const path = require('node:path');

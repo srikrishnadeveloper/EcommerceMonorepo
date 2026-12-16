@@ -1,5 +1,34 @@
 const User = require('../models/User');
 
+const ADDRESS_LIMITS = {
+  label: 30,
+  fullName: 120,
+  phone: 40,
+  addressLine1: 200,
+  addressLine2: 200,
+  city: 100,
+  state: 100,
+  postalCode: 30,
+  country: 100,
+};
+
+const validOptionalString = (value, maxLength, requireNonEmpty = false) => value === undefined || (typeof value === 'string' && value.trim().length <= maxLength && (!requireNonEmpty || value.trim().length > 0));
+const validRequiredString = (value, maxLength) => typeof value === 'string' && value.trim().length > 0 && value.trim().length <= maxLength;
+
+function validateAddressPayload(body, requireComplete) {
+  for (const [field, maxLength] of Object.entries(ADDRESS_LIMITS)) {
+    const value = body?.[field];
+    const requiredField = ['fullName', 'phone', 'addressLine1', 'city', 'state', 'postalCode'].includes(field);
+    const valid = requireComplete && requiredField
+      ? validRequiredString(value, maxLength)
+      : validOptionalString(value, maxLength, requiredField);
+    if (!valid) return false;
+  }
+  if (body?.label !== undefined && !['Home', 'Work', 'Other'].includes(body.label)) return false;
+  if (body?.isDefault !== undefined && typeof body.isDefault !== 'boolean') return false;
+  return true;
+}
+
 // @desc    Get all addresses for current user
 // @route   GET /api/addresses
 // @access  Private
@@ -32,11 +61,10 @@ const addAddress = async (req, res) => {
   try {
     const { label, fullName, phone, addressLine1, addressLine2, city, state, postalCode, country, isDefault } = req.body;
 
-    // Validate required fields
-    if (!fullName || !phone || !addressLine1 || !city || !state || !postalCode) {
+    if (!validateAddressPayload(req.body, true)) {
       return res.status(400).json({
         success: false,
-        message: 'Please provide all required fields'
+        message: 'Please provide valid address fields within supported lengths'
       });
     }
 
@@ -93,6 +121,13 @@ const updateAddress = async (req, res) => {
   try {
     const { addressId } = req.params;
     const { label, fullName, phone, addressLine1, addressLine2, city, state, postalCode, country, isDefault } = req.body;
+
+    if (!validateAddressPayload(req.body, false)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide valid address fields within supported lengths'
+      });
+    }
 
     const user = await User.findById(req.user.id);
 
