@@ -292,7 +292,7 @@ const Analytics: React.FC = () => {
           const data = await customersRes.json();
           totalCustomers = data.totalCount || data.total || (Array.isArray(data.data) ? data.data.length : 0) || (Array.isArray(data) ? data.length : 0) || 0;
         }
-      } catch (e) { /* ignore */ }
+      } catch { /* ignore */ }
     }
 
     // Get product stats

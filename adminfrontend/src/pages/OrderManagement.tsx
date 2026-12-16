@@ -5,14 +5,11 @@ import toast from 'react-hot-toast';
 import { authFetch, getApiBase } from '../services/api';
 import {
   Search,
-  Filter,
   Download,
   Eye,
   Calendar,
   ShoppingBag,
   DollarSign,
-  TrendingUp,
-  Package,
   Clock,
   CheckCircle,
   XCircle,
@@ -24,7 +21,6 @@ import {
   ChevronRight,
   X,
   FileSpreadsheet,
-  ChevronDown,
   CreditCard,
   Ban,
   RotateCcw

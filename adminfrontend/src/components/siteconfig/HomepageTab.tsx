@@ -263,7 +263,6 @@ const HomepageTab: React.FC<HomepageTabProps> = ({
                   >
                     <option value="" className="bg-gray-800 text-white">Select an icon...</option>
                     {AVAILABLE_ICONS.map(iconName => {
-                      const IconComponent = ICON_COMPONENTS[iconName];
                       return (
                         <option key={iconName} value={iconName} className="bg-gray-800 text-white">
                           {iconName}

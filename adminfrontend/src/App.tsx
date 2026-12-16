@@ -40,7 +40,7 @@ const App: React.FC = () => {
         if (isMounted) {
           setIsAuthenticated(true);
         }
-      } catch (_) {
+      } catch {
         localStorage.removeItem('adminToken');
         localStorage.removeItem('adminInfo');
         if (isMounted) {

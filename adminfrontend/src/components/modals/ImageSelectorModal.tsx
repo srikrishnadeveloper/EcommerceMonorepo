@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState, useRef } from 'react';
-import { X, Upload, Trash2, Plus } from 'lucide-react';
+import { X, Upload, Trash2 } from 'lucide-react';
 import { imagesAPI, getImageBase } from '../../services/api';
 import toast from 'react-hot-toast';
 

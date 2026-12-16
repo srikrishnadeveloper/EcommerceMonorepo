@@ -14,7 +14,6 @@ import {
   Eye,
   AlertTriangle,
   IndianRupee,
-  Smartphone,
   Copy,
   Check,
   Image as ImageIcon

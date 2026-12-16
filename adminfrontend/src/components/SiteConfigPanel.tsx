@@ -1,7 +1,5 @@
 import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { Button } from './ui/button';
-import { Input } from './ui/input';
-import { Textarea } from './ui/textarea';
 import toast from 'react-hot-toast';
 import { authFetch, getImageBase } from '../services/api';
 import {
@@ -9,15 +7,12 @@ import {
   RotateCcw,
   Download,
   Upload,
-  Eye,
-  EyeOff,
   Palette,
   Navigation,
   Home,
   MessageSquare,
   Image,
   Building,
-  History,
   CheckCircle,
   AlertCircle,
   Code,
@@ -55,7 +50,7 @@ const SiteConfigPanel: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [lastSaved, setLastSaved] = useState<Date | null>(null);
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [validationResult, setValidationResult] = useState<ValidationResult>({ isValid: true, errors: [] });
+  const [validationResult] = useState<ValidationResult>({ isValid: true, errors: [] });
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pickerTarget, setPickerTarget] = useState('');
   const [productSelectorOpen, setProductSelectorOpen] = useState(false);
@@ -103,7 +98,7 @@ const SiteConfigPanel: React.FC = () => {
         console.error('Failed to load config:', response.status, errorData);
         toast.error(`Failed to load site configuration: ${response.status}`);
       }
-    } catch (error) {
+    } catch {
       console.error('Error loading config:', error);
       toast.error('Error loading site configuration');
     } finally {
@@ -145,7 +140,7 @@ const SiteConfigPanel: React.FC = () => {
         console.error('Save request failed:', response.status, errorData);
         toast.error(`Failed to save site configuration: ${response.status}`);
       }
-    } catch (error) {
+    } catch {
       console.error('Error saving config:', error);
       toast.error('Error saving site configuration');
     } finally {
@@ -255,7 +250,7 @@ const SiteConfigPanel: React.FC = () => {
       setConfig(parsedConfig);
       setJsonError(null);
       setHasUnsavedChanges(true);
-    } catch (error) {
+    } catch {
       setJsonError((error as Error).message);
     }
   };
@@ -265,7 +260,7 @@ const SiteConfigPanel: React.FC = () => {
       const formatted = JSON.stringify(JSON.parse(jsonEditorValue), null, 2);
       setJsonEditorValue(formatted);
       setJsonError(null);
-    } catch (error) {
+    } catch {
       setJsonError((error as Error).message);
     }
   };
@@ -293,7 +288,7 @@ const SiteConfigPanel: React.FC = () => {
         setConfig(importedConfig);
         setHasUnsavedChanges(true);
         toast.success('Configuration imported successfully!');
-      } catch (error) {
+      } catch {
         toast.error('Invalid JSON file');
       }
     };

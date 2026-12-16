@@ -238,11 +238,6 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
     setFormData((prev) => ({ ...prev, colors: newColors }));
   };
 
-  const handleColorImagesChange = (colorIndex: number, images: string[]) => {
-    const newColors = [...formData.colors];
-    (newColors[colorIndex] as any).images = images;
-    setFormData((prev) => ({ ...prev, colors: newColors }));
-  };
 
   const addImageToColor = (colorIndex: number, imagePath: string) => {
     const newColors = [...formData.colors];
