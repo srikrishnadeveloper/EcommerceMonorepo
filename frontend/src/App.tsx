@@ -22,6 +22,7 @@ const CheckoutPage = React.lazy(() => import('./pages/CheckoutPage'));
 const UPIPaymentPage = React.lazy(() => import('./pages/UPIPaymentPage'));
 const OrderConfirmationPage = React.lazy(() => import('./pages/OrderConfirmationPage'));
 const OrderTracking = React.lazy(() => import('./components/OrderTracking'));
+const OrderTrackingLookupPage = React.lazy(() => import('./pages/OrderTrackingLookupPage'));
 const OrderHistoryPage = React.lazy(() => import('./pages/OrderHistoryPage'));
 const LoginPage = React.lazy(() => import('./pages/LoginPage'));
 const SignupPage = React.lazy(() => import('./pages/SignupPage'));
@@ -111,6 +112,7 @@ const App: React.FC = () => {
           <Route path="/checkout" element={<CheckoutPage />} />
           <Route path="/upi-payment" element={<UPIPaymentPage />} />
           <Route path="/order-confirmation" element={<OrderConfirmationPage />} />
+          <Route path="/order-tracking" element={<OrderTrackingLookupPage />} />
           <Route path="/order-tracking/:orderId" element={<OrderTracking />} />
           <Route path="/orders" element={<OrderHistoryPage />} />
           <Route path="/login" element={<LoginPage />} />

@@ -934,6 +934,62 @@ const createGuestOrder = async (req, res) => {
   }
 };
 
+// Recover guest order access by email. Guests who lose their confirmation
+// email have no other path back to their tracking link: the plaintext access
+// token exists only in that email (only its hash is stored), so recovery must
+// rotate the token — generating a fresh one invalidates every older link,
+// which is the correct security posture for a recovery flow. Responds
+// uniformly whether or not the order matches so the endpoint cannot be used
+// to enumerate buyer emails or order ids.
+const recoverGuestOrderAccess = async (req, res) => {
+  const uniform = {
+    success: true,
+    message: 'If an order matches that email and order number, a fresh tracking link is on its way.'
+  };
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const orderRef = String(req.body?.orderId || '').trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^[a-f0-9]{6,24}$/i.test(orderRef)) {
+      return res.status(200).json(uniform);
+    }
+
+    let order = null;
+    if (isObjectIdString(orderRef) && orderRef.length === 24) {
+      order = await Order.findOne({ _id: orderRef, guestEmail: email });
+    } else {
+      // Customers know their order as the 8-character suffix printed in the
+      // confirmation email, not the full Mongo id. Email-scoped scan, then
+      // suffix match — bounded because a guest email owns few orders.
+      const candidates = await Order.find({ guestEmail: email }).select('_id').limit(50);
+      const match = candidates.find((c) => c._id.toString().toLowerCase().endsWith(orderRef));
+      if (match) order = await Order.findById(match._id);
+    }
+
+    if (order) {
+      const freshToken = generateGuestAccessToken();
+      order.guestAccessTokenHash = hashGuestAccessToken(freshToken);
+      await order.save({ validateBeforeSave: false });
+      const storeBaseUrl = (process.env.STOREFRONT_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '');
+      if (storeBaseUrl) {
+        try {
+          await order.populate('items.product', 'name images category');
+          await sendOrderConfirmationEmail(
+            { email, name: order.guestName || 'Customer' },
+            order,
+            { trackingUrl: `${storeBaseUrl}/order-tracking/${order._id}#token=${encodeURIComponent(freshToken)}` }
+          );
+        } catch (emailError) {
+          console.error('Guest recovery email failed:', emailError.message);
+        }
+      }
+    }
+    return res.status(200).json(uniform);
+  } catch (error) {
+    console.error('Guest order recovery error:', error.message);
+    return res.status(200).json(uniform);
+  }
+};
+
 // Get guest order by ID and access token (legacy email fallback; no auth required)
 const getGuestOrder = async (req, res) => {
   try {
@@ -1012,6 +1068,7 @@ module.exports = {
   getMyOrderStats,
   requestReturn,
   createGuestOrder,
+  recoverGuestOrderAccess,
   createUserOrderFromItems,
   getGuestOrder,
   getGuestOrderTracking

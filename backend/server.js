@@ -18,7 +18,7 @@ const AppError = require('./src/utils/appError');
 const globalErrorHandler = require('./src/controllers/errorController');
 const { releaseStaleOrderReservations } = require('./src/utils/orderInventory');
 const { resumeInterruptedCampaigns } = require('./src/utils/emailCampaignProcessor');
-const { apiLimiter, authLimiter, createAccountLimiter, passwordResetLimiter, otpLimiter, contactLimiter, orderLimiter, paymentLimiter, reviewLimiter, searchLimiter } = require('./src/middleware/rateLimiter');
+const { apiLimiter, authLimiter, createAccountLimiter, passwordResetLimiter, otpLimiter, contactLimiter, orderLimiter, guestRecoveryLimiter, paymentLimiter, reviewLimiter, searchLimiter } = require('./src/middleware/rateLimiter');
 const mongoSanitize = require('./src/middleware/mongoSanitize');
 
 const app = express();
@@ -216,6 +216,9 @@ app.use('/api/payments/cod', paymentLimiter);
 app.use('/api/payments/razorpay/order', paymentLimiter);
 app.use('/api/payments/razorpay/verify', paymentLimiter);
 app.use('/api/orders', (req, res, next) => {
+  if (req.method === 'POST' && req.path === '/guest/recover') {
+    return guestRecoveryLimiter(req, res, next);
+  }
   if (req.method === 'POST' && ['/', '/guest', '/direct'].includes(req.path)) {
     return orderLimiter(req, res, next);
   }

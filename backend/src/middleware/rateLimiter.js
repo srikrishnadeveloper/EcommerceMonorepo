@@ -89,6 +89,19 @@ const contactLimiter = rateLimit({
 });
 
 // Limiter for order creation
+// Guest order recovery emails cost real money per send and the endpoint is
+// public by design — keep the quota tight so it cannot become a mail bomb.
+const guestRecoveryLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000, // 1 hour
+  max: 5,
+  message: {
+    success: false,
+    message: 'Too many recovery attempts, please try again later'
+  },
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
 const orderLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
   max: 20, // 20 orders per hour
@@ -157,6 +170,7 @@ module.exports = {
   otpLimiter,
   contactLimiter,
   orderLimiter,
+  guestRecoveryLimiter,
   paymentLimiter,
   reviewLimiter,
   searchLimiter,

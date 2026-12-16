@@ -1,6 +1,7 @@
 const express = require('express');
 const { protect } = require('../middleware/auth');
 const {
+  recoverGuestOrderAccess,
   createDirectOrder,
   createUserOrderFromItems,
   createOrderFromCart,
@@ -21,6 +22,7 @@ const router = express.Router();
 // Guest routes (no auth required)
 router.post('/guest', createGuestOrder);
 router.get('/guest', (req, res) => res.status(405).json({ success: false, message: 'Use POST /api/orders/guest to place a guest order.' }));
+router.post('/guest/recover', recoverGuestOrderAccess);
 router.get('/guest/:id', getGuestOrder);
 router.get('/guest/:id/tracking', getGuestOrderTracking);
 
