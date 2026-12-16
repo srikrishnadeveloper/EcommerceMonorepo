@@ -1,28 +1,42 @@
 # Store Recovery Runbook
 
-**Status as of 2026-12-16: the production backend `ecommerce-monorepo-kzb8.onrender.com` is suspended on Render. The storefront loads but every API call (products, checkout, coupons) returns 503 — the store cannot sell until this is fixed. Only the Render account owner can do this.**
+**Status as of 2026-12-17: the store is UP.** Production topology:
 
-## Un-suspend the backend (5 minutes)
+- Storefront: `nutrinuts-store.vercel.app` (Vercel)
+- Admin panel: `nutrinuts-admin.vercel.app` (Vercel)
+- Backend: **`backend-ghv0.onrender.com`** (Render) — the live service
+- Database: MongoDB Atlas (unaffected by Render issues)
 
-1. Log in to [dashboard.render.com](https://dashboard.render.com).
-2. Find the suspended service (it will be marked **Suspended**). If you have multiple services, the correct one is the web service backing `ecommerce-monorepo-kzb8.onrender.com` (name `ecommerce-backend` per `render.yaml`).
-3. Common causes, in order:
-   - **Free-tier monthly hours exhausted** — upgrade the plan or wait for the monthly reset. The store being down mid-month almost always means this or billing.
-   - **Billing/payment method issue** — update the card in Billing settings; services resume automatically.
-   - **Manual suspension** — click **Resume** / **Unsuspend** on the service page.
-4. Verify recovery: `curl https://ecommerce-monorepo-kzb8.onrender.com/api/health` should return JSON, and the storefront product grid should populate within a minute.
+The older backend `ecommerce-monorepo-kzb8.onrender.com` is **suspended and abandoned** — do not un-suspend it; nothing references it anymore. The `ecommerce-backend.onrender.com` hostname serves an unrelated application and is also unused.
+
+## Known issue: backend deploy freshness (check first)
+
+`backend-ghv0` may not auto-deploy from `main` — as of 2026-12-17 it was running weeks-old code (coupon endpoints missing). If the storefront is up but newer features (coupons, guest tracking) misbehave:
+
+1. Log in to [dashboard.render.com](https://dashboard.render.com) → open the `backend-ghv0` service.
+2. **Manual Deploy → Deploy latest commit** (or enable auto-deploy in Settings → Build & Deploy).
+3. Verify: `curl -X POST https://backend-ghv0.onrender.com/api/coupons/validate -H 'Content-Type: application/json' -d '{"code":"X","subtotal":100}'` should return a JSON `success:false` validation response — **not** the bare `{"status":"fail"}` 404 shape.
+
+## If the store is down (APIs 503, products don't load)
+
+Almost always the Render free tier:
+
+1. **Cold start** — first hit after idle takes 30–60s. The storefront now explains this to visitors; just retry.
+2. **Monthly free hours exhausted** — service suspends until the month resets or the plan upgrades. Render dashboard shows this clearly; upgrading is the only immediate fix.
+3. Verify with: `curl https://backend-ghv0.onrender.com/api/health` — should return `{"success":true,"message":"OK"}`.
 
 ## If the service was deleted (not just suspended)
 
 The repo is a Render Blueprint — redeploy from scratch:
 
 1. Render dashboard → **New +** → **Blueprint** → select the `EcommerceMonorepo` repo.
-2. Fill in env vars marked `sync: false` in `render.yaml` when prompted — at minimum `DATABASE` (MongoDB Atlas connection string). Everything else has defaults or auto-generates.
-3. If the new service gets a different hostname, update the `VITE_API_BASE` references in the Vercel frontend projects (storefront + admin) and redeploy them.
+2. Fill in env vars marked `sync: false` in `render.yaml` when prompted — at minimum `DATABASE` (MongoDB Atlas connection string).
+3. If the new service gets a different hostname, update it in `frontend/vercel.json` + `adminfrontend/vercel.json` (rewrites, CSP connect-src, build env) — all backend references live in those two files — and redeploy both frontends.
 4. The MongoDB data is unaffected — it's in Atlas, not Render.
 
 ## Important operational notes
 
-- Customer tokens now expire in **7 days** (not 90) — intentional hardening, matches `render.yaml`.
+- Customer tokens expire in **7 days** (not 90) — intentional hardening, matches `render.yaml`.
 - `NODE_ENV` must stay `production` on Render: the backend refuses demo mode and picks strict CORS/CSP based on it.
 - Never commit `.env` — the blueprint marks secrets `sync: false` deliberately.
+- Vercel git integration for the storefront projects is currently disconnected (deploys must be triggered via the Vercel dashboard or API). Reconnecting is a dashboard-only action: Project Settings → Git → Connect.
