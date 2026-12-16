@@ -49,6 +49,7 @@ export interface Product {
   stockQuantity?: number;
   reservedQuantity?: number;
   trackInventory?: boolean;
+  lowStockThreshold?: number;
   allowBackorder?: boolean;
   rating: number;
   reviews: number;

@@ -34,10 +34,12 @@ interface PaymentSettings {
 
 interface PendingOrder {
   _id: string;
-  user: {
+  user?: {
     name: string;
     email: string;
-  };
+  } | null;
+  guestName?: string;
+  guestEmail?: string;
   total: number;
   paymentInfo: {
     upiTransactionId: string;
@@ -548,8 +550,8 @@ const PaymentManagement: React.FC = () => {
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <p className="text-foreground font-medium">{order.user.name}</p>
-                        <p className="text-sm text-muted-foreground">{order.user.email}</p>
+                        <p className="text-foreground font-medium">{order.user?.name || order.guestName || 'Guest customer'}</p>
+                        <p className="text-sm text-muted-foreground">{order.user?.email || order.guestEmail || ''}</p>
                       </div>
                       
                       <div>

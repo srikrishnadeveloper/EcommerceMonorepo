@@ -595,7 +595,7 @@ const ProductDetailPage: React.FC = () => {
 
               {/* Low-stock urgency — the conversion signal: visible whenever
                   tracked inventory is genuinely scarce, not only when the
-                  shopper over-adds.
+                  shopper over-adds. */}
               {selectedAvailableQuantity !== null &&
                 selectedAvailableQuantity > 0 &&
                 selectedAvailableQuantity <= (currentProduct?.lowStockThreshold ?? 5) &&
