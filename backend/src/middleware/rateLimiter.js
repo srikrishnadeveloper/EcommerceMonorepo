@@ -27,7 +27,13 @@ const apiLimiter = rateLimit({
     message: 'Too many requests, please try again after some time'
   },
   standardHeaders: true,
-  legacyHeaders: false
+  legacyHeaders: false,
+  // Reads dominate storefront traffic: a single page view fires half a dozen
+  // GETs, and mobile carriers put thousands of shoppers behind one NAT IP, so
+  // a flat per-IP cap either blocks real customers or is useless. Reads do not
+  // consume quota — the catalog is public anyway — while mutations (checkout,
+  // cart writes, reviews) stay strictly capped per IP.
+  skip: (req) => ['GET', 'HEAD', 'OPTIONS'].includes(req.method)
 });
 
 // Strict limiter for auth endpoints (login, signup, forgot password)
