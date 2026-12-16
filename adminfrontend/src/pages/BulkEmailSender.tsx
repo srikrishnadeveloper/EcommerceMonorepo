@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Textarea } from '../components/ui/textarea';
@@ -43,10 +43,15 @@ const BulkEmailSender: React.FC = () => {
   const [sendResult, setSendResult] = useState<SendResult | null>(null);
   const [testEmail, setTestEmail] = useState('');
   const [isTesting, setIsTesting] = useState(false);
+  const mountedRef = useRef(true);
 
   // Load data on mount
   useEffect(() => {
+    mountedRef.current = true;
     loadRecipientGroups();
+    return () => {
+      mountedRef.current = false;
+    };
   }, []);
 
   const loadRecipientGroups = async () => {
@@ -151,22 +156,50 @@ const BulkEmailSender: React.FC = () => {
     setShowConfirmModal(true);
   };
 
+  const pollCampaignUntilComplete = async (campaignId: string): Promise<SendResult> => {
+    const terminalStatuses = new Set(['completed', 'completed_with_errors', 'failed']);
+    let latestResult: SendResult | null = null;
+
+    // Campaigns are durable on the server. Even if this polling loop ends or
+    // the admin closes the page, processing can resume after a restart.
+    for (let attempt = 0; attempt < 150; attempt++) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      if (!mountedRef.current) throw new Error('Campaign is still processing in the background');
+      const statusResponse = await emailAPI.getCampaignStatus(campaignId);
+      if (statusResponse.status === 'success') {
+        latestResult = statusResponse.data;
+        if (terminalStatuses.has(statusResponse.data.status)) {
+          return statusResponse.data;
+        }
+      }
+    }
+
+    if (latestResult) return latestResult;
+    throw new Error('Campaign status timed out; it will continue processing in the background');
+  };
+
   const handleConfirmSend = async () => {
     setShowConfirmModal(false);
     setIsSending(true);
     setSendResult(null);
 
     try {
+      const useBackgroundCampaign = recipientCount > 10;
       const data = await emailAPI.sendBulkEmail({
         templateId: CUSTOM_TEMPLATE_ID,
         recipientGroup: useCustomEmails ? undefined : selectedGroup,
         customEmails: useCustomEmails ? customEmails : undefined,
         subject,
         title,
-        content
+        content,
+        background: useBackgroundCampaign
       });
 
       if (data.status === 'success') {
+        if (useBackgroundCampaign && data.data.campaignId) {
+          toast.success('Campaign queued durably; progress will update as emails send');
+          data.data = await pollCampaignUntilComplete(data.data.campaignId);
+        }
         setSendResult(data.data);
         if (data.data.sent > 0) {
           toast.success(`Successfully sent ${data.data.sent} of ${data.data.total} emails!`);

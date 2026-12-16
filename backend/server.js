@@ -15,6 +15,7 @@ const helmet = require('helmet');
 const AppError = require('./src/utils/appError');
 const globalErrorHandler = require('./src/controllers/errorController');
 const { releaseStaleOrderReservations } = require('./src/utils/orderInventory');
+const { resumeInterruptedCampaigns } = require('./src/utils/emailCampaignProcessor');
 const { apiLimiter, authLimiter, createAccountLimiter, passwordResetLimiter, otpLimiter, contactLimiter, orderLimiter, reviewLimiter, searchLimiter } = require('./src/middleware/rateLimiter');
 const mongoSanitize = require('./src/middleware/mongoSanitize');
 
@@ -297,5 +298,8 @@ connectDatabase().then(() => {
   app.listen(port, () => {
     console.log(`App running on port ${port}...`);
     console.log(`🖼️ Images served from: ${sharedImagesPath} at /api/images`);
+    resumeInterruptedCampaigns().catch((error) => {
+      console.error('Email campaign resume scan failed:', error);
+    });
   });
 });

@@ -15,6 +15,8 @@ export interface RecipientGroup {
 }
 
 export interface SendResult {
+  campaignId?: string;
+  status?: string;
   total: number;
   sent: number;
   failed: number;
@@ -50,6 +52,7 @@ export const emailAPI = {
     title?: string;
     content: string;
     scheduledAt?: string;
+    background?: boolean;
   }) => {
     const response = await api.post('/admin/emails/send', data);
     return response.data;
@@ -59,6 +62,11 @@ export const emailAPI = {
     testEmail: string;
   }) => {
     const response = await api.post('/admin/emails/test', data);
+    return response.data;
+  },
+
+  getCampaignStatus: async (campaignId: string) => {
+    const response = await api.get(`/admin/emails/campaigns/${campaignId}`);
     return response.data;
   },
 

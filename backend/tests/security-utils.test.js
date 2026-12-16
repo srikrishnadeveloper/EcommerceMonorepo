@@ -218,7 +218,8 @@ test('bulk email personalization escapes customer names and validates recipient 
   const fs = require('node:fs');
   const path = require('node:path');
   const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/bulkEmailController.js'), 'utf8');
-  assert.match(source, /escapeHtml\(recipientName\)/);
+  const processorSource = fs.readFileSync(path.resolve(__dirname, '../src/utils/emailCampaignProcessor.js'), 'utf8');
+  assert.match(processorSource, /escapeHtml\(recipient\.name\)/);
   assert.match(source, /Invalid bulk email input types/);
   assert.match(source, /customEmails\.length > 1000/);
   assert.match(source, /A valid test email address is required/);
@@ -517,4 +518,54 @@ test('bulk email recipients are normalized and deduplicated', () => {
     'user@example.com',
     { email: 'person@example.com', name: 'Person' },
   ]);
+});
+
+test('email campaigns durably record per-recipient success and failure', async () => {
+  const EmailCampaign = require('../src/models/EmailCampaign');
+  const { processEmailCampaign } = require('../src/utils/emailCampaignProcessor');
+  const originalFindById = EmailCampaign.findById;
+  const originalUpdateOne = EmailCampaign.updateOne;
+
+  const campaign = {
+    _id: 'campaign-test',
+    status: 'pending',
+    subject: 'Subject',
+    html: '<p>Hello {{name}}</p>',
+    textContent: 'Hello',
+    recipients: [
+      { email: 'success@example.com', name: 'Success', status: 'pending', attempts: 0 },
+      { email: 'failure@example.com', name: 'Failure', status: 'pending', attempts: 0 },
+    ],
+    total: 2,
+    sent: 0,
+    failed: 0,
+    save: async function() { return this; },
+  };
+  const recipientWrites = [];
+  EmailCampaign.findById = async () => campaign;
+  EmailCampaign.updateOne = async (query, update) => {
+    recipientWrites.push({ query, update });
+    return { acknowledged: true };
+  };
+
+  try {
+    const result = await processEmailCampaign('campaign-test', {
+      sendEmail: async ({ email }) => email.startsWith('success')
+        ? { success: true, messageId: 'message-1' }
+        : { success: false, error: 'smtp rejected' },
+    });
+
+    assert.equal(result.status, 'completed_with_errors');
+    assert.equal(result.sent, 1);
+    assert.equal(result.failed, 1);
+    assert.equal(result.recipients[0].status, 'sent');
+    assert.equal(result.recipients[1].status, 'failed');
+    assert.equal(recipientWrites.length, 2);
+    assert.equal(new Set(recipientWrites.map((write) => write.query['recipients.email'])).size, 2);
+    assert.ok(recipientWrites.some((write) => write.update.$inc?.sent === 1));
+    assert.ok(recipientWrites.some((write) => write.update.$inc?.failed === 1));
+  } finally {
+    EmailCampaign.findById = originalFindById;
+    EmailCampaign.updateOne = originalUpdateOne;
+  }
 });

@@ -18,6 +18,9 @@ router.post('/preview', bulkEmailController.previewEmail);
 // Send bulk email
 router.post('/send', bulkEmailController.sendBulkEmail);
 
+// Get one campaign status
+router.get('/campaigns/:id', bulkEmailController.getCampaignStatus);
+
 // Get campaign history
 router.get('/history', bulkEmailController.getCampaignHistory);
 

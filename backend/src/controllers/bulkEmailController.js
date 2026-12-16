@@ -1,6 +1,8 @@
 const User = require('../models/User');
 const Order = require('../models/Order');
 const { sendEmail } = require('../utils/email');
+const EmailCampaign = require('../models/EmailCampaign');
+const { processEmailCampaign } = require('../utils/emailCampaignProcessor');
 
 const escapeHtml = (value) => String(value)
   .replace(/&/g, '&amp;')
@@ -310,77 +312,66 @@ exports.sendBulkEmail = async (req, res) => {
       });
     }
 
-    // Track results
-    const results = {
-      total: recipients.length,
-      sent: 0,
-      failed: 0,
-      errors: []
-    };
-
-    // Send emails (with rate limiting to avoid overwhelming SMTP)
-    const batchSize = 10;
-    const delayBetweenBatches = 1000; // 1 second
-
-    for (let i = 0; i < recipients.length; i += batchSize) {
-      const batch = recipients.slice(i, i + batchSize);
-      
-      const emailPromises = batch.map(async (recipient) => {
-        try {
-          const recipientEmail = typeof recipient === 'string' ? recipient : recipient.email;
-          const recipientName = typeof recipient === 'string' ? '' : recipient.name;
-          
-          // Personalize HTML if name is available
-          let personalizedHtml = html;
-          if (recipientName) {
-            personalizedHtml = html.replace(/{{name}}/g, escapeHtml(recipientName));
-          }
-          
-          const result = await sendEmail({
-            email: recipientEmail,
-            subject: finalSubject,
-            html: personalizedHtml,
-            message: content // Plain text fallback
-          });
-          
-          if (result.success) {
-            results.sent++;
-          } else {
-            results.failed++;
-            results.errors.push({
-              email: recipientEmail,
-              error: result.error
-            });
-          }
-        } catch (error) {
-          results.failed++;
-          const email = typeof recipient === 'string' ? recipient : recipient.email;
-          results.errors.push({
-            email,
-            error: error.message
-          });
-        }
+    const maxRecipients = Number.parseInt(process.env.BULK_EMAIL_MAX_RECIPIENTS || '5000', 10);
+    if (recipients.length > maxRecipients) {
+      return res.status(413).json({
+        status: 'error',
+        message: `Too many recipients for one campaign (${recipients.length}). Maximum is ${maxRecipients}; split the campaign or raise BULK_EMAIL_MAX_RECIPIENTS.`
       });
-      
-      await Promise.all(emailPromises);
-      
-      // Delay between batches
-      if (i + batchSize < recipients.length) {
-        await new Promise(resolve => setTimeout(resolve, delayBetweenBatches));
-      }
     }
 
+    const recipientDocs = recipients.map((recipient) => typeof recipient === 'string'
+      ? { email: recipient, name: '' }
+      : { email: recipient.email, name: recipient.name || '' });
+
+    const campaign = await EmailCampaign.create({
+      createdBy: req.admin?._id || req.admin?.id || undefined,
+      templateKey,
+      subject: finalSubject,
+      title: title || '',
+      html,
+      textContent: content,
+      recipients: recipientDocs,
+      total: recipientDocs.length,
+    });
+
+    if (req.body.background === true) {
+      processEmailCampaign(campaign._id).catch((error) => {
+        console.error(`Background email campaign ${campaign._id} failed:`, error);
+      });
+      return res.status(202).json({
+        status: 'success',
+        message: 'Email campaign queued',
+        data: {
+          campaignId: campaign._id,
+          status: 'processing',
+          total: campaign.total,
+          sent: 0,
+          failed: 0,
+          errors: []
+        }
+      });
+    }
+
+    const finalCampaign = await processEmailCampaign(campaign._id);
+    const failedRecipients = finalCampaign.recipients.filter((recipient) => recipient.status === 'failed');
+
     // Log the email campaign
-    console.log(`Bulk email sent: ${results.sent}/${results.total} successful`);
+    console.log(`Bulk email campaign ${finalCampaign._id}: ${finalCampaign.sent}/${finalCampaign.total} successful`);
 
     res.status(200).json({
       status: 'success',
       message: `Email campaign completed`,
       data: {
-        total: results.total,
-        sent: results.sent,
-        failed: results.failed,
-        errors: results.errors.slice(0, 10) // Only return first 10 errors
+        campaignId: finalCampaign._id,
+        status: finalCampaign.status,
+        total: finalCampaign.total,
+        sent: finalCampaign.sent,
+        failed: finalCampaign.failed,
+        errors: failedRecipients.slice(0, 10).map((recipient) => ({
+          email: recipient.email,
+          error: recipient.error
+        })) // Only return first 10 errors
       }
     });
   } catch (error) {
@@ -392,15 +383,62 @@ exports.sendBulkEmail = async (req, res) => {
   }
 };
 
+
+// Get one campaign's durable processing state
+exports.getCampaignStatus = async (req, res) => {
+  try {
+    if (!/^[a-fA-F0-9]{24}$/.test(String(req.params.id || ''))) {
+      return res.status(400).json({
+        status: 'error',
+        message: 'Invalid campaign id'
+      });
+    }
+    const campaign = await EmailCampaign.findById(req.params.id)
+      .select('subject title status total sent failed createdAt startedAt completedAt recipients');
+    if (!campaign) {
+      return res.status(404).json({
+        status: 'error',
+        message: 'Campaign not found'
+      });
+    }
+    const failedRecipients = campaign.recipients.filter((recipient) => recipient.status === 'failed');
+    res.status(200).json({
+      status: 'success',
+      data: {
+        campaignId: campaign._id,
+        subject: campaign.subject,
+        title: campaign.title,
+        status: campaign.status,
+        total: campaign.total,
+        sent: campaign.sent,
+        failed: campaign.failed,
+        createdAt: campaign.createdAt,
+        startedAt: campaign.startedAt,
+        completedAt: campaign.completedAt,
+        errors: failedRecipients.slice(0, 50).map((recipient) => ({
+          email: recipient.email,
+          error: recipient.error
+        }))
+      }
+    });
+  } catch (error) {
+    res.status(500).json({
+      status: 'error',
+      message: error.message
+    });
+  }
+};
+
 // Get email campaign history (for future implementation with logging)
 exports.getCampaignHistory = async (req, res) => {
   try {
-    // This would return logged campaigns if we had a campaign model
-    // For now, return empty array
+    const campaigns = await EmailCampaign.find()
+      .sort({ createdAt: -1 })
+      .limit(20)
+      .select('subject title status total sent failed createdAt startedAt completedAt');
     res.status(200).json({
       status: 'success',
-      data: [],
-      message: 'Campaign history feature coming soon'
+      data: campaigns
     });
   } catch (error) {
     res.status(500).json({
