@@ -79,6 +79,11 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       window.history.replaceState(null, '', `#${currentSection}`);
     }
   }, [currentSection]);
+
+  // Close the mobile drawer whenever a section is selected
+  useEffect(() => {
+    setSidebarOpen(false);
+  }, [currentSection]);
   const [currentAdmin, setCurrentAdmin] = useState<{ priority?: number; name?: string; email?: string } | null>(null);
 
   // Get current admin info

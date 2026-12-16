@@ -877,7 +877,7 @@ const CheckoutPage: React.FC = () => {
 
               {/* Privacy Notice */}
               <p className="text-sm lg:text-base text-gray-600 mt-6 lg:mt-8">
-                Your personal data will be used to process your order, support your experience throughout this website, and for other purposes described in our
+                Your personal data will be used to process your order, support your experience throughout this website, and for other purposes described in our{' '}
                 <a href="/privacy-policy" className="underline hover:text-black">privacy policy</a>.
               </p>
 
@@ -891,7 +891,7 @@ const CheckoutPage: React.FC = () => {
                   className="w-4 h-4 lg:w-5 lg:h-5 mt-1 text-black border-gray-300 rounded focus:ring-black"
                 />
                 <label htmlFor="agreeTerms" className="text-sm lg:text-base text-gray-700">
-                  I have read and agree to the website
+                  I have read and agree to the website{' '}
                   <a href="/policies#terms" className="underline hover:text-black">terms and conditions</a>
                 </label>
               </div>
