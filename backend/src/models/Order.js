@@ -333,6 +333,15 @@ const orderSchema = new mongoose.Schema(
 
 orderSchema.index({ 'paymentInfo.upiTransactionId': 1 }, { unique: true, sparse: true });
 
+// Customer order history lookups — Order.find({ user }) sorted by recency.
+orderSchema.index({ user: 1, createdAt: -1 });
+// Guest order lookups by email.
+orderSchema.index({ guestEmail: 1 });
+// Admin order lists default-sort by creation time.
+orderSchema.index({ createdAt: -1 });
+// Admin filtering by fulfillment/payment state.
+orderSchema.index({ status: 1, createdAt: -1 });
+
 const Order = mongoose.model('Order', orderSchema);
 
 module.exports = Order;
