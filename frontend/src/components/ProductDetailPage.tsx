@@ -107,10 +107,32 @@ const ProductDetailPage: React.FC = () => {
     }
   }, [currentProduct]);
 
+  const normalizeVariantPart = (value?: string): string => (value || '').trim().toLowerCase();
+
+  // Match the backend's variant resolution so the displayed/cart price agrees
+  // with the authoritative checkout price for size/color combinations.
+  const getMatchingVariant = () => {
+    if (!currentProduct?.variants?.length) return null;
+    const normalizedSize = normalizeVariantPart(selectedSize?.name);
+    const normalizedColor = normalizeVariantPart(selectedColor);
+    if (!normalizedSize && !normalizedColor) return null;
+
+    return currentProduct.variants.find((variant) => {
+      const variantSize = normalizeVariantPart(variant.size);
+      const variantColor = normalizeVariantPart(variant.color?.name);
+      const sizeMatches = !normalizedSize || variantSize === normalizedSize;
+      const colorMatches = !normalizedColor || variantColor === normalizedColor;
+      return variant.isActive !== false && sizeMatches && colorMatches;
+    }) || null;
+  };
+
   // Get images for the currently selected color (or all images if no color selected/no color images)
   const getDisplayImages = (): string[] => {
     if (!currentProduct) return [];
     
+    const matchingVariant = getMatchingVariant();
+    if (matchingVariant?.images?.length) return matchingVariant.images;
+
     // Check if selected color has images
     if (selectedColor && currentProduct.colors) {
       const colorObj = currentProduct.colors.find((c: Color) => c.name === selectedColor);
@@ -130,11 +152,22 @@ const ProductDetailPage: React.FC = () => {
     setSelectedImage(0);
   }, [selectedColor]);
 
-  // Get the current price based on selected size (if size has price, use it)
+  // Get the current price using the same variant-first resolution as checkout.
   const getCurrentPrice = (): { price: number; originalPrice: number } => {
     if (!currentProduct) return { price: 0, originalPrice: 0 };
+
+    const matchingVariant = getMatchingVariant();
+    if (matchingVariant && Number.isFinite(Number(matchingVariant.price))) {
+      const variantPrice = Number(matchingVariant.price);
+      return {
+        price: variantPrice,
+        originalPrice: Number(matchingVariant.originalPrice) > variantPrice
+          ? Number(matchingVariant.originalPrice)
+          : variantPrice,
+      };
+    }
     
-    // If a size is selected and has a price, use that price
+    // Legacy size-level pricing used by older products.
     if (selectedSize && selectedSize.price > 0) {
       // Calculate original price proportionally if product has discount
       const discountRatio = currentProduct.originalPrice && currentProduct.originalPrice > currentProduct.price

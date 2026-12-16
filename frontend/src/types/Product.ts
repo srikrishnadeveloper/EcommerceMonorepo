@@ -10,6 +10,22 @@ export interface SizeOption {
   price: number;
 }
 
+export interface ProductVariant {
+  sku?: string;
+  size?: string;
+  color?: {
+    name?: string;
+    value?: string;
+  };
+  price?: number;
+  originalPrice?: number;
+  stockQuantity?: number;
+  reservedQuantity?: number;
+  inStock?: boolean;
+  images?: string[];
+  isActive?: boolean;
+}
+
 export interface Specifications {
   [key: string]: string;
 }
@@ -27,6 +43,8 @@ export interface Product {
   images: string[];
   colors: Color[];
   sizes: SizeOption[];
+  variants?: ProductVariant[];
+  hasVariants?: boolean;
   inStock: boolean;
   rating: number;
   reviews: number;
