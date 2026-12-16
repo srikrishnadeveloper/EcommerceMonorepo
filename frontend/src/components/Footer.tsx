@@ -100,24 +100,28 @@ const Footer = () => {
     }, 5000);
   };
 
-  // Show loading state
+  // While config loads render nothing — the footer is below the fold, and a
+  // one-line "Loading footer data..." placeholder is visual noise on cold starts.
   if (configLoading) {
-    return (
-      <footer className="bg-white border-t border-gray-100 py-6 sm:py-8 md:py-10 lg:py-12 xl:py-16 px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12">
-        <div className="max-w-[1600px] mx-auto text-center">
-          <p className="text-black">Loading footer data...</p>
-        </div>
-      </footer>
-    );
+    return null;
   }
 
-  // Show error state
+  // Config fetch failed and no cached footer is available: shoppers should never
+  // see a diagnostic message. Render a minimal static footer with the standard
+  // pages — those routes are part of the app regardless of backend config.
   if (configError && !activeConfig.footer) {
     return (
-      <footer className="bg-white border-t border-gray-100 py-6 sm:py-8 md:py-10 lg:py-12 xl:py-16 px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12">
-        <div className="max-w-[1600px] mx-auto text-center">
-          <p className="text-black">Error loading footer data: {configError}</p>
-          <p className="text-sm text-gray-500 mt-2">Using fallback data</p>
+      <footer className="bg-white border-t border-gray-100 py-8 px-4 sm:px-6 lg:px-8">
+        <div className="max-w-[1600px] mx-auto flex flex-col items-center gap-4">
+          <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-gray-700">
+            <a href="/products" className="hover:text-black">Shop</a>
+            <a href="/about" className="hover:text-black">About Us</a>
+            <a href="/contact" className="hover:text-black">Contact</a>
+            <a href="/faq" className="hover:text-black">FAQ</a>
+            <a href="/policies" className="hover:text-black">Policies</a>
+            <a href="/order-tracking" className="hover:text-black">Track Order</a>
+          </nav>
+          <p className="text-xs text-gray-500">&copy; {new Date().getFullYear()} NutriNuts. All rights reserved.</p>
         </div>
       </footer>
     );
