@@ -46,6 +46,18 @@ async function releaseCouponRedemption(redemption) {
 const PHONE_PATTERN = /^\+?[0-9][0-9\s()\-]{5,18}[0-9]$/;
 const POSTAL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9\s\-]{2,9}$/;
 
+// paymentInfo.method must reflect the checkout choice — without this every
+// order defaulted to 'card' regardless of UPI/COD selection, corrupting admin
+// views and payment emails. Values mirror the Order schema enum; 'upi' is the
+// storefront's label for the manual-UPI flow.
+const PAYMENT_METHODS = ['card', 'upi', 'net_banking', 'wallet', 'cod', 'razorpay', 'manual_upi'];
+const paymentInfoForMethod = (paymentMethod) => {
+  if (typeof paymentMethod !== 'string') return undefined;
+  const normalized = paymentMethod.trim().toLowerCase();
+  if (!PAYMENT_METHODS.includes(normalized)) return undefined;
+  return { method: normalized === 'upi' ? 'manual_upi' : normalized, status: 'initiated' };
+};
+
 const shippingAddressIsValid = (shippingAddress) => {
   if (!shippingAddress || typeof shippingAddress !== 'object' || Array.isArray(shippingAddress)) return false;
   const required = ['fullName', 'addressLine1', 'city', 'state', 'postalCode', 'phone'];
@@ -751,6 +763,7 @@ const createUserOrderFromItems = async (req, res) => {
           ...shippingAddress,
           country: shippingAddress.country || 'India'
         },
+        paymentInfo: paymentInfoForMethod(paymentMethod),
         customerNotes: orderNotes || undefined
       });
     } catch (creationError) {
@@ -869,7 +882,8 @@ const createGuestOrder = async (req, res) => {
         shippingAddress: {
           ...shippingAddress,
           country: shippingAddress.country || 'India'
-        }
+        },
+        paymentInfo: paymentInfoForMethod(paymentMethod)
       });
     } catch (creationError) {
       await releaseCouponRedemption(couponResult.redemption);
