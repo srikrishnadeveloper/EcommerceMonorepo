@@ -196,6 +196,20 @@ const ProductDetailPage: React.FC = () => {
   const { price: displayPrice, originalPrice: displayOriginalPrice } = getCurrentPrice();
   const displayImage = getCurrentImage();
 
+  const selectedVariant = getMatchingVariant();
+  const inventoryVariant = currentProduct?.hasVariants ? selectedVariant : null;
+  const selectedAvailableQuantity = !currentProduct || currentProduct.trackInventory === false
+    ? null
+    : Math.max(0, Number((inventoryVariant ? inventoryVariant.stockQuantity : currentProduct.stockQuantity) || 0) - Number((inventoryVariant ? inventoryVariant.reservedQuantity : currentProduct.reservedQuantity) || 0));
+  const selectionInStock = Boolean(currentProduct?.inStock) &&
+    inventoryVariant?.inStock !== false &&
+    (currentProduct?.allowBackorder === true || selectedAvailableQuantity === null || selectedAvailableQuantity >= quantity);
+  const stockMessage = !currentProduct?.inStock || inventoryVariant?.inStock === false
+    ? 'Currently unavailable'
+    : selectedAvailableQuantity !== null && selectedAvailableQuantity < quantity && currentProduct.allowBackorder !== true
+      ? `Only ${selectedAvailableQuantity} available`
+      : '';
+
   // Check if device is desktop
   useEffect(() => {
     const checkScreenSize = (): void => {
@@ -541,11 +555,11 @@ const ProductDetailPage: React.FC = () => {
                 <div className="flex gap-2 lg:gap-4">
                   <button
                     onClick={handleAddToCart}
-                    disabled={inCart}
-                    className={`flex-1 py-2.5 lg:py-4 px-4 lg:px-6 rounded-lg font-semibold text-sm lg:text-lg transition-colors ${inCart ? 'bg-gray-300 text-gray-600 cursor-not-allowed' : 'bg-black text-white hover:bg-gray-800'}`}
+                    disabled={inCart || !selectionInStock}
+                    className={`flex-1 py-2.5 lg:py-4 px-4 lg:px-6 rounded-lg font-semibold text-sm lg:text-lg transition-colors ${inCart || !selectionInStock ? 'bg-gray-300 text-gray-600 cursor-not-allowed' : 'bg-black text-white hover:bg-gray-800'}`}
                     style={{ fontFamily: "'Albert Sans', sans-serif" }}
                   >
-                    {inCart ? 'In Cart' : `Add to Cart - ₹${(displayPrice * quantity).toFixed(2)}`}
+                    {!selectionInStock ? (stockMessage || 'Unavailable') : inCart ? 'In Cart' : `Add to Cart - ₹${(displayPrice * quantity).toFixed(2)}`}
                   </button>
                   <button
                     onClick={handleAddToWishlist}
@@ -559,7 +573,8 @@ const ProductDetailPage: React.FC = () => {
                 </div>
                 <button
                   onClick={handleBuyNow}
-                  className="w-full bg-yellow-400 text-black py-2.5 lg:py-4 px-4 lg:px-6 rounded-lg font-semibold text-sm lg:text-lg hover:bg-yellow-500 transition-colors"
+                  disabled={!selectionInStock}
+                  className={`w-full py-2.5 lg:py-4 px-4 lg:px-6 rounded-lg font-semibold text-sm lg:text-lg transition-colors ${!selectionInStock ? 'bg-gray-300 text-gray-600 cursor-not-allowed' : 'bg-yellow-400 text-black hover:bg-yellow-500'}`}
                   style={{ fontFamily: "'Albert Sans', sans-serif" }}
                 >
                   Buy Now
@@ -940,14 +955,15 @@ const ProductDetailPage: React.FC = () => {
           <div className="flex items-center gap-1.5">
             <button
               onClick={handleAddToCart}
-              disabled={inCart}
-              className={`flex-1 py-2 px-3 rounded-lg font-semibold text-xs transition-colors ${inCart ? 'bg-gray-300 text-gray-600 cursor-not-allowed' : 'bg-black text-white hover:bg-gray-800'}`}
+              disabled={inCart || !selectionInStock}
+              className={`flex-1 py-2 px-3 rounded-lg font-semibold text-xs transition-colors ${inCart || !selectionInStock ? 'bg-gray-300 text-gray-600 cursor-not-allowed' : 'bg-black text-white hover:bg-gray-800'}`}
             >
-              {inCart ? 'In Cart' : 'Add to Cart'}
+              {!selectionInStock ? 'Unavailable' : inCart ? 'In Cart' : 'Add to Cart'}
             </button>
             <button
               onClick={handleBuyNow}
-              className="flex-1 py-2 px-3 rounded-lg font-semibold text-xs bg-yellow-400 text-black hover:bg-yellow-500 transition-colors"
+              disabled={!selectionInStock}
+              className={`flex-1 py-2 px-3 rounded-lg font-semibold text-xs transition-colors ${!selectionInStock ? 'bg-gray-300 text-gray-600 cursor-not-allowed' : 'bg-yellow-400 text-black hover:bg-yellow-500'}`}
             >
               Buy Now
             </button>

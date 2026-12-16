@@ -46,6 +46,10 @@ export interface Product {
   variants?: ProductVariant[];
   hasVariants?: boolean;
   inStock: boolean;
+  stockQuantity?: number;
+  reservedQuantity?: number;
+  trackInventory?: boolean;
+  allowBackorder?: boolean;
   rating: number;
   reviews: number;
   specifications: Specifications;
