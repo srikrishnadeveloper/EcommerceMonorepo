@@ -73,6 +73,15 @@ const isProductPubliclyOrderable = async (product) => {
   return Boolean(category && category.status === 'active');
 };
 
+// Registered customers get the plain tracking link in their confirmation
+// email; guests get the tokenized variant (built in createGuestOrder where the
+// plaintext token still exists). Returns undefined when no storefront origin
+// is configured so templates simply omit the button.
+const trackingUrlForOrder = (order) => {
+  const base = (process.env.STOREFRONT_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '');
+  return base ? `${base}/order-tracking/${order._id}` : undefined;
+};
+
 // Create order directly from product selection (for direct checkout)
 const createDirectOrder = async (req, res) => {
   try {
@@ -175,7 +184,7 @@ const createDirectOrder = async (req, res) => {
 
     // Send order confirmation email
     try {
-      await sendOrderConfirmationEmail(order.user, order);
+      await sendOrderConfirmationEmail(order.user, order, { trackingUrl: trackingUrlForOrder(order) });
     } catch (emailError) {
       console.error('Order confirmation email failed:', emailError);
       // Don't fail order creation if email fails
@@ -315,7 +324,7 @@ const createOrderFromCart = async (req, res) => {
 
     // Send order confirmation email
     try {
-      await sendOrderConfirmationEmail(order.user, order);
+      await sendOrderConfirmationEmail(order.user, order, { trackingUrl: trackingUrlForOrder(order) });
     } catch (emailError) {
       console.error('Order confirmation email failed:', emailError);
       // Don't fail order creation if email fails
@@ -501,7 +510,7 @@ const reorderFromOrder = async (req, res) => {
 
     // Send confirmation email
     try {
-      await sendOrderConfirmationEmail(newOrder.user, newOrder);
+      await sendOrderConfirmationEmail(newOrder.user, newOrder, { trackingUrl: trackingUrlForOrder(newOrder) });
     } catch (emailError) {
       console.error('Reorder confirmation email failed:', emailError);
     }
