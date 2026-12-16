@@ -7,10 +7,7 @@ const connectDB = async () => {
     const mongoURI = process.env.MONGODB_URI || process.env.DATABASE || 'mongodb://localhost:27017/ecommerce';
     
     // Connect to MongoDB
-    const conn = await mongoose.connect(mongoURI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
+    const conn = await mongoose.connect(mongoURI);
 
     console.log(`MongoDB Connected: ${conn.connection.host}:${conn.connection.port}`);
     console.log(`Database: ${conn.connection.name}`);

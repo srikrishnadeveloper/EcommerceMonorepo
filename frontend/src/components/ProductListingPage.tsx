@@ -295,18 +295,11 @@ const ProductListingPage: React.FC = () => {
     return <div>Loading...</div>;
   }
 
-  // Debug: Log the full siteConfig to understand the structure
-  console.log('ProductListingPage - FULL siteConfig:', JSON.stringify(siteConfig, null, 2));
-  console.log('ProductListingPage - siteConfig?.productPages:', siteConfig?.productPages);
-  console.log('ProductListingPage - siteConfig?.productPages?.listing:', siteConfig?.productPages?.listing);
-
-  // Use dynamic page content with fallback
+  // Use dynamic page content with a neutral fallback for any catalogue.
   const pageContent = siteConfig?.productPages?.listing || {
-    title: "Latest Electronics",
-    description: "Discover cutting-edge technology and premium electronics at unbeatable prices"
+    title: "Shop the collection",
+    description: "Browse the latest products, filter by category and sort the catalogue your way"
   };
-  
-  console.log('ProductListingPage - FINAL pageContent:', pageContent);
 
   const getColorValue = (color: Color): string => {
     // If color has a hex value, use it directly
