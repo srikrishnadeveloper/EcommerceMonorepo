@@ -130,7 +130,7 @@ const getSiteConfig = async (req, res) => {
 // @desc    Create or update site configuration
 // @route   POST /api/siteconfig
 // @route   PUT /api/siteconfig/:key
-// @access  Private (Admin only - TODO: add authentication)
+// @access  Private (Admin only)
 const upsertSiteConfig = async (req, res) => {
   try {
     const { key } = req.params;
@@ -166,7 +166,7 @@ const upsertSiteConfig = async (req, res) => {
 
 // @desc    Delete site configuration
 // @route   DELETE /api/siteconfig/:key
-// @access  Private (Admin only - TODO: add authentication)
+// @access  Private (Admin only)
 const deleteSiteConfig = async (req, res) => {
   try {
     const { key } = req.params;
