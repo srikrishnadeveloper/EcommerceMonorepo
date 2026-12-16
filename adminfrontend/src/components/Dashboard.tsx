@@ -68,7 +68,17 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
   const [selectedCategoryForProducts, setSelectedCategoryForProducts] = useState<string>('');
   
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [currentSection, setCurrentSection] = useState<string>('analytics');
+  const [currentSection, setCurrentSection] = useState<string>(() => {
+    const hash = window.location.hash.replace('#', '');
+    return hash || 'analytics';
+  });
+
+  // Keep the active section in the URL hash so reloads/shares preserve it
+  useEffect(() => {
+    if (window.location.hash !== `#${currentSection}`) {
+      window.history.replaceState(null, '', `#${currentSection}`);
+    }
+  }, [currentSection]);
   const [currentAdmin, setCurrentAdmin] = useState<{ priority?: number; name?: string; email?: string } | null>(null);
 
   // Get current admin info
