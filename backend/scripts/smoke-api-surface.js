@@ -42,7 +42,9 @@ async function probe(method, path, { expect = [200], body = null, headers = {} }
   await probe('GET', '/api/products/hotdeals');
   await probe('GET', '/api/products/search?q=a');
   await probe('GET', '/api/categories');
-  await probe('GET', '/api/aboutus');
+  // 404 means no About Us content written yet — the storefront renders
+  // DEFAULT_ABOUT_US in that case, same as unwritten siteconfig keys.
+  await probe('GET', '/api/aboutus', { expect: [200, 404] });
   await probe('GET', '/api/siteconfig/branding', { expect: [200, 404] }); // 404 = key not seeded yet, frontend degrades to defaults
   await probe('GET', '/api/siteconfig/footer', { expect: [200, 404] }); // 404 = key not seeded yet, frontend degrades to defaults
   await probe('GET', '/api/siteconfig/homepage', { expect: [200, 404] }); // 404 = key not seeded yet, frontend degrades to defaults
@@ -51,12 +53,49 @@ async function probe(method, path, { expect = [200], body = null, headers = {} }
   await probe('GET', '/sitemap.xml', { expect: [200, 404] }); // 404 acceptable if sitemapRoutes is API-only
   await probe('GET', '/api/sitemap.xml', { expect: [200, 404] });
 
-  // product detail — resolve a real id from the listing
-  const listing = await probe('GET', '/api/products?limit=1');
-  const firstProduct = listing.body?.data?.products?.[0] || listing.body?.products?.[0] || listing.body?.data?.[0];
+  // product detail — resolve a real id from the listing. A fresh database
+  // (CI service container) legitimately has no products, so seed one
+  // directly through mongoose rather than skipping the detail probes —
+  // they cover real route behaviour the breadth probes cannot.
+  let listing = await probe('GET', '/api/products?limit=1');
+  let firstProduct = listing.body?.data?.products?.[0] || listing.body?.products?.[0] || listing.body?.data?.[0];
+  if (!firstProduct?._id && process.env.DATABASE) {
+    try {
+      const mongoose = require('mongoose');
+      await mongoose.connect(process.env.DATABASE);
+      // The public listing only includes products whose categoryId references
+      // an active Category document, so the seed must create both sides of
+      // the relationship.
+      const catInsert = await mongoose.connection.db.collection('categories').insertOne({
+        name: `smoke-cat-${Date.now()}`,
+        status: 'active',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      await mongoose.connection.db.collection('products').insertOne({
+        name: 'smoke-seed-product',
+        slug: `smoke-seed-${Date.now()}`,
+        description: 'seeded by smoke-api-surface for detail probes',
+        price: 100,
+        category: 'smoke',
+        categoryId: catInsert.insertedId,
+        stock: 1,
+        images: [],
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      await mongoose.disconnect();
+      listing = await probe('GET', '/api/products?limit=1');
+      firstProduct = listing.body?.data?.products?.[0] || listing.body?.products?.[0] || listing.body?.data?.[0];
+    } catch (seedError) {
+      console.warn('smoke-api-surface: product seed failed:', seedError.message);
+    }
+  }
   if (firstProduct?._id) {
+    // detail is ObjectId-only by design — the storefront routes on /product/:id
+    // with the database id; non-ObjectId rejection is probed separately below.
     await probe('GET', `/api/products/${firstProduct._id}`);
-    await probe('GET', `/api/products/${firstProduct.slug || firstProduct._id}`);
     await probe('GET', `/api/reviews?product=${firstProduct._id}`, { expect: [200, 400, 404] });
   } else {
     results.push({ ok: false, path: '/api/products?limit=1', status: listing.status, note: 'no product returned — detail probes skipped' });
@@ -76,8 +115,8 @@ async function probe(method, path, { expect = [200], body = null, headers = {} }
   // --- malformed-input robustness: must be 4xx, never 5xx ---
   await probe('GET', '/api/products/not-a-real-id-xyz', { expect: [400, 404] });
   await probe('POST', '/api/auth/login', { body: {}, expect: [400, 401] });
-  await probe('POST', '/api/coupons/validate', { body: {}, expect: [400, 401, 404] });
-  await probe('POST', '/api/contact', { body: {}, expect: [400, 422] });
+  await probe('POST', '/api/coupons/validate', { body: {}, expect: [400, 401, 404, 429] });
+  await probe('POST', '/api/contact', { body: {}, expect: [400, 422, 429] });
 
   const failures = results.filter((r) => !r.ok);
   for (const r of results) {
