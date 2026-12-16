@@ -255,7 +255,7 @@ test('upi verification emails use the supported recipient field', () => {
   const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentSettingsController.js'), 'utf8');
   const mailer = fs.readFileSync(path.resolve(__dirname, '../src/utils/email.js'), 'utf8');
   assert.equal(/sendEmail\(\{\s*to:/.test(source), false);
-  assert.match(source, /sendEmail\(\{\s*email: order\.user\.email/);
+  assert.match(source, /if \(customer\.email\) await sendEmail\(\{\s*email: customer\.email/);
   assert.match(mailer, /options\.email \|\| options\.to/);
 });
 
@@ -493,4 +493,13 @@ test('server listens only after database connection succeeds', () => {
   const path = require('node:path');
   const source = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
   assert.match(source, /connectDatabase\(\)\.then\(\(\) => \{\s*app\.listen/);
+});
+
+test('manual upi verification uses guest contact details when no user account exists', () => {
+  const { orderCustomerContact } = require('../src/controllers/paymentSettingsController');
+  assert.deepEqual(
+    orderCustomerContact({ user: null, guestEmail: 'guest@example.com', guestName: 'Guest Buyer' }),
+    { email: 'guest@example.com', name: 'Guest Buyer' },
+  );
+  assert.equal(orderCustomerContact({ user: null }).name, 'Customer');
 });

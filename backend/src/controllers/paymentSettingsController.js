@@ -128,6 +128,12 @@ const uploadQRCode = async (req, res) => {
   }
 };
 
+
+const orderCustomerContact = (order) => ({
+  email: order?.user?.email || order?.guestEmail || '',
+  name: order?.user?.name || order?.guestName || 'Customer',
+});
+
 // @desc    Submit UPI transaction ID (user submits after payment)
 // @route   POST /api/payment-settings/submit-upi
 // @access  Private
@@ -349,8 +355,9 @@ const verifyUPIPayment = async (req, res) => {
           </tr>`
         ).join('');
 
-        await sendEmail({
-          email: order.user.email,
+        const customer = orderCustomerContact(order);
+        if (customer.email) await sendEmail({
+          email: customer.email,
           subject: `Order Confirmed - #${order._id.toString().slice(-8).toUpperCase()}`,
           html: `
             <div style="font-family: 'Arial', sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">
@@ -360,7 +367,7 @@ const verifyUPIPayment = async (req, res) => {
               </div>
               
               <div style="padding: 30px;">
-                <p style="font-size: 16px; color: #374151;">Hi ${escapeHtml(order.user.name)},</p>
+                <p style="font-size: 16px; color: #374151;">Hi ${escapeHtml(customer.name)},</p>
                 <p style="font-size: 16px; color: #374151;">Great news! Your UPI payment has been verified and your order is now being processed.</p>
                 
                 <div style="background: #f9fafb; border-radius: 12px; padding: 20px; margin: 20px 0;">
@@ -428,8 +435,9 @@ const verifyUPIPayment = async (req, res) => {
       
       // Send rejection email to customer
       try {
-        await sendEmail({
-          email: order.user.email,
+        const customer = orderCustomerContact(order);
+        if (customer.email) await sendEmail({
+          email: customer.email,
           subject: `Payment Verification Failed - Order #${order._id.toString().slice(-8).toUpperCase()}`,
           html: `
             <div style="font-family: 'Arial', sans-serif; max-width: 600px; margin: 0 auto; background: #ffffff;">
@@ -438,7 +446,7 @@ const verifyUPIPayment = async (req, res) => {
               </div>
               
               <div style="padding: 30px;">
-                <p style="font-size: 16px; color: #374151;">Hi ${escapeHtml(order.user.name)},</p>
+                <p style="font-size: 16px; color: #374151;">Hi ${escapeHtml(customer.name)},</p>
                 <p style="font-size: 16px; color: #374151;">Unfortunately, we couldn't verify your UPI payment for order #${order._id.toString().slice(-8).toUpperCase()}.</p>
                 
                 <div style="background: #fef2f2; border-radius: 12px; padding: 20px; margin: 20px 0; border-left: 4px solid #ef4444;">
@@ -474,6 +482,7 @@ const verifyUPIPayment = async (req, res) => {
 };
 
 module.exports = {
+  orderCustomerContact,
   getPaymentMode,
   getPaymentSettings,
   updatePaymentSettings,
