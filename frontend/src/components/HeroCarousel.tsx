@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { gsap } from 'gsap';
+import type { gsap as gsapType } from 'gsap';
 import siteConfig from '../data/siteConfig.json';
 // TypeScript: JSON import typed as any for hero config
 const staticConfig: any = siteConfig;
@@ -38,16 +38,29 @@ const HeroCarousel = () => {
       .catch(() => {});
   }, []);
 
+  const gsapRef = useRef<typeof gsapType | null>(null);
+  const [gsapReady, setGsapReady] = useState(false);
+
   useEffect(() => {
-    // Initialize GSAP timeline
-    tl.current = gsap.timeline();
-    
+    let cancelled = false;
+    import('gsap').then((mod) => {
+      if (cancelled) return;
+      gsapRef.current = mod.gsap;
+      tl.current = mod.gsap.timeline();
+      setGsapReady(true);
+    });
+    return () => { cancelled = true };
+  }, []);
+
+  useEffect(() => {
+    if (!gsapReady) return;
     // Animate active slide content
     animateActiveSlide();
-  }, [activeIndex, windowWidth]);
+  }, [activeIndex, windowWidth, gsapReady]);
 
   const animateActiveSlide = () => {
-    if (tl.current) {
+    const gsap = gsapRef.current;
+    if (gsap && tl.current) {
       tl.current.clear();
       
       // Get visible slides for current state
@@ -123,6 +136,11 @@ const HeroCarousel = () => {
 
   const prevSlide = () => {
     // Add a smooth transition animation before changing slides
+    const gsap = gsapRef.current;
+    if (!gsap) {
+      setActiveIndex((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
+      return;
+    }
     const visibleSlides = getVisibleSlides();
     const visibleElements = visibleSlides.map(({ index }) => slidesRef.current[index]).filter(Boolean);
     
@@ -143,6 +161,11 @@ const HeroCarousel = () => {
 
   const nextSlide = () => {
     // Add a smooth transition animation before changing slides
+    const gsap = gsapRef.current;
+    if (!gsap) {
+      setActiveIndex((prev) => (prev === slides.length - 1 ? 0 : prev + 1));
+      return;
+    }
     const visibleSlides = getVisibleSlides();
     const visibleElements = visibleSlides.map(({ index }) => slidesRef.current[index]).filter(Boolean);
     
