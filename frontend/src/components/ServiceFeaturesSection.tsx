@@ -16,6 +16,33 @@ const FEATURE_ICONS: Record<string, React.ComponentType<{ className?: string }>>
   Truck,
 };
 
+// Stored icon names come from admin-entered config data and vary in case and
+// style ('truck' vs 'Truck', 'refresh' vs 'RefreshCcw') — normalize or every
+// icon silently degrades to the HelpCircle fallback.
+const ICON_ALIASES: Record<string, string> = {
+  refresh: 'RefreshCcw',
+  refreshccw: 'RefreshCcw',
+  returns: 'RefreshCcw',
+  shipping: 'Truck',
+  support: 'Headphones',
+  secure: 'Shield',
+  security: 'Shield',
+  payment: 'CreditCard',
+  payments: 'CreditCard',
+  quality: 'Award',
+  time: 'Clock',
+};
+
+const resolveIcon = (iconName: string): React.ComponentType<{ className?: string }> | undefined => {
+  if (!iconName) return undefined;
+  if (FEATURE_ICONS[iconName]) return FEATURE_ICONS[iconName];
+  const lowered = iconName.toLowerCase();
+  const aliased = ICON_ALIASES[lowered];
+  if (aliased && FEATURE_ICONS[aliased]) return FEATURE_ICONS[aliased];
+  const pascal = lowered.charAt(0).toUpperCase() + lowered.slice(1);
+  return FEATURE_ICONS[pascal];
+};
+
 const ServiceFeaturesSection: React.FC = () => {
   const [featuresSection, setFeaturesSection] = useState<FeaturesSection | null>(null);
   const [currentSlide, setCurrentSlide] = useState<number>(0);
@@ -54,14 +81,16 @@ const ServiceFeaturesSection: React.FC = () => {
   
   // Reorder features for mobile: put 24/7 Support (Headphones icon) first
   const mobileFeatures: FeatureItem[] = [...features].sort((a, b) => {
-    if (a.icon === 'Headphones') return -1;
-    if (b.icon === 'Headphones') return 1;
+    const aSupport = (a.icon || '').toLowerCase() === 'headphones';
+    const bSupport = (b.icon || '').toLowerCase() === 'headphones';
+    if (aSupport && !bSupport) return -1;
+    if (bSupport && !aSupport) return 1;
     return 0;
   });
 
   // Render icon dynamically from Lucide
   const renderIcon = (iconName: string, className: string = "w-10 h-10") => {
-    const IconComponent = FEATURE_ICONS[iconName];
+    const IconComponent = resolveIcon(iconName);
     if (IconComponent) {
       return <IconComponent className={className} />;
     }
