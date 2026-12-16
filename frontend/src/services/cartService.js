@@ -1,3 +1,5 @@
+import { computeOrderEstimate } from '../utils/pricing';
+
 const STORAGE_KEY = 'guestCart';
 
 // Read cart items from localStorage
@@ -19,7 +21,10 @@ const writeCart = (items) => {
 const buildCartResponse = (items) => {
   const subtotal = items.reduce((sum, it) => sum + it.price * it.quantity, 0);
   const totalItems = items.reduce((sum, it) => sum + it.quantity, 0);
-  const shipping = subtotal > 50 ? 0 : (totalItems > 0 ? 10 : 0);
+  // Single source of truth for shipping math lives in utils/pricing.ts —
+  // duplicated constants here once already drifted apart from the server.
+  // The empty-cart guard stays local: an empty cart carries no shipping fee.
+  const shipping = totalItems > 0 ? computeOrderEstimate(subtotal).estimatedShipping : 0;
   const total = subtotal + shipping;
   return {
     success: true,
