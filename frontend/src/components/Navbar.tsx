@@ -152,23 +152,13 @@ const Navbar: React.FC = () => {
     }
   }, [isSidebarOpen]);
 
-  // Show loading state if data is not ready
-  if (navLoading || brandLoading) {
-    return (
-      <nav className="w-full h-[60px] md:h-[74px] bg-white flex items-center justify-center px-2 sm:px-3 md:px-6 relative z-50">
-        <div className="text-gray-500">Loading...</div>
-      </nav>
-    );
-  }
+  // While config loads, fall through to the fallback menu rather than blocking
+  // the navbar on a bare "Loading..." strip — on free-tier cold starts that
+  // strip was the only navigation visible for 30-60s.
 
-  // Show error state if there's an error
-  if (navError || brandError) {
-    return (
-      <nav className="w-full h-[60px] md:h-[74px] bg-white flex items-center justify-center px-2 sm:px-3 md:px-6 relative z-50">
-        <div className="text-red-500">Error loading navigation</div>
-      </nav>
-    );
-  }
+  // Config errors degrade to the fallback menu below instead of replacing the
+  // entire navbar with a red diagnostic — the fallback links cover the store's
+  // core pages, so navigation keeps working through backend outages.
 
   // Use fallback data if config is not available
   const rawNavData = navigation || {
