@@ -58,7 +58,7 @@ const PaymentManagement: React.FC = () => {
     upiSettings: {
       qrCodeImage: '',
       upiId: '',
-      merchantName: 'TechCart Store',
+      merchantName: 'Online Store',
       instructions: 'Scan the QR code using any UPI app (Google Pay, PhonePe, Paytm, etc.) to make payment.'
     },
     razorpayConfigured: false

@@ -18,7 +18,7 @@ const paymentSettingsSchema = new mongoose.Schema(
 			},
 			merchantName: {
 				type: String,
-				default: 'TechCart Store'
+				default: 'Online Store'
 			},
 			instructions: {
 				type: String,
@@ -49,7 +49,7 @@ paymentSettingsSchema.statics.getSettings = async function () {
 			upiSettings: {
 				qrCodeImage: '',
 				upiId: '',
-				merchantName: 'TechCart Store',
+				merchantName: 'Online Store',
 				instructions: 'Scan the QR code using any UPI app (Google Pay, PhonePe, Paytm, etc.) to make payment.'
 			},
 			razorpayConfigured: false

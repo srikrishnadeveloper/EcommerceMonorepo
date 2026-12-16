@@ -10,9 +10,9 @@ const getSiteBranding = async () => {
       // Extract company name from various possible sources
       let companyName = 'Our Store';
       
-      // Try to get from branding.name first
-      if (siteConfig.config.branding?.name) {
-        companyName = siteConfig.config.branding.name;
+      // Try to get from branding.name or branding.siteName first
+      if (siteConfig.config.branding?.name || siteConfig.config.branding?.siteName) {
+        companyName = siteConfig.config.branding.name || siteConfig.config.branding.siteName;
       } 
       // Try to extract from logo alt text
       else if (siteConfig.config.branding?.logo?.alt) {
@@ -434,6 +434,7 @@ const sendDeliveryConfirmationEmail = async (user, order) => {
 };
 
 module.exports = {
+  getSiteBranding,
   sendOrderConfirmationEmail,
   sendOrderStatusUpdateEmail,
   sendShippingNotificationEmail,

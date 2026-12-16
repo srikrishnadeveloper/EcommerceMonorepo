@@ -5,6 +5,7 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const { sendEmail } = require('../utils/email');
+const { getSiteBranding } = require('../utils/orderEmails');
 const { OTP_MAX_ATTEMPTS, generateOtp, hashOtp, otpMatches } = require('../utils/otp');
 
 const USER_TOKEN_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
@@ -89,9 +90,10 @@ const sendOTP = async (req, res) => {
     `;
 
     // Send email
+    const branding = await getSiteBranding();
     const emailResult = await sendEmail({
       email,
-      subject: 'Your Verification Code - TechCart',
+      subject: `Your Verification Code - ${branding.companyName}`,
       message,
       html
     });
@@ -261,9 +263,10 @@ const resendOTP = async (req, res) => {
       </div>
     `;
 
+    const resendBranding = await getSiteBranding();
     const emailResult = await sendEmail({
       email,
-      subject: 'Your New Verification Code - TechCart',
+      subject: `Your New Verification Code - ${resendBranding.companyName}`,
       message: `Your new verification code is: ${otp}`,
       html
     });

@@ -77,6 +77,19 @@ const CheckoutPage: React.FC = () => {
   const [couponLoading, setCouponLoading] = useState(false);
   const [paymentMode, setPaymentMode] = useState<'razorpay' | 'manual_upi'>('manual_upi');
   const [paymentMethod, setPaymentMethod] = useState('upi');
+  const [brandName, setBrandName] = useState('Store');
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/siteconfig/branding')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const name = d?.data?.name || d?.data?.siteName || d?.data?.logo?.alt?.replace(/\s+Logo$/i, '');
+        if (!cancelled && typeof name === 'string' && name.trim()) setBrandName(name.trim().slice(0, 60));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
 
   const cartSubtotal = cart?.subtotal || 0;
   const couponDiscount = appliedCoupon?.discount || 0;
@@ -309,7 +322,7 @@ const CheckoutPage: React.FC = () => {
           key: razorpayOrder.data.keyId,
           amount: razorpayOrder.data.amount,
           currency: razorpayOrder.data.currency,
-          name: 'TechCart',
+          name: brandName,
           description: `Order #${createdOrder._id.slice(-8)}`,
           order_id: razorpayOrder.data.razorpayOrderId,
           prefill: {

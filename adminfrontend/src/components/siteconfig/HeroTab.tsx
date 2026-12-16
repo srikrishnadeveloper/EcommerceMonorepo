@@ -64,7 +64,7 @@ const HeroTab: React.FC<HeroTabProps> = ({
               <Input
                 value={slide.heading}
                 onChange={(e) => updateConfig(`hero.slides.${index}.heading`, e.target.value)}
-                placeholder="Welcome to TechCart"
+                placeholder="Welcome to Our Store"
               />
             </div>
             <div>

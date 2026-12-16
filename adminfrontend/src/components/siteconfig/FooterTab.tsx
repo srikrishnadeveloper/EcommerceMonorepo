@@ -50,7 +50,7 @@ const FooterTab: React.FC<FooterTabProps> = ({
           <Input
             value={config.footer?.copyright || ''}
             onChange={(e) => updateConfig('footer.copyright', e.target.value)}
-            placeholder="© 2024 TechCart. All rights reserved."
+            placeholder="© 2024 Your Store. All rights reserved."
           />
         </div>
         <div>

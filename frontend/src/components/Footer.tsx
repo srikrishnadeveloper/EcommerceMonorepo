@@ -40,7 +40,7 @@ const Footer = () => {
   // Use default values if data is not loaded yet
   const configData = activeConfig;
   const footerData = configData.footer || {
-    copyright: '© 2024 TechCart. All Rights Reserved.',
+    copyright: `© ${new Date().getFullYear()} Our Store. All Rights Reserved.`,
     getDirectionText: 'Get Direction',
     getDirectionLink: '#',
     newsletter: {
@@ -260,7 +260,7 @@ const Footer = () => {
         <div className="flex justify-center items-center">
           {/* Copyright */}
           <p className="text-xs sm:text-sm md:text-base lg:text-base text-gray-600">
-            {footerData.copyright || '© 2024 All rights reserved.'}
+            {footerData.copyright || `© ${new Date().getFullYear()} All rights reserved.`}
           </p>
         </div>
       </div>
