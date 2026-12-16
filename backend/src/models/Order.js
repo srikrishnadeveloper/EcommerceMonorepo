@@ -103,7 +103,7 @@ const orderSchema = new mongoose.Schema(
       },
       status: {
         type: String,
-        enum: ['initiated', 'authorized', 'pending_cod', 'pending_verification', 'paid_inventory_review', 'completed', 'failed'],
+        enum: ['initiated', 'authorized', 'pending_cod', 'pending_verification', 'paid_inventory_review', 'paid_cancelled_review', 'completed', 'failed'],
         default: 'initiated'
       },
       amount: Number,

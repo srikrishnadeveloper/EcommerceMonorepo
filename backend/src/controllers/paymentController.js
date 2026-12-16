@@ -516,6 +516,22 @@ const getPaymentStatus = async (req, res) => {
   }
 };
 
+const razorpayOrderCreationLocks = new Map();
+
+async function withRazorpayOrderCreationLock(orderId, operation) {
+  const key = String(orderId);
+  const previous = razorpayOrderCreationLocks.get(key) || Promise.resolve();
+  const current = previous.catch(() => {}).then(operation);
+  razorpayOrderCreationLocks.set(key, current);
+  try {
+    return await current;
+  } finally {
+    if (razorpayOrderCreationLocks.get(key) === current) {
+      razorpayOrderCreationLocks.delete(key);
+    }
+  }
+}
+
 // @desc    Process COD order (Cash on Delivery)
 // @route   POST /api/payments/cod
 // @access  Private
@@ -540,6 +556,26 @@ const processCOD = async (req, res) => {
 
     if (!requireOrderAccess(req, res, order, guestEmail, guestAccessToken)) return;
     if (rejectCancelledOrder(res, order)) return;
+
+    if (order.paymentInfo?.method === 'cod' && order.paymentInfo?.status === 'pending_cod' && order.status === 'processing') {
+      return res.status(200).json({
+        success: true,
+        message: 'COD order is already confirmed',
+        data: {
+          orderId: order._id,
+          status: order.status,
+          paymentMethod: 'cod',
+          total: order.total,
+          note: 'Please keep exact amount ready at the time of delivery'
+        }
+      });
+    }
+    if (order.status !== 'pending') {
+      return res.status(409).json({
+        success: false,
+        message: 'Order is already being processed with an existing payment method'
+      });
+    }
 
     if (!(await reserveForProcessingOrRespond(res, order))) return;
 
@@ -586,7 +622,7 @@ const processCOD = async (req, res) => {
 // @desc    Create Razorpay order for checkout
 // @route   POST /api/payments/razorpay/order
 // @access  Private
-const createRazorpayOrder = async (req, res) => {
+const createRazorpayOrderForRequest = async (req, res) => {
   try {
     ensureRazorpayConfigured();
     const { orderId, guestEmail = '', guestAccessToken = '' } = req.body;
@@ -605,6 +641,36 @@ const createRazorpayOrder = async (req, res) => {
 
     if (order.paymentStatus === 'paid') {
       return res.status(400).json({ success: false, message: 'Order is already paid' });
+    }
+
+    if (order.paymentInfo?.method === 'razorpay' && order.paymentInfo?.paymentId && order.paymentInfo?.status !== 'failed') {
+      const existingOrderId = order.paymentInfo.paymentId;
+      let existingGatewayOrder;
+      try {
+        existingGatewayOrder = await razorpayClient.orders.fetch(existingOrderId);
+      } catch (fetchError) {
+        console.error('Existing Razorpay order lookup failed:', fetchError?.error?.description || fetchError.message);
+        return res.status(502).json({ success: false, message: 'Existing payment order could not be verified. Please retry shortly.' });
+      }
+
+      const reusableGatewayOrder = existingGatewayOrder &&
+        existingGatewayOrder.id === existingOrderId &&
+        Number(existingGatewayOrder.amount) === toSubUnit(order.total) &&
+        existingGatewayOrder.currency === PAYMENT_CURRENCY &&
+        ['created', 'attempted'].includes(existingGatewayOrder.status);
+      if (reusableGatewayOrder) {
+        return res.status(200).json({
+          success: true,
+          data: {
+            orderId: order._id,
+            razorpayOrderId: existingGatewayOrder.id,
+            amount: existingGatewayOrder.amount,
+            currency: existingGatewayOrder.currency,
+            keyId: process.env.RAZORPAY_KEY_ID
+          }
+        });
+      }
+      return res.status(409).json({ success: false, message: 'A Razorpay payment attempt is already associated with this order' });
     }
 
     const razorpayOrder = await razorpayClient.orders.create({
@@ -650,6 +716,14 @@ const createRazorpayOrder = async (req, res) => {
       : rzpDescription || 'Failed to create Razorpay order';
     return res.status(500).json({ success: false, message });
   }
+};
+
+const createRazorpayOrder = async (req, res) => {
+  const requestedOrderId = req.body?.orderId;
+  if (!isObjectIdString(requestedOrderId)) {
+    return createRazorpayOrderForRequest(req, res);
+  }
+  return withRazorpayOrderCreationLock(requestedOrderId, () => createRazorpayOrderForRequest(req, res));
 };
 
 const fetchCapturedRazorpayPayment = async (razorpayPaymentId, razorpayOrderId, order) => {

@@ -94,6 +94,20 @@ const orderLimiter = rateLimit({
   legacyHeaders: false
 });
 
+
+// Payment endpoints can create upstream Razorpay orders or transition orders.
+// Keep them below the broad API quota while allowing legitimate retries.
+const paymentLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 30,
+  message: {
+    success: false,
+    message: 'Too many payment requests, please try again later'
+  },
+  standardHeaders: true,
+  legacyHeaders: false
+});
+
 // Limiter for reviews
 const reviewLimiter = rateLimit({
   windowMs: 60 * 60 * 1000, // 1 hour
@@ -137,6 +151,7 @@ module.exports = {
   otpLimiter,
   contactLimiter,
   orderLimiter,
+  paymentLimiter,
   reviewLimiter,
   searchLimiter,
   createAccountLimiter

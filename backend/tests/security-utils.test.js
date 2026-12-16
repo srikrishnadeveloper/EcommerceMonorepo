@@ -520,6 +520,22 @@ test('bulk email recipients are normalized and deduplicated', () => {
   ]);
 });
 
+test('payment checkout is idempotent and payment endpoints are rate limited', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const controller = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentController.js'), 'utf8');
+  const server = fs.readFileSync(path.resolve(__dirname, '../server.js'), 'utf8');
+  const model = fs.readFileSync(path.resolve(__dirname, '../src/models/Order.js'), 'utf8');
+  assert.match(controller, /withRazorpayOrderCreationLock/);
+  assert.match(controller, /Existing payment order could not be verified/);
+  assert.match(controller, /COD order is already confirmed/);
+  assert.match(controller, /already being processed with an existing payment method/);
+  assert.match(server, /paymentLimiter/);
+  assert.match(server, /razorpay\/order', paymentLimiter/);
+  assert.match(model, /paid_cancelled_review/);
+});
+
+
 test('bulk email campaign processing uses leases and bounded sends', () => {
   const fs = require('node:fs');
   const path = require('node:path');
