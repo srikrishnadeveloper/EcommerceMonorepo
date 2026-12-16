@@ -241,7 +241,10 @@ const getOrderById = async (req, res) => {
 const updateOrderStatus = async (req, res) => {
   try {
     const { id } = req.params;
-    const { status, notes, shippingInfo, adminId = 'admin' } = req.body;
+    const { status, notes, shippingInfo } = req.body;
+    // Audit attribution always comes from the authenticated admin, never the
+    // request body — otherwise any admin can falsify the audit trail.
+    const adminId = req.admin?.username || req.admin?.name || 'admin';
 
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -845,7 +848,8 @@ const getOrderAnalytics = async (req, res) => {
 const updateOrderItems = async (req, res) => {
   try {
     const { id } = req.params;
-    const { items, adminId = 'admin' } = req.body;
+    const { items } = req.body;
+    const adminId = req.admin?.username || req.admin?.name || 'admin';
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
@@ -934,7 +938,8 @@ const updateOrderItems = async (req, res) => {
 const updateShippingInfo = async (req, res) => {
   try {
     const { id } = req.params;
-    const { shippingInfo, adminId = 'admin' } = req.body;
+    const { shippingInfo } = req.body;
+    const adminId = req.admin?.username || req.admin?.name || 'admin';
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
@@ -1002,7 +1007,8 @@ const updateShippingInfo = async (req, res) => {
 const createReorder = async (req, res) => {
   try {
     const { id } = req.params;
-    const { userId, adminId = 'admin' } = req.body;
+    const { userId } = req.body;
+    const adminId = req.admin?.username || req.admin?.name || 'admin';
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
@@ -1088,7 +1094,8 @@ const createRazorpayRefund = async (order, refundAmount, reason) => {
 const processRefund = async (req, res) => {
   try {
     const { id } = req.params;
-    const { amount, reason, refundMethod = 'original_payment', adminId = 'Admin' } = req.body;
+    const { amount, reason, refundMethod = 'original_payment' } = req.body;
+    const adminId = req.admin?.username || req.admin?.name || 'Admin';
 
     if (!mongoose.Types.ObjectId.isValid(id)) {
       return res.status(400).json({
