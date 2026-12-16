@@ -35,7 +35,10 @@ const HeroCarousel = () => {
           setSlides(config.slides);
         }
       })
-      .catch(() => {});
+      .catch(() => {
+        // Backend unreachable (cold start or outage): the bundled static
+        // slides are already the initial state, so the hero still renders.
+      });
   }, []);
 
   const gsapRef = useRef<typeof gsapType | null>(null);
@@ -294,8 +297,10 @@ const HeroCarousel = () => {
       {/* Slides Container */}
       <div className="flex items-start justify-center relative w-full overflow-hidden px-4 sm:px-8">
         {slides.length === 0 ? (
-          <div className="relative flex flex-col items-center justify-center bg-[#f5f5f7] rounded-2xl min-h-[400px] w-full max-w-4xl">
-            <p className="text-gray-500 text-lg">Loading slides...</p>
+          <div className="relative flex flex-col items-center justify-center bg-[#f5f5f7] rounded-2xl min-h-[400px] w-full max-w-4xl px-6 text-center">
+            <p className="text-gray-700 text-xl font-medium mb-2">Premium Quality Nuts &amp; Dry Fruits</p>
+            <p className="text-gray-500 text-sm">Explore the collection while the showcase loads.</p>
+            <a href="/products" className="mt-4 text-sm bg-black text-white px-5 py-2 rounded-full hover:bg-gray-800">Shop Now</a>
           </div>
         ) : (
           getVisibleSlides().map(({ slide, index, position }) => {

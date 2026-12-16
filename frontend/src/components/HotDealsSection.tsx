@@ -419,8 +419,10 @@ const HotDealsSection: React.FC = () => {
     return () => clearInterval(timer);
   }, [currentIndex, isTransitioning, products.length]);
 
-  if (isLoading) return <div className="py-6 sm:py-10 md:py-12 lg:py-16 text-center">Loading...</div>;
-  if (!homepage) return <div className="py-6 sm:py-10 md:py-12 lg:py-16 text-center">Loading...</div>;
+  // Optional below-the-fold merchandising section: while data loads (or if
+  // the backend never answers) render nothing rather than a stranded spinner.
+  if (isLoading) return null;
+  if (!homepage) return null;
 
   // Check if section is disabled
   if (homepage?.hotDealsSection?.enabled === false) {

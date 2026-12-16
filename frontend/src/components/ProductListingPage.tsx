@@ -191,6 +191,8 @@ const ProductListingPage: React.FC = () => {
   const [siteConfig, setSiteConfig] = useState<SiteConfig | null>(null);
   const [categories, setCategories] = useState<CategoryWithCount[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [slowLoad, setSlowLoad] = useState(false);
   const itemsPerPage = 50;
 
   useEffect(() => {
@@ -230,7 +232,7 @@ const ProductListingPage: React.FC = () => {
           return initialCategory;
         });
       } catch (error) {
-        // Error loading data - silently handled
+        setLoadError(true);
       } finally {
         setLoading(false);
       }
@@ -238,6 +240,14 @@ const ProductListingPage: React.FC = () => {
     
     loadData();
   }, [initialCategory]);
+
+  // The free-tier API cold-starts for up to a minute — tell visitors what is
+  // happening instead of letting a bare spinner read as a broken page.
+  useEffect(() => {
+    if (!loading) return;
+    const t = setTimeout(() => setSlowLoad(true), 8000);
+    return () => clearTimeout(t);
+  }, [loading]);
 
   // Handler to change category and push param without triggering loops
   const handleSelectCategory = (name: string) => {
@@ -292,7 +302,34 @@ const ProductListingPage: React.FC = () => {
   const paginatedProducts = filteredAndSortedProducts;
 
   if (loading) {
-    return <div>Loading...</div>;
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 px-4 text-center">
+        <div className="w-8 h-8 border-2 border-gray-200 border-t-black rounded-full animate-spin" />
+        <p className="text-sm text-gray-600">Loading the collection…</p>
+        {slowLoad && (
+          <p className="text-xs text-gray-400 max-w-xs">
+            The store server is waking up — this can take up to a minute on first visit. Thanks for waiting.
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  if (loadError && products.length === 0) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4 px-4 text-center">
+        <p className="text-lg font-medium text-black">We couldn't reach the store just now</p>
+        <p className="text-sm text-gray-500 max-w-sm">
+          The server may be waking up or temporarily unavailable. Please try again in a few moments.
+        </p>
+        <button
+          onClick={() => window.location.reload()}
+          className="text-sm bg-black text-white px-5 py-2 rounded-lg hover:bg-gray-800"
+        >
+          Retry
+        </button>
+      </div>
+    );
   }
 
   // Use dynamic page content with a neutral fallback for any catalogue.
