@@ -200,6 +200,10 @@ const createReview = async (req, res) => {
 // @access  Private
 const updateReview = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid review ID' });
+    }
+
     const { id } = req.params;
     const { rating, title, comment, images } = req.body;
 
@@ -243,6 +247,10 @@ const updateReview = async (req, res) => {
 // @access  Private
 const deleteReview = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid review ID' });
+    }
+
     const { id } = req.params;
 
     const review = await Review.findOneAndDelete({ _id: id, user: req.user.id });
@@ -324,6 +332,10 @@ const markHelpful = async (req, res) => {
 // @access  Private
 const reportReview = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ success: false, message: 'Invalid review ID' });
+    }
+
     const { id } = req.params;
     const { reason } = req.body;
 

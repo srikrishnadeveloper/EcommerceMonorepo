@@ -1,4 +1,8 @@
 const ContactInquiry = require('../models/ContactInquiry');
+const mongoose = require('mongoose');
+
+const validInquiryId = (id) => mongoose.Types.ObjectId.isValid(id);
+const invalidInquiryId = (res) => res.status(400).json({ success: false, message: 'Invalid inquiry ID' });
 
 // @desc    Submit a contact inquiry (public)
 // @route   POST /api/contact
@@ -111,6 +115,7 @@ exports.getAllInquiries = async (req, res) => {
 // @access  Admin
 exports.getInquiry = async (req, res) => {
   try {
+    if (!validInquiryId(req.params.id)) return invalidInquiryId(res);
     const inquiry = await ContactInquiry.findById(req.params.id);
 
     if (!inquiry) {
@@ -138,6 +143,7 @@ exports.getInquiry = async (req, res) => {
 // @access  Admin
 exports.updateInquiry = async (req, res) => {
   try {
+    if (!validInquiryId(req.params.id)) return invalidInquiryId(res);
     const { status, adminNotes } = req.body;
     
     const updateData = {};
@@ -176,6 +182,7 @@ exports.updateInquiry = async (req, res) => {
 // @access  Admin
 exports.deleteInquiry = async (req, res) => {
   try {
+    if (!validInquiryId(req.params.id)) return invalidInquiryId(res);
     const inquiry = await ContactInquiry.findByIdAndDelete(req.params.id);
 
     if (!inquiry) {
@@ -203,6 +210,7 @@ exports.deleteInquiry = async (req, res) => {
 // @access  Admin
 exports.markAsRead = async (req, res) => {
   try {
+    if (!validInquiryId(req.params.id)) return invalidInquiryId(res);
     const inquiry = await ContactInquiry.findByIdAndUpdate(
       req.params.id,
       { status: 'read' },

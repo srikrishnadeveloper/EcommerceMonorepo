@@ -289,6 +289,7 @@ test('review input is validated and helpful votes are identity safe', () => {
   assert.match(source, /Invalid review input/);
   assert.match(source, /parseBoundedLimit/);
   assert.match(source, /userObjectId/);
+  assert.match(source, /Invalid review ID/);
   assert.match(source, /Invalid report reason/);
   assert.equal(source.includes('review.helpful.users.includes(req.user.id)'), false);
 });
@@ -519,6 +520,15 @@ test('bulk email recipients are normalized and deduplicated', () => {
     { email: 'person@example.com', name: 'Person' },
   ]);
 });
+
+test('contact inquiry id parameters are validated', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/contactController.js'), 'utf8');
+  assert.match(source, /Invalid inquiry ID/);
+  assert.match(source, /ObjectId\.isValid/);
+});
+
 
 test('category and product id parameters are validated before mongoose casts', () => {
   const fs = require('node:fs');
