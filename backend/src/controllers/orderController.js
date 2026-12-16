@@ -994,17 +994,15 @@ const recoverGuestOrderAccess = async (req, res) => {
 const getGuestOrder = async (req, res) => {
   try {
     const { id } = req.params;
-    const { email, accessToken = '' } = req.query;
-    let query;
-    if (accessToken) {
-      query = { _id: id };
-    } else {
-      if (!email) {
-        return res.status(400).json({ success: false, message: 'Guest access token or email is required to view a guest order' });
-      }
-      const escapedEmail = String(email).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      query = { _id: id, guestEmail: new RegExp(`^${escapedEmail}$`, 'i') };
+    const { accessToken = '' } = req.query;
+    // The legacy email-only fallback was removed: guest order ids are
+    // time-ordered Mongo ids, so email+id enumeration exposed full customer
+    // PII (address, phone, items). Guests who only have an old email link use
+    // POST /api/orders/guest/recover, which emails a fresh tokenized link.
+    if (!accessToken) {
+      return res.status(400).json({ success: false, message: 'Guest access token is required to view a guest order' });
     }
+    const query = { _id: id };
     const order = await Order.findOne(query)
       .select('+guestAccessTokenHash')
       .populate('items.product', 'name images category');
@@ -1028,17 +1026,11 @@ const getGuestOrder = async (req, res) => {
 const getGuestOrderTracking = async (req, res) => {
   try {
     const { id } = req.params;
-    const { email, accessToken = '' } = req.query;
-    let query;
-    if (accessToken) {
-      query = { _id: id };
-    } else {
-      if (!email) {
-        return res.status(400).json({ success: false, message: 'Guest access token or email is required to track a guest order' });
-      }
-      const escapedEmail = String(email).trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      query = { _id: id, guestEmail: new RegExp(`^${escapedEmail}$`, 'i') };
+    const { accessToken = '' } = req.query;
+    if (!accessToken) {
+      return res.status(400).json({ success: false, message: 'Guest access token is required to track a guest order' });
     }
+    const query = { _id: id };
 
     const order = await Order.findOne(query)
       .select('+guestAccessTokenHash')
