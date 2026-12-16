@@ -62,7 +62,7 @@ const BulkEmailSender: React.FC = () => {
       if (groupsData.status === 'success') {
         setRecipientGroups(groupsData.data);
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Failed to load data:', error);
       if (error.response && error.response.status === 401) {
         toast.error('Session expired. Please log out and log in again.');

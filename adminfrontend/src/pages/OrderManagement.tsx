@@ -169,7 +169,7 @@ const OrderManagement: React.FC = () => {
         console.error('API returned error:', data.message);
         toast.error(data.message || 'Failed to fetch orders');
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Fetch orders error:', error);
       toast.error(`Failed to fetch orders: ${error.message}`);
     } finally {
@@ -360,7 +360,7 @@ const OrderManagement: React.FC = () => {
       } else {
         throw new Error(data.message);
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Bulk update error:', error);
       toast.error(error.message || 'Failed to update orders');
     }
@@ -384,7 +384,7 @@ const OrderManagement: React.FC = () => {
       } else {
         throw new Error(data.message);
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Quick status update error:', error);
       toast.error(error.message || 'Failed to update order status');
     }
@@ -408,7 +408,7 @@ const OrderManagement: React.FC = () => {
       } else {
         throw new Error(data.message);
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Quick payment update error:', error);
       toast.error(error.message || 'Failed to update payment status');
     }
@@ -429,7 +429,7 @@ const OrderManagement: React.FC = () => {
       } else {
         throw new Error(data.message);
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Return response error:', error);
       toast.error(error.message || 'Failed to respond to return request');
     }

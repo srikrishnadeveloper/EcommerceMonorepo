@@ -115,7 +115,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       
       setCategories(categoriesResponse.data || []);
       
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error loading dashboard data:', error);
       
       // Show error toast for loading issues
@@ -143,7 +143,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       setProducts(response.data || []);
       setTotalPages(response.pagination?.totalPages || 1);
       
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error loading category products:', error);
       toast.error('Failed to load category products. Please try again.');
     } finally {
@@ -221,7 +221,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       // Reload data in background to ensure consistency
       setTimeout(() => loadDashboardData(), 100);
       
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error saving product:', error);
       
       // Detailed error handling with toast
@@ -312,7 +312,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       // Optional: Reload data in background to ensure consistency
       setTimeout(() => loadDashboardData(), 100);
       
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error deleting product:', error);
       
       let errorMessage = 'Failed to delete product';

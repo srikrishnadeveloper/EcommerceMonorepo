@@ -108,7 +108,7 @@ const ImageSelectorModal: React.FC<Props> = ({ isOpen, onClose, onSelect }) => {
 
       // Reload images list
       await loadImages();
-    } catch (error: any) {
+    } catch (error) {
       console.error('Upload error:', error);
       toast.error(error?.response?.data?.message || 'Failed to upload images');
     } finally {
@@ -123,7 +123,7 @@ const ImageSelectorModal: React.FC<Props> = ({ isOpen, onClose, onSelect }) => {
       await imagesAPI.delete(relativePath);
       toast.success('Image deleted successfully');
       await loadImages();
-    } catch (error: any) {
+    } catch (error) {
       console.error('Delete error:', error);
       toast.error(error?.response?.data?.message || 'Failed to delete image');
     }

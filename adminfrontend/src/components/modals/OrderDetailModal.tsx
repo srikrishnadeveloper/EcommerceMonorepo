@@ -235,7 +235,7 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
 
       onOrderUpdate();
       onClose();
-    } catch (error: any) {
+    } catch (error) {
       console.error('Update order error:', error);
       toast.error(error.message || 'Failed to update order');
     } finally {
@@ -275,7 +275,7 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
       } else {
         throw new Error(data.message);
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Update tracking error:', error);
       toast.error(error.message || 'Failed to update tracking info');
     }
@@ -329,7 +329,7 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
       } else {
         throw new Error(data.message);
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Refund error:', error);
       toast.error(error.message || 'Failed to process refund');
     }

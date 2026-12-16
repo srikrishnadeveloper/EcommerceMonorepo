@@ -143,7 +143,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
           images: [...prev.images, ...newImagePaths]
         }));
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Upload error:', error);
       toast.error(error?.response?.data?.message || 'Failed to upload images');
     } finally {

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import type { Product, Category } from '../types';
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || '/api';
@@ -108,12 +109,12 @@ export const productsAPI = {
     return response.data;
   },
   
-  create: async (productData: any) => {
+  create: async (productData: Partial<Product>) => {
     const response = await api.post('/products', productData);
     return response.data;
   },
   
-  update: async (id: string, productData: any) => {
+  update: async (id: string, productData: Partial<Product>) => {
     const response = await api.put(`/products/${id}`, productData);
     return response.data;
   },
@@ -141,22 +142,22 @@ export const siteConfigAPI = {
     return response.data;
   },
   
-  update: async (configData: any) => {
+  update: async (configData: Record<string, unknown>) => {
     const response = await api.put('/siteconfig', configData);
     return response.data;
   },
   
-  updateTheme: async (themeData: any) => {
+  updateTheme: async (themeData: Record<string, unknown>) => {
     const response = await api.patch('/siteconfig/theme', themeData);
     return response.data;
   },
   
-  updateFeatures: async (featuresData: any) => {
+  updateFeatures: async (featuresData: Record<string, unknown>) => {
     const response = await api.patch('/siteconfig/features', featuresData);
     return response.data;
   },
   
-  updateMaintenance: async (maintenanceData: any) => {
+  updateMaintenance: async (maintenanceData: Record<string, unknown>) => {
     const response = await api.patch('/siteconfig/maintenance', maintenanceData);
     return response.data;
   }
@@ -224,12 +225,12 @@ export const categoriesAPI = {
     return response.data;
   },
   
-  create: async (categoryData: any) => {
+  create: async (categoryData: Partial<Category>) => {
     const response = await api.post('/categories', categoryData);
     return response.data;
   },
   
-  update: async (id: string, categoryData: any) => {
+  update: async (id: string, categoryData: Partial<Category>) => {
     const response = await api.put(`/categories/${id}`, categoryData);
     return response.data;
   },

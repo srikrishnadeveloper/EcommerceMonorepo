@@ -44,7 +44,7 @@ const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       } else {
         toast.error(data.message || 'Login failed');
       }
-    } catch (error: any) {
+    } catch (error) {
       console.error('Login error:', error);
       toast.error('Connection error. Please try again.');
     } finally {

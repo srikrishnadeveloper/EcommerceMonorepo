@@ -130,7 +130,7 @@ const PaymentManagement: React.FC = () => {
       } else {
         throw new Error(data.message);
       }
-    } catch (error: any) {
+    } catch (error) {
       toast.error(error.message || 'Failed to save settings');
     } finally {
       setSaving(false);
@@ -187,7 +187,7 @@ const PaymentManagement: React.FC = () => {
         setUploadingQR(false);
       };
       reader.readAsDataURL(file);
-    } catch (error: any) {
+    } catch (error) {
       toast.error(error.message || 'Failed to upload QR code');
       setUploadingQR(false);
     }
@@ -219,7 +219,7 @@ const PaymentManagement: React.FC = () => {
       } else {
         throw new Error(data.message);
       }
-    } catch (error: any) {
+    } catch (error) {
       toast.error(error.message || 'Failed to verify payment');
     }
   };

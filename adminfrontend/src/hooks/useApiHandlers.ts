@@ -36,7 +36,7 @@ export const useApiHandlers = (state: ApiHandlersProps) => {
         sortOrder: 'asc',
       });
       setCategories(categoriesResponse.categories || []);
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error loading dashboard data:', error);
       toast.error('Failed to load data. Please try again.');
     } finally {
@@ -56,7 +56,7 @@ export const useApiHandlers = (state: ApiHandlersProps) => {
       });
       setCategories(categoriesResponse.categories || []);
       setTotalPages(categoriesResponse.pagination?.totalPages || 1);
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error loading categories:', error);
       toast.error('Failed to load categories. Please try again.');
     } finally {
@@ -74,7 +74,7 @@ export const useApiHandlers = (state: ApiHandlersProps) => {
       });
       setProducts(response.products || []);
       setTotalPages(response.pagination?.totalPages || 1);
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error loading category products:', error);
       toast.error('Failed to load category products. Please try again.');
     } finally {
@@ -114,7 +114,7 @@ export const useApiHandlers = (state: ApiHandlersProps) => {
 
       toast.success(`Product ${isNew ? 'created' : 'updated'} successfully!`, { id: loadingToast });
       return true;
-    } catch (error: any) {
+    } catch (error) {
       console.error(`Error saving product:`, error);
       const errorMessage = error.response?.data?.message || 'Failed to save product';
       toast.error(errorMessage, { id: loadingToast });
@@ -131,7 +131,7 @@ export const useApiHandlers = (state: ApiHandlersProps) => {
       setProducts(products.filter((p) => p._id !== deletingProduct._id));
       toast.success(`${deletingProduct.name} deleted successfully!`, { id: loadingToast });
       return true;
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error deleting product:', error);
       const errorMessage = error.response?.data?.message || 'Failed to delete product';
       toast.error(errorMessage, { id: loadingToast });
@@ -156,7 +156,7 @@ export const useApiHandlers = (state: ApiHandlersProps) => {
 
       toast.success(`Category ${isNew ? 'created' : 'updated'} successfully!`, { id: loadingToast });
       return true;
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error saving category:', error);
       const errorMessage = error.response?.data?.message || 'Failed to save category';
       toast.error(errorMessage, { id: loadingToast });
@@ -173,7 +173,7 @@ export const useApiHandlers = (state: ApiHandlersProps) => {
       setCategories(categories.filter((c) => c._id !== deletingCategory._id));
       toast.success(`${deletingCategory.name} deleted successfully!`, { id: loadingToast });
       return true;
-    } catch (error: any) {
+    } catch (error) {
       console.error('Error deleting category:', error);
       const errorMessage = error.response?.data?.message || 'Failed to delete category';
       toast.error(errorMessage, { id: loadingToast });
