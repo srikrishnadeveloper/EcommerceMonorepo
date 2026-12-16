@@ -54,10 +54,12 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
+      const hadToken = !!localStorage.getItem('token');
       clearAuthStorage();
       window.dispatchEvent(new Event('auth:changed'));
-      // Open login modal instead of redirecting to a page
-      window.dispatchEvent(new Event('auth:openLogin'));
+      if (hadToken && !window.location.pathname.startsWith('/login')) {
+        window.location.href = '/login?expired=1';
+      }
     }
     return Promise.reject(error);
   }
@@ -219,8 +221,9 @@ class AuthService {
       // Intentionally ignore: best-effort operation.
     }
   window.dispatchEvent(new Event('auth:changed'));
-  // Open login modal (no page redirects)
-  window.dispatchEvent(new Event('auth:openLogin'));
+  if (!window.location.pathname.startsWith('/login')) {
+    window.location.href = '/login';
+  }
   }
 
   // Check if user is authenticated
