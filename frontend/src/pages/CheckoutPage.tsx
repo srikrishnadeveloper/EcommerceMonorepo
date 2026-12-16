@@ -498,7 +498,6 @@ const CheckoutPage: React.FC = () => {
                       type="text"
                       value={billingDetails.firstName}
                       onChange={(e) => handleInputChange('firstName', e.target.value)}
-                      placeholder="Themesflat"
                       className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
                     />
                   </div>

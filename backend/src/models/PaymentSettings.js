@@ -5,7 +5,7 @@ const paymentSettingsSchema = new mongoose.Schema(
 		paymentMode: {
 			type: String,
 			enum: ['razorpay', 'manual_upi'],
-			default: 'razorpay'
+			default: 'manual_upi'
 		},
 		upiSettings: {
 			qrCodeImage: {
@@ -18,7 +18,7 @@ const paymentSettingsSchema = new mongoose.Schema(
 			},
 			merchantName: {
 				type: String,
-				default: 'Online Store'
+				default: 'NutriNuts'
 			},
 			instructions: {
 				type: String,
@@ -45,11 +45,11 @@ paymentSettingsSchema.statics.getSettings = async function () {
 
 	if (!settings) {
 		settings = await this.create({
-			paymentMode: 'razorpay',
+			paymentMode: 'manual_upi',
 			upiSettings: {
 				qrCodeImage: '',
 				upiId: '',
-				merchantName: 'Online Store',
+				merchantName: 'NutriNuts',
 				instructions: 'Scan the QR code using any UPI app (Google Pay, PhonePe, Paytm, etc.) to make payment.'
 			},
 			razorpayConfigured: false

@@ -8,7 +8,7 @@ const getSiteBranding = async () => {
     const siteConfig = await SiteConfig.findOne({ key: 'all' }).lean();
     if (siteConfig?.config) {
       // Extract company name from various possible sources
-      let companyName = 'Our Store';
+      let companyName = 'NutriNuts';
       
       // Try to get from branding.name or branding.siteName first
       if (siteConfig.config.branding?.name || siteConfig.config.branding?.siteName) {
@@ -16,12 +16,12 @@ const getSiteBranding = async () => {
       } 
       // Try to extract from logo alt text
       else if (siteConfig.config.branding?.logo?.alt) {
-        // Extract "TechCart" from "TechCart Logo"
+        // Extract "NutriNuts" from "NutriNuts Logo"
         companyName = siteConfig.config.branding.logo.alt.replace(/\s+Logo$/i, '').trim();
       }
       // Try to extract from footer copyright
       else if (siteConfig.config.footer?.copyright) {
-        // Extract company name from copyright string like "© 2024 TechCart. All Rights Reserved."
+        // Extract company name from copyright string like "© 2024 NutriNuts. All Rights Reserved."
         const match = siteConfig.config.footer.copyright.match(/©\s*\d{4}\s+([^.]+)\./);
         if (match && match[1]) {
           companyName = match[1].replace(/All Rights Reserved$/i, '').trim();
@@ -40,7 +40,7 @@ const getSiteBranding = async () => {
   }
   
   return {
-    companyName: 'Our Store',
+    companyName: 'NutriNuts',
     logo: '',
     primaryColor: '#3b82f6',
     supportEmail: 'support@store.com'
