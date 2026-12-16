@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import orderService from '../services/orderService';
-import { getGuestOrderToken } from '../utils/guestOrder';
+import { getGuestOrderToken, storeGuestOrderToken } from '../utils/guestOrder';
 
 interface TrackingStep {
   status: string;
@@ -58,6 +58,12 @@ const OrderTracking: React.FC = () => {
       
       try {
         setLoading(true);
+        // Portable-link support: confirmation emails/pages link here with the
+        // guest access token in the URL hash (never sent to server logs).
+        const hashMatch = window.location.hash.match(/token=([^&]+)/);
+        if (hashMatch) {
+          storeGuestOrderToken(orderId, decodeURIComponent(hashMatch[1]));
+        }
         const guestToken = getGuestOrderToken(orderId);
         const response = guestToken
           ? await orderService.getGuestOrderTracking(orderId, guestToken)
@@ -116,7 +122,12 @@ const OrderTracking: React.FC = () => {
       <div className="min-h-screen bg-white flex items-center justify-center" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
         <div className="text-center px-4">
           <h2 className="text-xl font-semibold text-black mb-2">Order Not Found</h2>
-          <p className="text-sm text-gray-600 mb-4">{error}</p>
+          <p className="text-sm text-gray-600 mb-4">
+            {error}
+            {/log in/i.test(error) && (
+              <> If this was a guest order, use the full tracking link from your confirmation page or email — it contains your secure access token.</>
+            )}
+          </p>
           <Link 
             to="/orders" 
             className="inline-block bg-black text-white px-5 py-2 text-sm rounded hover:bg-gray-800 transition-colors"

@@ -193,7 +193,7 @@ const UPIPaymentPage: React.FC = () => {
           {/* Actions */}
           <div className="space-y-3">
             <button
-              onClick={() => navigate(`/order-tracking/${order._id}`)}
+              onClick={() => navigate(`/order-tracking/${order._id}${getGuestOrderToken(order._id) ? `#token=${encodeURIComponent(getGuestOrderToken(order._id))}` : ''}`)}
               className="w-full h-12 bg-gray-900 text-white rounded-xl font-medium hover:bg-gray-800 transition-colors"
             >
               Track Order

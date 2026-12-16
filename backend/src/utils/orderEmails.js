@@ -48,7 +48,7 @@ const getSiteBranding = async () => {
 };
 
 // Order confirmation email
-const sendOrderConfirmationEmail = async (user, order) => {
+const sendOrderConfirmationEmail = async (user, order, options = {}) => {
   const branding = await getSiteBranding();
   const subject = `Order Confirmation - Order #${order._id.toString().slice(-8)}`;
 
@@ -111,6 +111,13 @@ const sendOrderConfirmationEmail = async (user, order) => {
               </tr>
             </table>
           </div>
+
+          ${options.trackingUrl ? `
+          <!-- Tracking Link -->
+          <div style="text-align: center; margin: 25px 0;">
+            <a href="${escapeHtml(options.trackingUrl)}" style="display: inline-block; background: ${branding.primaryColor}; color: white; padding: 12px 30px; border-radius: 6px; text-decoration: none; font-size: 15px; font-weight: 500;">Track Your Order</a>
+            <p style="color: #999; font-size: 12px; margin: 10px 0 0 0;">Bookmark this link — it's your secure access to order updates.</p>
+          </div>` : ''}
 
           <!-- Items Ordered -->
           <h3 style="color: #333; margin: 30px 0 20px 0; font-size: 18px; font-weight: 500;">Items Ordered</h3>

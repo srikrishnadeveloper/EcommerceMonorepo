@@ -863,9 +863,13 @@ const createGuestOrder = async (req, res) => {
     // Guests have no account, so this confirmation email is their only durable
     // proof-of-purchase beyond the access token. Send it just like registered orders.
     try {
+      const storeBaseUrl = (process.env.STOREFRONT_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '');
       await sendOrderConfirmationEmail(
         { email: normalizedGuestEmail, name: order.guestName || 'Customer' },
-        order
+        order,
+        storeBaseUrl
+          ? { trackingUrl: `${storeBaseUrl}/order-tracking/${order._id}#token=${encodeURIComponent(guestAccessToken)}` }
+          : {}
       );
     } catch (emailError) {
       console.error('Guest order confirmation email failed:', emailError);
