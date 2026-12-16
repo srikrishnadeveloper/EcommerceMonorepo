@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { computeOrderEstimate } from '../utils/pricing';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
@@ -132,7 +133,7 @@ class OrderService {
       addressLine1: 'Address',
       city: 'City',
       state: 'State',
-      postalCode: 'ZIP code',
+      postalCode: 'PIN code',
       phone: 'Phone number'
     };
 
@@ -147,9 +148,12 @@ class OrderService {
       errors.phone = 'Please enter a valid phone number';
     }
 
-    // Validate postal code format (basic validation for US)
-    if (address.postalCode && !/^\d{5}(-\d{4})?$/.test(address.postalCode)) {
-      errors.postalCode = 'Please enter a valid ZIP code (e.g., 12345 or 12345-6789)';
+    // Postal code: accept international formats (Indian PINs are 6 digits, UK
+    // codes alphanumeric). Mirrors the server's POSTAL_PATTERN in
+    // backend/src/controllers/orderController.js — the previous US-only ZIP
+    // regex would have rejected every Indian customer's real PIN.
+    if (address.postalCode && !/^[A-Za-z0-9][A-Za-z0-9\s\-]{2,9}$/.test(address.postalCode.trim())) {
+      errors.postalCode = 'Please enter a valid postal code';
     }
 
     return {
@@ -158,9 +162,10 @@ class OrderService {
     };
   }
 
-  // Calculate shipping cost
+  // Calculate shipping cost — single source of truth is utils/pricing.ts;
+  // this was the fourth hardcoded copy of the same constants.
   calculateShipping(subtotal) {
-    return subtotal > 50 ? 0 : 10; // Free shipping over ₹50
+    return computeOrderEstimate(subtotal).estimatedShipping;
   }
 
   // Format price
