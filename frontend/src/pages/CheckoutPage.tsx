@@ -138,7 +138,7 @@ const CheckoutPage: React.FC = () => {
   const [billingDetails, setBillingDetails] = useState<BillingDetails>({
     firstName: '',
     lastName: '',
-    country: '',
+    country: 'India',
     city: '',
     state: '',
     postalCode: '',
@@ -147,6 +147,22 @@ const CheckoutPage: React.FC = () => {
     email: '',
     orderNotes: ''
   });
+
+  useEffect(() => {
+    try {
+      const savedUser = JSON.parse(localStorage.getItem('user') || 'null');
+      if (!savedUser) return;
+      const parts = String(savedUser.name || '').trim().split(/\s+/).filter(Boolean);
+      setBillingDetails((prev) => ({
+        ...prev,
+        firstName: prev.firstName || parts[0] || '',
+        lastName: prev.lastName || parts.slice(1).join(' '),
+        email: prev.email || savedUser.email || ''
+      }));
+    } catch {
+      // Ignore malformed local demo data.
+    }
+  }, []);
 
   useEffect(() => {
     loadData();
@@ -204,6 +220,22 @@ const CheckoutPage: React.FC = () => {
     }
     if (!billingDetails.address.trim()) {
       setError('Address is required');
+      return false;
+    }
+    if (!billingDetails.city.trim()) {
+      setError('City is required');
+      return false;
+    }
+    if (!billingDetails.state.trim()) {
+      setError('State is required');
+      return false;
+    }
+    if (!billingDetails.postalCode.trim()) {
+      setError('Postal code is required');
+      return false;
+    }
+    if (!billingDetails.country.trim()) {
+      setError('Country is required');
       return false;
     }
     if (!billingDetails.phone.trim()) {
@@ -551,6 +583,63 @@ const CheckoutPage: React.FC = () => {
                     onChange={(e) => handleInputChange('address', e.target.value)}
                     className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
                   />
+                </div>
+
+                {/* City / State */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                      City<span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      autoComplete="address-level2"
+                      value={billingDetails.city}
+                      onChange={(e) => handleInputChange('city', e.target.value)}
+                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                      State<span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      autoComplete="address-level1"
+                      value={billingDetails.state}
+                      onChange={(e) => handleInputChange('state', e.target.value)}
+                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                    />
+                  </div>
+                </div>
+
+                {/* Postal code / Country */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                      Postal code<span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="postal-code"
+                      value={billingDetails.postalCode}
+                      onChange={(e) => handleInputChange('postalCode', e.target.value)}
+                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                      Country<span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      autoComplete="country-name"
+                      value={billingDetails.country}
+                      onChange={(e) => handleInputChange('country', e.target.value)}
+                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                    />
+                  </div>
                 </div>
 
                 {/* Order Notes */}
