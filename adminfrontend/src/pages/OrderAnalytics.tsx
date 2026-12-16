@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '../components/ui/button';
 import toast from 'react-hot-toast';
 import { authFetch, getApiBase } from '../services/api';
@@ -7,16 +7,10 @@ import {
   DollarSign,
   ShoppingBag,
   Users,
-  Calendar,
   Download,
   RefreshCw,
   ArrowUp,
   ArrowDown,
-  Package,
-  Clock,
-  CheckCircle,
-  XCircle,
-  CreditCard
 } from 'lucide-react';
 
 interface AnalyticsData {
@@ -45,7 +39,7 @@ const OrderAnalytics: React.FC = () => {
   const [selectedPeriod, setSelectedPeriod] = useState('30d');
 
   // Fetch analytics data
-  const fetchAnalytics = async () => {
+  const fetchAnalytics = useCallback(async () => {
     try {
       setIsLoading(true);
       const response = await authFetch(`${getApiBase()}/admin/orders/analytics/overview?period=${selectedPeriod}`);
@@ -54,7 +48,7 @@ const OrderAnalytics: React.FC = () => {
       if (data.success) {
         setAnalyticsData(data.data);
       } else {
-        toast.error(data.message || `Failed to fetch analytics');
+        toast.error(data.message || 'Failed to fetch analytics');
       }
     } catch (error) {
       console.error('Fetch analytics error:', error);
@@ -62,11 +56,11 @@ const OrderAnalytics: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [selectedPeriod]);
 
   useEffect(() => {
     fetchAnalytics();
-  }, [selectedPeriod]);
+  }, [fetchAnalytics]);
 
   // Format currency
   const formatPrice = (price: number) => {
@@ -79,12 +73,6 @@ const OrderAnalytics: React.FC = () => {
   // Format number
   const formatNumber = (num: number) => {
     return new Intl.NumberFormat('en-US').format(num);
-  };
-
-  // Calculate percentage change (mock for now)
-  const calculateChange = (current: number, previous: number) => {
-    if (previous === 0) return 0;
-    return ((current - previous) / previous) * 100;
   };
 
   // Get status color
