@@ -238,6 +238,24 @@ const ProductReviews: React.FC<{ productId: string }> = ({ productId }) => {
                   {(review.helpful?.count ?? 0) > 0 && (
                     <span>{review.helpful!.count} found helpful</span>
                   )}
+                  {token && (
+                    <button
+                      onClick={async () => {
+                        try {
+                          await axios.post(`${API_BASE_URL}/reviews/${review._id}/helpful`, {}, { headers: authHeaders });
+                          setData(prev => prev ? {
+                            ...prev,
+                            reviews: prev.reviews.map(r => r._id === review._id
+                              ? { ...r, helpful: { count: (r.helpful?.count ?? 0) + 1 } }
+                              : r),
+                          } : prev);
+                        } catch { /* already voted or network error — ignore */ }
+                      }}
+                      className="text-xs text-gray-500 hover:text-black underline underline-offset-2"
+                    >
+                      Helpful?
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
