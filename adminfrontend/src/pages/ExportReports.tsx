@@ -37,6 +37,48 @@ const ExportReports: React.FC = () => {
   const [inStock, setInStock] = useState('');
   const [format, setFormat] = useState<'csv' | 'json'>('csv');
 
+  const [digestDate, setDigestDate] = useState('');
+  const [digestMarkdown, setDigestMarkdown] = useState('');
+  const [digestLoading, setDigestLoading] = useState(false);
+  const [digestWriting, setDigestWriting] = useState(false);
+
+  const fetchDigest = async (write = false) => {
+    const token = localStorage.getItem('adminToken');
+    const params = new URLSearchParams();
+    if (digestDate) params.set('date', digestDate);
+    if (write) params.set('write', 'true');
+    if (write) setDigestWriting(true); else setDigestLoading(true);
+    try {
+      const res = await fetch(`${getApiBase()}/admin/wiki-export/daily?${params}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        toast.error(data.message || 'Digest generation failed');
+        return;
+      }
+      setDigestMarkdown(data.data.markdown);
+      if (write) {
+        toast.success(`Digest written to wiki: ${data.data.path}`);
+      }
+    } catch {
+      toast.error('Could not reach the server');
+    } finally {
+      setDigestLoading(false);
+      setDigestWriting(false);
+    }
+  };
+
+  const downloadDigest = () => {
+    const blob = new Blob([digestMarkdown], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `business-digest-${digestDate || 'today'}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   useEffect(() => {
     loadExportTypes();
     
@@ -432,6 +474,51 @@ const ExportReports: React.FC = () => {
             );
           })}
         </div>
+      </div>
+
+      <div className="mt-6 bg-card border border-border rounded-lg p-6">
+        <div className="flex items-start gap-4 mb-4">
+          <div className="p-3 rounded-lg bg-muted text-emerald-600">
+            <FileText className="h-6 w-6" />
+          </div>
+          <div>
+            <h3 className="font-semibold text-foreground">Business Wiki Digest</h3>
+            <p className="text-sm text-muted-foreground mt-1">
+              Aggregate-only daily business summary (revenue, orders, top products) formatted as a wiki
+              markdown page. Contains no customer data. Writes to the owner wiki automatically each
+              night once JOS_WIKI_GITHUB_TOKEN and JOS_WIKI_REPO are configured on the server.
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-end gap-3">
+          <div>
+            <Label htmlFor="digest-date" className="text-xs">Date (defaults to today)</Label>
+            <input
+              id="digest-date"
+              type="date"
+              value={digestDate}
+              onChange={(e) => setDigestDate(e.target.value)}
+              className="mt-1 block border border-border rounded-md px-3 py-2 text-sm bg-background"
+            />
+          </div>
+          <Button onClick={() => fetchDigest(false)} disabled={digestLoading || digestWriting} variant="outline">
+            {digestLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <RefreshCw className="h-4 w-4 mr-2" />}
+            Preview digest
+          </Button>
+          <Button onClick={downloadDigest} disabled={!digestMarkdown} variant="outline">
+            <Download className="h-4 w-4 mr-2" />
+            Download .md
+          </Button>
+          <Button onClick={() => fetchDigest(true)} disabled={digestLoading || digestWriting || !digestMarkdown}>
+            {digestWriting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null}
+            Write to wiki
+          </Button>
+        </div>
+        {digestMarkdown && (
+          <pre className="mt-4 max-h-72 overflow-auto text-xs bg-muted rounded-md p-4 whitespace-pre-wrap font-mono">
+            {digestMarkdown}
+          </pre>
+        )}
       </div>
     </div>
   );
