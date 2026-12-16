@@ -127,6 +127,8 @@ const OrderTracking: React.FC = () => {
     );
   }
 
+  const totalUnits = trackingData.order.items.reduce((sum, item) => sum + (item.quantity || 0), 0);
+
   return (
     <div className="min-h-screen bg-white py-4 sm:py-6 lg:py-10" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
       <div className="max-w-4xl lg:max-w-5xl mx-auto px-3 sm:px-4 lg:px-6">
@@ -152,7 +154,7 @@ const OrderTracking: React.FC = () => {
             </div>
             <div className="col-span-2 sm:col-span-1">
               <p className="text-gray-500 mb-0.5 lg:mb-1">Items</p>
-              <p className="font-medium text-black">{trackingData.order.items.length} item(s)</p>
+              <p className="font-medium text-black">{totalUnits} item(s)</p>
             </div>
           </div>
         </div>
@@ -245,11 +247,11 @@ const OrderTracking: React.FC = () => {
                     </h3>
                     <div className="flex-shrink-0 text-right">
                       <p className="font-semibold text-black text-sm sm:text-base lg:text-lg">
-                        ₹{item.price.toFixed(2)}
+                        ₹{(item.itemTotal ?? item.price * item.quantity).toFixed(2)}
                       </p>
                       {item.quantity > 1 && (
                         <p className="text-xs lg:text-sm text-gray-400">
-                          ₹{(item.price / item.quantity).toFixed(2)} each
+                          ₹{item.price.toFixed(2)} each
                         </p>
                       )}
                     </div>
