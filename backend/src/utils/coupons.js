@@ -1,0 +1,95 @@
+const Coupon = require('../models/Coupon');
+
+const escapeRegExp = require('./escapeRegExp');
+
+/** Normalize a redemption identity: user id for accounts, email for guests. */
+function redemptionKey({ userId, guestEmail }) {
+  if (userId) return `user:${userId.toString()}`;
+  if (guestEmail) return `guest:${String(guestEmail).trim().toLowerCase().slice(0, 254)}`;
+  return null;
+}
+
+/** Look up a coupon by code (case-insensitive, exact match). */
+async function findCouponByCode(code) {
+  if (typeof code !== 'string' || code.trim().length < 3 || code.trim().length > 40) return null;
+  const normalized = code.trim().toUpperCase();
+  if (!/^[A-Z0-9_-]+$/.test(normalized)) return null;
+  return Coupon.findOne({ code: new RegExp(`^${escapeRegExp(normalized)}$`, 'i') });
+}
+
+/**
+ * Validate a coupon against a subtotal without redeeming it.
+ * Returns { coupon, discount } or { error }.
+ */
+async function validateCouponForSubtotal(code, subtotal) {
+  const coupon = await findCouponByCode(code);
+  if (!coupon) return { error: 'Invalid coupon code' };
+  const state = coupon.isCurrentlyValid();
+  if (!state.valid) return { error: state.reason };
+  if (coupon.usageLimit !== null && coupon.usageCount >= coupon.usageLimit) {
+    return { error: 'This coupon has been fully used' };
+  }
+  if (subtotal < coupon.minOrderAmount) {
+    return { error: `This coupon requires a minimum order of ₹${coupon.minOrderAmount}` };
+  }
+  const discount = coupon.computeDiscount(subtotal);
+  if (!discount || discount <= 0) return { error: 'This coupon does not apply to this order' };
+  return { coupon, discount };
+}
+
+/**
+ * Atomically redeem a coupon for one order. Uses a single conditional write:
+ * total usage cap and per-user cap are enforced in the database, so concurrent
+ * checkouts cannot over-redeem. Returns { coupon, discount } or { error }.
+ */
+async function redeemCoupon(code, subtotal, identity) {
+  const base = await validateCouponForSubtotal(code, subtotal);
+  if (base.error) return base;
+
+  const key = redemptionKey(identity);
+  if (!key) return { error: 'A user or guest email is required to redeem a coupon' };
+
+  const usageKey = `userUsage.${key.replace(/\./g, '_')}`;
+  const filter = {
+    _id: base.coupon._id,
+    active: true,
+    $or: [
+      { [usageKey]: { $exists: false } },
+      { [usageKey]: { $lt: base.coupon.perUserLimit } },
+    ],
+  };
+  if (base.coupon.usageLimit !== null) {
+    filter.usageCount = { $lt: base.coupon.usageLimit };
+  }
+  if (base.coupon.expiresAt) {
+    filter.expiresAt = { $gt: new Date() };
+  }
+
+  const result = await Coupon.updateOne(filter, {
+    $inc: { usageCount: 1, [usageKey]: 1 },
+  });
+
+  if (result.modifiedCount === 0) {
+    return { error: 'This coupon has reached its usage limit' };
+  }
+  return { coupon: base.coupon, discount: base.discount, usageKey };
+}
+
+/** Compensate a redemption when order creation fails after redemption. */
+async function releaseRedemption(couponId, usageKey) {
+  try {
+    const update = { $inc: { usageCount: -1 } };
+    if (usageKey) update.$inc[usageKey] = -1;
+    await Coupon.updateOne({ _id: couponId }, update);
+  } catch (error) {
+    console.error('Coupon redemption release failed:', error);
+  }
+}
+
+module.exports = {
+  findCouponByCode,
+  validateCouponForSubtotal,
+  redeemCoupon,
+  releaseRedemption,
+  redemptionKey,
+};

@@ -9,7 +9,36 @@ const { buildOrderTrackingPayload } = require('../utils/orderTracking');
 const { validateOrderInventory } = require('../utils/inventory');
 const { createOrderWithInventory, releaseOrderInventory } = require('../utils/orderInventory');
 const { isNonEmptyString, isObjectIdString } = require('../utils/inputValidation');
+const { redeemCoupon, releaseRedemption } = require('../utils/coupons');
 
+
+const roundMoney = (value) => Math.round(value * 100) / 100;
+
+const shippingForSubtotal = (subtotal) => (subtotal > 50 ? 0 : 10);
+
+/**
+ * Redeem a requested coupon against the computed pre-discount subtotal.
+ * Returns { discount, redemption } or { error }. The redemption is already
+ * committed atomically when returned, so callers MUST release it if order
+ * creation subsequently fails.
+ */
+async function redeemRequestedCoupon(couponCode, subtotal, identity) {
+  if (couponCode === undefined || couponCode === null || couponCode === '') {
+    return { discount: 0, redemption: null };
+  }
+  if (typeof couponCode !== 'string' || couponCode.trim().length > 40) {
+    return { error: 'Invalid coupon code' };
+  }
+  const redemption = await redeemCoupon(couponCode, subtotal, identity);
+  if (redemption.error) return { error: redemption.error };
+  return { discount: redemption.discount, redemption };
+}
+
+async function releaseCouponRedemption(redemption) {
+  if (redemption?.coupon?._id) {
+    await releaseRedemption(redemption.coupon._id, redemption.usageKey);
+  }
+}
 
 const shippingAddressIsValid = (shippingAddress) => {
   if (!shippingAddress || typeof shippingAddress !== 'object' || Array.isArray(shippingAddress)) return false;
@@ -81,12 +110,20 @@ const createDirectOrder = async (req, res) => {
       });
     }
 
-    // Calculate totals
+    // Calculate totals. Coupon redemption is atomic; it must be released if
+    // order creation fails below.
     const unitPrice = resolveItemUnitPrice(product, selectedSize, selectedColor);
     const itemTotal = unitPrice * quantityValue;
     const subtotal = itemTotal;
-    const shipping = subtotal > 50 ? 0 : 10; // Free shipping over ₹50
-    const total = subtotal + shipping;
+
+    const couponResult = await redeemRequestedCoupon(req.body.couponCode, subtotal, { userId: req.user.id });
+    if (couponResult.error) {
+      return res.status(400).json({ success: false, message: couponResult.error });
+    }
+    const discount = couponResult.discount || 0;
+    const discountedSubtotal = roundMoney(subtotal - discount);
+    const shipping = shippingForSubtotal(discountedSubtotal);
+    const total = roundMoney(discountedSubtotal + shipping);
 
     // Create order item
     const orderItem = {
@@ -101,19 +138,27 @@ const createDirectOrder = async (req, res) => {
     };
 
     // Create order
-    const order = await createOrderWithInventory({
-      user: req.user.id,
-      items: [orderItem],
-      subtotal,
-      shipping,
-      total,
-      status: 'pending',
-      paymentStatus: 'unpaid',
-      shippingAddress: {
-        ...shippingAddress,
-        country: shippingAddress.country || 'United States'
-      }
-    });
+    let order;
+    try {
+      order = await createOrderWithInventory({
+        user: req.user.id,
+        items: [orderItem],
+        subtotal,
+        discount,
+        couponCode: couponResult.redemption ? couponResult.redemption.coupon.code : '',
+        shipping,
+        total,
+        status: 'pending',
+        paymentStatus: 'unpaid',
+        shippingAddress: {
+          ...shippingAddress,
+          country: shippingAddress.country || 'United States'
+        }
+      });
+    } catch (creationError) {
+      await releaseCouponRedemption(couponResult.redemption);
+      throw creationError;
+    }
 
     // Populate the order with product details for response
     await order.populate('items.product', 'name images category');
@@ -215,13 +260,21 @@ const createOrderFromCart = async (req, res) => {
       };
     });
 
-    const shipping = subtotal > 50 ? 0 : 10;
-    const total = subtotal + shipping;
+    const couponResult = await redeemRequestedCoupon(req.body.couponCode, subtotal, { userId: req.user.id });
+    if (couponResult.error) {
+      return res.status(400).json({ success: false, message: couponResult.error });
+    }
+    const discount = couponResult.discount || 0;
+    const discountedSubtotal = roundMoney(subtotal - discount);
+    const shipping = shippingForSubtotal(discountedSubtotal);
+    const total = roundMoney(discountedSubtotal + shipping);
 
     const orderData = {
       user: user._id,
       items,
       subtotal,
+      discount,
+      couponCode: couponResult.redemption ? couponResult.redemption.coupon.code : '',
       shipping,
       total,
       status: 'pending',
@@ -236,7 +289,13 @@ const createOrderFromCart = async (req, res) => {
       };
     }
 
-    const order = await createOrderWithInventory(orderData);
+    let order;
+    try {
+      order = await createOrderWithInventory(orderData);
+    } catch (creationError) {
+      await releaseCouponRedemption(couponResult.redemption);
+      throw creationError;
+    }
 
     // Populate the order with product details and user info for email
     await order.populate('items.product', 'name images category');
@@ -647,27 +706,42 @@ const createGuestOrder = async (req, res) => {
       });
     }
 
-    const shipping = subtotal > 50 ? 0 : 10;
-    const total = subtotal + shipping;
-
     const normalizedGuestEmail = String(customerEmail).trim().toLowerCase();
+
+    const couponResult = await redeemRequestedCoupon(req.body.couponCode, subtotal, { guestEmail: normalizedGuestEmail });
+    if (couponResult.error) {
+      return res.status(400).json({ success: false, message: couponResult.error });
+    }
+    const discount = couponResult.discount || 0;
+    const discountedSubtotal = roundMoney(subtotal - discount);
+    const shipping = shippingForSubtotal(discountedSubtotal);
+    const total = roundMoney(discountedSubtotal + shipping);
+
     const guestAccessToken = generateGuestAccessToken();
-    const order = await createOrderWithInventory({
-      items: orderItems,
-      subtotal,
-      shipping,
-      total,
-      status: 'pending',
-      paymentStatus: 'unpaid',
-      guestEmail: normalizedGuestEmail,
-      guestAccessTokenHash: hashGuestAccessToken(guestAccessToken),
-      guestName: customerName || shippingAddress.fullName,
-      guestPhone: customerPhone || shippingAddress.phone,
-      shippingAddress: {
-        ...shippingAddress,
-        country: shippingAddress.country || 'India'
-      }
-    });
+    let order;
+    try {
+      order = await createOrderWithInventory({
+        items: orderItems,
+        subtotal,
+        discount,
+        couponCode: couponResult.redemption ? couponResult.redemption.coupon.code : '',
+        shipping,
+        total,
+        status: 'pending',
+        paymentStatus: 'unpaid',
+        guestEmail: normalizedGuestEmail,
+        guestAccessTokenHash: hashGuestAccessToken(guestAccessToken),
+        guestName: customerName || shippingAddress.fullName,
+        guestPhone: customerPhone || shippingAddress.phone,
+        shippingAddress: {
+          ...shippingAddress,
+          country: shippingAddress.country || 'India'
+        }
+      });
+    } catch (creationError) {
+      await releaseCouponRedemption(couponResult.redemption);
+      throw creationError;
+    }
 
     await order.populate('items.product', 'name images category');
 

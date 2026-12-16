@@ -71,9 +71,53 @@ const CheckoutPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [couponInput, setCouponInput] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
+  const [couponError, setCouponError] = useState('');
+  const [couponLoading, setCouponLoading] = useState(false);
   const [discountCode, setDiscountCode] = useState('');
   const [paymentMode, setPaymentMode] = useState<'razorpay' | 'manual_upi'>('manual_upi');
   const [paymentMethod, setPaymentMethod] = useState('upi');
+
+  const cartSubtotal = cart?.subtotal || 0;
+  const couponDiscount = appliedCoupon?.discount || 0;
+  const discountedSubtotal = Math.max(0, Math.round((cartSubtotal - couponDiscount) * 100) / 100);
+  // Mirrors server shipping logic: free shipping over ₹50 of discounted subtotal.
+  const estimatedShipping = discountedSubtotal > 50 ? 0 : 10;
+  const estimatedTotal = appliedCoupon
+    ? Math.round((discountedSubtotal + estimatedShipping) * 100) / 100
+    : cart?.total || 0;
+
+  const applyCoupon = async () => {
+    const code = couponInput.trim();
+    if (!code || !cart) return;
+    setCouponLoading(true);
+    setCouponError('');
+    try {
+      const response = await fetch('/api/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, subtotal: cartSubtotal })
+      });
+      const data = await response.json();
+      if (!response.ok || !data.success) {
+        setAppliedCoupon(null);
+        setCouponError(data.message || 'Invalid coupon code');
+        return;
+      }
+      setAppliedCoupon({ code: data.data.code, discount: data.data.discount });
+      setCouponInput('');
+    } catch {
+      setCouponError('Could not validate the coupon. Try again.');
+    } finally {
+      setCouponLoading(false);
+    }
+  };
+
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponError('');
+  };
   const [agreeTerms, setAgreeTerms] = useState(false);
   const [showSuccessPopup, setShowSuccessPopup] = useState(false);
   const [orderSuccessData, setOrderSuccessData] = useState<OrderSuccessData | null>(null);
@@ -178,7 +222,8 @@ const CheckoutPage: React.FC = () => {
     }
 
     // Block manual UPI/QR payment for orders above ₹2000
-    if (paymentMode === 'manual_upi' && paymentMethod === 'upi' && cart.total > 2000) {
+    const effectiveTotal = estimatedTotal;
+    if (paymentMode === 'manual_upi' && paymentMethod === 'upi' && effectiveTotal > 2000) {
       setError(`UPI/QR payment is only available for orders up to ₹2,000. Try reducing your cart total to proceed.`);
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
@@ -226,7 +271,8 @@ const CheckoutPage: React.FC = () => {
           customerName: `${billingDetails.firstName} ${billingDetails.lastName}`.trim(),
           customerPhone: billingDetails.phone,
           orderNotes: billingDetails.orderNotes,
-          paymentMethod
+          paymentMethod,
+          couponCode: appliedCoupon?.code || undefined
         })
       });
       
@@ -529,10 +575,58 @@ const CheckoutPage: React.FC = () => {
                 ))}
               </div>
 
+              {/* Coupon */}
+              <div className="py-3 sm:py-4 border-t border-gray-200">
+                {appliedCoupon ? (
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-green-700 font-medium">Coupon {appliedCoupon.code} applied</span>
+                    <button type="button" onClick={removeCoupon} className="text-xs text-red-600 hover:underline">Remove</button>
+                  </div>
+                ) : (
+                  <div className="flex space-x-2">
+                    <input
+                      type="text"
+                      value={couponInput}
+                      onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                      placeholder="Coupon code"
+                      maxLength={40}
+                      className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-red-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={applyCoupon}
+                      disabled={couponLoading || !couponInput.trim()}
+                      className="px-4 py-2 bg-black text-white text-sm rounded-lg disabled:opacity-50"
+                    >
+                      {couponLoading ? 'Applying…' : 'Apply'}
+                    </button>
+                  </div>
+                )}
+                {couponError && <p className="text-xs text-red-600 mt-1">{couponError}</p>}
+              </div>
+
+              {/* Totals */}
+              {appliedCoupon && (
+                <div className="space-y-1 pb-2">
+                  <div className="flex justify-between text-sm text-gray-600">
+                    <span>Subtotal</span>
+                    <span>{formatPrice(cartSubtotal)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm text-green-700">
+                    <span>Discount</span>
+                    <span>-{formatPrice(couponDiscount)}</span>
+                  </div>
+                  <div className="flex justify-between text-sm text-gray-600">
+                    <span>Shipping</span>
+                    <span>{estimatedShipping === 0 ? 'Free' : formatPrice(estimatedShipping)}</span>
+                  </div>
+                </div>
+              )}
+
               {/* Total */}
               <div className="flex justify-between items-center py-3 sm:py-4 lg:py-5 border-t border-gray-200">
                 <span className="text-base sm:text-lg lg:text-xl font-semibold text-black">Total</span>
-                <span className="text-base sm:text-lg lg:text-xl font-bold text-black">{formatPrice(cart?.total || 0)}</span>
+                <span className="text-base sm:text-lg lg:text-xl font-bold text-black">{formatPrice(estimatedTotal)}</span>
               </div>
 
               {/* Payment Methods */}

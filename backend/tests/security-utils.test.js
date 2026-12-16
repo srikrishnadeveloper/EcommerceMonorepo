@@ -521,6 +521,20 @@ test('bulk email recipients are normalized and deduplicated', () => {
   ]);
 });
 
+test('coupon redemption is atomic and discount computed server-side', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const utils = fs.readFileSync(path.resolve(__dirname, '../src/utils/coupons.js'), 'utf8');
+  const controller = fs.readFileSync(path.resolve(__dirname, '../src/controllers/orderController.js'), 'utf8');
+  assert.match(utils, /\$inc: \{ usageCount: 1/);
+  assert.match(utils, /usageCount = \{ \$lt: base\.coupon\.usageLimit \}/);
+  assert.match(utils, /perUserLimit/);
+  assert.match(controller, /redeemRequestedCoupon/);
+  assert.match(controller, /releaseCouponRedemption\(couponResult\.redemption\)/);
+  assert.equal(controller.includes('couponCode: couponResult.redemption'), true);
+});
+
+
 test('storefront sitemap is generated dynamically with cache and active-category filtering', () => {
   const fs = require('node:fs');
   const path = require('node:path');

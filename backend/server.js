@@ -239,6 +239,9 @@ app.use('/api/export', exportRoutes);
 app.use('/api/payment-settings', paymentSettingsRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/aboutus', aboutUsRoutes);
+const { publicRouter: couponPublicRoutes, adminRouter: couponAdminRoutes } = require('./src/routes/couponRoutes');
+app.use('/api/coupons', contactLimiter, couponPublicRoutes);
+app.use('/api/admin/coupons', couponAdminRoutes);
 app.use('/api/admin-auth', adminAuthRoutes);
 
 app.use('/', require('./src/routes/sitemapRoutes'));
