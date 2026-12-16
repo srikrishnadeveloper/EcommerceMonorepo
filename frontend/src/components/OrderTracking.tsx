@@ -286,7 +286,7 @@ const OrderTracking: React.FC = () => {
           {/* Order Summary */}
           <div className="mt-3 lg:mt-4 pt-3 lg:pt-4 border-t border-gray-200">
             <div className="flex justify-between items-center">
-              <span className="text-xs sm:text-sm lg:text-base text-gray-600">Total ({trackingData.order.items.length} items)</span>
+              <span className="text-xs sm:text-sm lg:text-base text-gray-600">Total ({totalUnits} items)</span>
               <span className="text-base sm:text-lg lg:text-xl xl:text-2xl font-bold text-black">₹{trackingData.order.total.toFixed(2)}</span>
             </div>
           </div>
