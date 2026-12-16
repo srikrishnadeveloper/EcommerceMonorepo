@@ -150,6 +150,46 @@ const ExportReports: React.FC = () => {
     }
   };
 
+  const [wikiDate, setWikiDate] = useState('');
+  const [wikiExporting, setWikiExporting] = useState<'download' | 'write' | null>(null);
+
+  const handleWikiExport = async (mode: 'download' | 'write') => {
+    setWikiExporting(mode);
+    try {
+      const token = localStorage.getItem('adminToken');
+      const params = new URLSearchParams();
+      if (wikiDate) params.append('date', wikiDate);
+      if (mode === 'write') params.append('write', 'true');
+      const res = await fetch(`${getApiBase()}/admin/wiki-export/daily?${params.toString()}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await res.json();
+      if (!data.success) {
+        toast.error(data.message || 'Wiki export failed');
+        return;
+      }
+      if (mode === 'write') {
+        toast.success(data.data.github?.url ? 'Digest written to wiki repo' : 'Digest written');
+      } else {
+        const blob = new Blob([data.data.markdown], { type: 'text/markdown' });
+        const downloadUrl = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = downloadUrl;
+        a.download = `business-digest-${data.data.path?.split('-').pop() || 'daily'}`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(downloadUrl);
+        toast.success('Digest markdown downloaded');
+      }
+    } catch (error) {
+      console.error('Wiki export error:', error);
+      toast.error('Failed to export wiki digest');
+    } finally {
+      setWikiExporting(null);
+    }
+  };
+
   const getIcon = (id: string) => {
     switch (id) {
       case 'orders':
@@ -226,6 +266,30 @@ const ExportReports: React.FC = () => {
           className="bg-gray-700 text-white text-sm rounded px-3 py-1.5 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
           style={{ colorScheme: 'dark' }}
         />
+      </div>
+
+      {/* Wiki Business Digest */}
+      <div className="bg-card border border-border rounded-lg p-4 mb-2">
+        <h3 className="font-semibold text-foreground mb-1">Wiki Business Digest</h3>
+        <p className="text-muted-foreground text-sm mb-3">
+          Aggregate-only daily digest for your personal wiki — no customer data is included.
+          Writing to the wiki repo requires JOS_WIKI_GITHUB_TOKEN and JOS_WIKI_REPO on the server.
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <input
+            type="date"
+            value={wikiDate}
+            onChange={(e) => setWikiDate(e.target.value)}
+            className="bg-gray-700 text-white text-sm rounded px-3 py-1.5 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+            style={{ colorScheme: 'dark' }}
+          />
+          <Button variant="outline" disabled={wikiExporting !== null} onClick={() => handleWikiExport('download')}>
+            {wikiExporting === 'download' ? 'Exporting…' : 'Download Markdown'}
+          </Button>
+          <Button variant="outline" disabled={wikiExporting !== null} onClick={() => handleWikiExport('write')}>
+            {wikiExporting === 'write' ? 'Writing…' : 'Write to Wiki Repo'}
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

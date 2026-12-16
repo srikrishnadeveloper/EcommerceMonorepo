@@ -1,0 +1,145 @@
+/**
+ * Privacy-preserving export of daily business digests to the owner's markdown
+ * wiki (JOS). Only aggregate counts and product names are included — never
+ * customer names, emails, addresses, or phone numbers.
+ */
+
+const GITHUB_API = 'https://api.github.com';
+
+function yamlQuote(value) {
+  return `"${String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+}
+
+function dayKey(date) {
+  const d = new Date(date);
+  return Number.isNaN(d.getTime()) ? new Date().toISOString().slice(0, 10) : d.toISOString().slice(0, 10);
+}
+
+function wikiPathForDate(dateIso) {
+  return `wiki/personal/business-daily-${dayKey(dateIso)}.md`;
+}
+
+function buildBusinessDigestMarkdown(stats) {
+  const date = dayKey(stats.date);
+  const now = new Date().toISOString();
+  const lines = [
+    '---',
+    `title: ${yamlQuote(`NutriNuts Business Digest — ${date}`)}`,
+    'tags: [business, ecommerce, nutrinuts, daily-digest]',
+    `created: ${date}`,
+    `updated: ${now.slice(0, 10)}`,
+    'sources: [EcommerceMonorepo]',
+    '---',
+    '',
+    `# NutriNuts Business Digest — ${date}`,
+    '',
+    `On ${date}, the store recorded ${stats.orders} ${stats.orders === 1 ? 'order' : 'orders'} `
+      + `totalling ₹${stats.revenue.toFixed(2)} in revenue`
+      + (stats.newCustomers ? `, with ${stats.newCustomers} new customer ${stats.newCustomers === 1 ? 'signup' : 'signups'}` : '')
+      + '.',
+    '',
+    '> Privacy note: this digest contains only aggregate counts and product names. No customer identities, contact details, or addresses are exported.',
+    '',
+    '## Statistics',
+    '',
+    '| Metric | Value |',
+    '|--------|-------|',
+    `| Orders | ${stats.orders} |`,
+    `| Revenue | ₹${stats.revenue.toFixed(2)} |`,
+    `| Average order value | ₹${stats.averageOrderValue.toFixed(2)} |`,
+    `| New customers | ${stats.newCustomers} |`,
+    `| Cancelled orders | ${stats.cancelled} |`,
+    `| Coupon redemptions | ${stats.couponRedemptions} |`,
+  ];
+
+  const statuses = Object.entries(stats.statusBreakdown || {}).sort((a, b) => b[1] - a[1]);
+  if (statuses.length) {
+    lines.push('', '## Order Status Breakdown', '', '| Status | Orders |', '|--------|--------|');
+    for (const [status, count] of statuses) {
+      lines.push(`| ${status} | ${count} |`);
+    }
+  }
+
+  if (stats.topProducts.length) {
+    lines.push('', '## Top Products (units sold)', '', '| Product | Units |', '|---------|-------|');
+    for (const row of stats.topProducts) {
+      lines.push(`| ${row.name} | ${row.units} |`);
+    }
+  }
+
+  lines.push('', '---', '', `Exported from EcommerceMonorepo at ${now}.`, '');
+  return lines.join('\n');
+}
+
+function validateRepo(repo) {
+  return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo);
+}
+
+async function githubError(res) {
+  let message = `GitHub API returned ${res.status}`;
+  try {
+    const json = await res.json();
+    if (json?.message && typeof json.message === 'string') {
+      message += `: ${json.message}`;
+    }
+  } catch {
+    // Keep the status-only message.
+  }
+  return new Error(message);
+}
+
+async function writeWikiMarkdownToGitHub(markdown, dateIso) {
+  const token = (process.env.JOS_WIKI_GITHUB_TOKEN || '').trim();
+  const repo = (process.env.JOS_WIKI_REPO || '').trim();
+  const branch = (process.env.JOS_WIKI_BRANCH || 'master').trim() || 'master';
+  if (!token || !repo) {
+    throw new Error('JOS wiki export is not configured: set JOS_WIKI_GITHUB_TOKEN and JOS_WIKI_REPO');
+  }
+  if (!validateRepo(repo)) {
+    throw new Error('JOS_WIKI_REPO must be in owner/repository form');
+  }
+
+  const relPath = wikiPathForDate(dateIso);
+  const encodedPath = relPath.split('/').map(encodeURIComponent).join('/');
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    Accept: 'application/vnd.github+json',
+    'Content-Type': 'application/json',
+    'User-Agent': 'nutrinuts-wiki-export',
+  };
+
+  let sha;
+  const existing = await fetch(`${GITHUB_API}/repos/${repo}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`, { headers });
+  if (existing.ok) {
+    const json = await existing.json();
+    if (typeof json?.sha === 'string') sha = json.sha;
+  } else if (existing.status !== 404) {
+    throw await githubError(existing);
+  }
+
+  const body = {
+    message: `docs: business digest ${dayKey(dateIso)}`,
+    content: Buffer.from(markdown, 'utf8').toString('base64'),
+    branch,
+  };
+  if (sha) body.sha = sha;
+
+  const write = await fetch(`${GITHUB_API}/repos/${repo}/contents/${encodedPath}`, {
+    method: 'PUT',
+    headers,
+    body: JSON.stringify(body),
+  });
+  if (!write.ok) throw await githubError(write);
+  const json = await write.json();
+  return {
+    path: relPath,
+    url: json?.content?.html_url,
+    commitUrl: json?.commit?.html_url,
+  };
+}
+
+module.exports = {
+  buildBusinessDigestMarkdown,
+  writeWikiMarkdownToGitHub,
+  wikiPathForDate,
+};

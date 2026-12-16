@@ -1,0 +1,91 @@
+const Order = require('../models/Order');
+const User = require('../models/User');
+const {
+  buildBusinessDigestMarkdown,
+  writeWikiMarkdownToGitHub,
+  wikiPathForDate,
+} = require('../utils/wikiExport');
+
+function dateRangeFor(dateParam) {
+  const base = dateParam ? new Date(dateParam) : new Date();
+  if (dateParam && Number.isNaN(base.getTime())) return null;
+  const start = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate()));
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  return { start, end };
+}
+
+async function gatherDailyStats(start, end) {
+  const createdWindow = { createdAt: { $gte: start, $lt: end } };
+  const [orders, newCustomers] = await Promise.all([
+    Order.find(createdWindow).select('total status couponCode items').lean(),
+    User.countDocuments(createdWindow),
+  ]);
+
+  const revenueOrders = orders.filter((order) => order.status !== 'cancelled');
+  const revenue = revenueOrders.reduce((sum, order) => sum + (order.total || 0), 0);
+  const statusBreakdown = {};
+  for (const order of orders) {
+    statusBreakdown[order.status] = (statusBreakdown[order.status] || 0) + 1;
+  }
+  const productUnits = new Map();
+  for (const order of revenueOrders) {
+    for (const item of order.items || []) {
+      if (!item.name) continue;
+      productUnits.set(item.name, (productUnits.get(item.name) || 0) + (item.quantity || 0));
+    }
+  }
+  const topProducts = [...productUnits.entries()]
+    .map(([name, units]) => ({ name, units }))
+    .sort((a, b) => b.units - a.units)
+    .slice(0, 10);
+
+  return {
+    date: start.toISOString(),
+    orders: orders.length,
+    cancelled: statusBreakdown.cancelled || 0,
+    revenue,
+    averageOrderValue: revenueOrders.length ? revenue / revenueOrders.length : 0,
+    newCustomers,
+    couponRedemptions: orders.filter((order) => order.couponCode).length,
+    statusBreakdown,
+    topProducts,
+  };
+}
+
+// GET/POST /api/admin/wiki-export/daily — aggregate-only business digest,
+// optionally written to the owner's wiki repo when write=true.
+const exportDailyDigest = async (req, res) => {
+  try {
+    const source = { ...(req.query || {}), ...(req.body || {}) };
+    if (source.date && !/^\d{4}-\d{2}-\d{2}$/.test(String(source.date))) {
+      return res.status(400).json({ success: false, message: 'date must be YYYY-MM-DD' });
+    }
+    const range = dateRangeFor(source.date);
+    if (!range) {
+      return res.status(400).json({ success: false, message: 'Invalid date' });
+    }
+
+    const stats = await gatherDailyStats(range.start, range.end);
+    const markdown = buildBusinessDigestMarkdown(stats);
+    const wantsWrite = source.write === true || source.write === 'true' || source.write === '1';
+
+    const data = {
+      markdown,
+      path: wikiPathForDate(stats.date),
+      privacy: { aggregatesOnly: true, customerDataIncluded: false },
+    };
+    if (wantsWrite) {
+      try {
+        data.github = await writeWikiMarkdownToGitHub(markdown, stats.date);
+      } catch (writeError) {
+        return res.status(502).json({ success: false, message: writeError.message, data });
+      }
+    }
+    return res.status(200).json({ success: true, data });
+  } catch (error) {
+    console.error('Wiki export error:', error);
+    return res.status(500).json({ success: false, message: 'Server Error' });
+  }
+};
+
+module.exports = { exportDailyDigest };
