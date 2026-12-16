@@ -288,7 +288,7 @@ test('review input is validated and helpful votes are identity safe', () => {
   const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/reviewController.js'), 'utf8');
   assert.match(source, /Invalid review input/);
   assert.match(source, /parseBoundedLimit/);
-  assert.match(source, /alreadyHelpful/);
+  assert.match(source, /userObjectId/);
   assert.match(source, /Invalid report reason/);
   assert.equal(source.includes('review.helpful.users.includes(req.user.id)'), false);
 });
@@ -519,6 +519,18 @@ test('bulk email recipients are normalized and deduplicated', () => {
     { email: 'person@example.com', name: 'Person' },
   ]);
 });
+
+test('review helpful votes use atomic conditional updates', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/reviewController.js'), 'utf8');
+  assert.match(source, /\$addToSet/);
+  assert.match(source, /\$pull/);
+  assert.match(source, /conditional atomic writes/);
+  assert.equal(source.includes('review.helpful.count += 1'), false);
+  assert.equal(source.includes('review.helpful.count - 1'), false);
+});
+
 
 test('payment checkout is idempotent and payment endpoints are rate limited', () => {
   const fs = require('node:fs');

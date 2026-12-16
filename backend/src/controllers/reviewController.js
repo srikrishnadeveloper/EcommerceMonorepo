@@ -272,36 +272,42 @@ const deleteReview = async (req, res) => {
 const markHelpful = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ success: false, message: 'Invalid review ID' });
+    }
 
-    const review = await Review.findById(id);
-    if (!review) {
+    const reviewExists = await Review.exists({ _id: id });
+    if (!reviewExists) {
       return res.status(404).json({
         success: false,
         message: 'Review not found'
       });
     }
 
-    // Check if user already marked as helpful. ObjectId and string identities
-    // must be compared textually or duplicate helpful votes can accumulate.
-    const userIdString = req.user.id.toString();
-    const alreadyHelpful = review.helpful.users.some(userId => userId.toString() === userIdString);
-    if (alreadyHelpful) {
-      review.helpful.users = review.helpful.users.filter(
-        userId => userId.toString() !== userIdString
+    // Toggle with conditional atomic writes. Read-modify-save could lose votes
+    // from concurrent users or count the same voter twice under a retry race.
+    const userObjectId = new mongoose.Types.ObjectId(req.user.id.toString());
+    const wasHelpful = Boolean(await Review.exists({ _id: id, 'helpful.users': userObjectId }));
+    if (wasHelpful) {
+      await Review.updateOne(
+        { _id: id, 'helpful.users': userObjectId },
+        { $pull: { 'helpful.users': userObjectId }, $inc: { 'helpful.count': -1 } }
       );
-      review.helpful.count = Math.max(0, review.helpful.count - 1);
     } else {
-      review.helpful.users.push(req.user.id);
-      review.helpful.count += 1;
+      await Review.updateOne(
+        { _id: id, 'helpful.users': { $ne: userObjectId } },
+        { $addToSet: { 'helpful.users': userObjectId }, $inc: { 'helpful.count': 1 } }
+      );
     }
 
-    await review.save();
+    const updated = await Review.findById(id).select('helpful.count').lean();
+    const isHelpful = Boolean(await Review.exists({ _id: id, 'helpful.users': userObjectId }));
 
     res.status(200).json({
       success: true,
       data: {
-        helpfulCount: review.helpful.count,
-        isHelpful: review.helpful.users.some(userId => userId.toString() === userIdString)
+        helpfulCount: Math.max(0, updated?.helpful?.count || 0),
+        isHelpful
       }
     });
   } catch (error) {
