@@ -87,10 +87,18 @@ export const getRelatedProducts = async (productId, categoryId = null, limit = 8
     // Step 3: Separate same category and other category products
     const sameCategoryProducts = [];
     const otherCategoryProducts = [];
+    // Category fields arrive as plain id strings today, but a backend that
+    // starts populating the reference would silently break naive comparison
+    // ('[object Object]' never matches) and reduce "related" to random.
+    const normalizeId = (value) => {
+      if (!value) return '';
+      if (typeof value === 'object') return (value._id || value.id || '').toString();
+      return value.toString();
+    };
 
     for (const product of availableProducts) {
-      const productCatId = (product.categoryId || '').toString();
-      const currentCatId = (categoryId || '').toString();
+      const productCatId = normalizeId(product.categoryId) || normalizeId(product.category);
+      const currentCatId = normalizeId(categoryId);
 
       if (categoryId && productCatId === currentCatId) {
         sameCategoryProducts.push(product);
