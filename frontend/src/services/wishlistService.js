@@ -23,7 +23,9 @@ class WishlistService {
       window.addEventListener('wishlist:changed', () => {
         this.refreshIds();
       });
-    } catch {}
+    } catch {
+      // Intentionally ignore: best-effort operation.
+    }
   }
 
   refreshIds() {
@@ -77,7 +79,9 @@ class WishlistService {
 
     writeWishlist(items);
     this._ids.add(pid);
-    try { window.dispatchEvent(new Event('wishlist:changed')); } catch {}
+    try { window.dispatchEvent(new Event('wishlist:changed')); } catch {
+      // Intentionally ignore: best-effort operation.
+    }
     return { success: true, data: items, count: items.length };
   }
 
@@ -87,7 +91,9 @@ class WishlistService {
     const items = readWishlist().filter((p) => String(p._id || p.id) !== pid);
     writeWishlist(items);
     this._ids.delete(pid);
-    try { window.dispatchEvent(new Event('wishlist:changed')); } catch {}
+    try { window.dispatchEvent(new Event('wishlist:changed')); } catch {
+      // Intentionally ignore: best-effort operation.
+    }
     return { success: true, data: items, count: items.length };
   }
 
@@ -95,7 +101,9 @@ class WishlistService {
   async clearWishlist() {
     writeWishlist([]);
     this._ids.clear();
-    try { window.dispatchEvent(new Event('wishlist:changed')); } catch {}
+    try { window.dispatchEvent(new Event('wishlist:changed')); } catch {
+      // Intentionally ignore: best-effort operation.
+    }
     return { success: true, data: [], count: 0 };
   }
 

@@ -53,7 +53,9 @@ class CartService {
       window.addEventListener('cart:changed', () => {
         this.refreshIds();
       });
-    } catch {}
+    } catch {
+      // Intentionally ignore: best-effort operation.
+    }
   }
 
   refreshIds() {
@@ -98,7 +100,9 @@ class CartService {
         const res = await fetch(`/api/products/${productId}`);
         const json = await res.json();
         itemPrice = (json.data || json)?.price || 0;
-      } catch {}
+      } catch {
+      // Intentionally ignore: best-effort operation.
+    }
     }
 
     const currentTotal = buildCartResponse(items).data.total;
@@ -110,7 +114,9 @@ class CartService {
         window.dispatchEvent(new CustomEvent('cart:limit-exceeded', {
           detail: { message: `Cart limit is \u20b92,000. You can add items worth up to \u20b9${remaining.toFixed(0)} more.` }
         }));
-      } catch {}
+      } catch {
+      // Intentionally ignore: best-effort operation.
+    }
       return null;
     }
 
@@ -143,7 +149,9 @@ class CartService {
 
     writeCart(items);
     this._ids.add(pid);
-    try { window.dispatchEvent(new Event('cart:changed')); } catch {}
+    try { window.dispatchEvent(new Event('cart:changed')); } catch {
+      // Intentionally ignore: best-effort operation.
+    }
     return buildCartResponse(items);
   }
 
@@ -166,14 +174,18 @@ class CartService {
           window.dispatchEvent(new CustomEvent('cart:limit-exceeded', {
             detail: { message: `Cart limit is \u20b92,000. You can add items worth up to \u20b9${remaining.toFixed(0)} more.` }
           }));
-        } catch {}
+        } catch {
+      // Intentionally ignore: best-effort operation.
+    }
         // Cap quantity at the maximum allowed instead of blocking entirely
         const cappedQty = Math.max(1, maxQty);
         items[idx].quantity = cappedQty;
         if (selectedColor) items[idx].selectedColor = selectedColor;
         if (selectedSize) items[idx].selectedSize = selectedSize;
         writeCart(items);
-        try { window.dispatchEvent(new Event('cart:changed')); } catch {}
+        try { window.dispatchEvent(new Event('cart:changed')); } catch {
+      // Intentionally ignore: best-effort operation.
+    }
         return buildCartResponse(items);
       }
       items[idx].quantity = quantity;
@@ -181,7 +193,9 @@ class CartService {
       if (selectedSize) items[idx].selectedSize = selectedSize;
     }
     writeCart(items);
-    try { window.dispatchEvent(new Event('cart:changed')); } catch {}
+    try { window.dispatchEvent(new Event('cart:changed')); } catch {
+      // Intentionally ignore: best-effort operation.
+    }
     return buildCartResponse(items);
   }
 
@@ -191,14 +205,18 @@ class CartService {
     const newItems = items.filter((it) => String(it.productId) !== pid);
     writeCart(newItems);
     this._ids.delete(pid);
-    try { window.dispatchEvent(new Event('cart:changed')); } catch {}
+    try { window.dispatchEvent(new Event('cart:changed')); } catch {
+      // Intentionally ignore: best-effort operation.
+    }
     return buildCartResponse(newItems);
   }
 
   async clearCart() {
     writeCart([]);
     this._ids.clear();
-    try { window.dispatchEvent(new Event('cart:changed')); } catch {}
+    try { window.dispatchEvent(new Event('cart:changed')); } catch {
+      // Intentionally ignore: best-effort operation.
+    }
     return buildCartResponse([]);
   }
 

@@ -4,61 +4,49 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 // API request helper with error handling
 const apiRequest = async (endpoint, options = {}) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
-      ...options,
-    });
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+    ...options,
+  });
 
-    if (!response.ok) {
-      const message = `HTTP ${response.status}: ${response.statusText} at ${endpoint}`;
-      throw new Error(message);
-    }
-
-    const json = await response.json();
-    return json;
-  } catch (error) {
-    throw error;
+  if (!response.ok) {
+    const message = `HTTP ${response.status}: ${response.statusText} at ${endpoint}`;
+    throw new Error(message);
   }
+
+  const json = await response.json();
+  return json;
 };
 
 // Main site configuration service
 class SiteConfigService {
   // Get all site configurations
   async getAllConfigs() {
-    try {
-      const response = await apiRequest('/siteconfig');
-      // Accept both wrapped and direct formats
-      if (response && response.success && response.data) {
-        return response.data;
-      }
-      if (response && !response.success) {
-        throw new Error(response.message || 'Invalid response format');
-      }
-      return response; // direct config map fallback
-    } catch (error) {
-      throw error;
+    const response = await apiRequest('/siteconfig');
+    // Accept both wrapped and direct formats
+    if (response && response.success && response.data) {
+      return response.data;
     }
+    if (response && !response.success) {
+      throw new Error(response.message || 'Invalid response format');
+    }
+    return response; // direct config map fallback
   }
 
   // Get specific configuration by key
   async getConfig(key) {
-    try {
-      const response = await apiRequest(`/siteconfig/${key}`);
-      // Accept both wrapped and direct formats
-      if (response && response.success && response.data) {
-        return response.data;
-      }
-      if (response && response.success === false) {
-        throw new Error(response.message || `Invalid response for key: ${key}`);
-      }
-      return response; // direct section fallback
-    } catch (error) {
-      throw error;
+    const response = await apiRequest(`/siteconfig/${key}`);
+    // Accept both wrapped and direct formats
+    if (response && response.success && response.data) {
+      return response.data;
     }
+    if (response && response.success === false) {
+      throw new Error(response.message || `Invalid response for key: ${key}`);
+    }
+    return response; // direct section fallback
   }
 
   // Normalize homepage to prevent undefined access in UI components
@@ -191,13 +179,13 @@ siteConfigService.getMultipleConfigs = async (keys = []) => {
       result[key] = configMap[key];
     });
     return result;
-  } catch (error) {
+  } catch {
     const result = {};
     await Promise.all(keys.map(async (k) => {
       try {
         const r = await siteConfigService.getConfig(k);
         result[String(k).toLowerCase()] = r;
-      } catch (e) {
+      } catch {
         result[String(k).toLowerCase()] = null;
       }
     }));

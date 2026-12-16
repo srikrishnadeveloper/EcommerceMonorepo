@@ -111,7 +111,7 @@ class AddressService {
     });
 
     // Validate phone number format
-    if (address.phone && !/^\+?[\d\s\-\(\)]{10,}$/.test(address.phone.replace(/\s/g, ''))) {
+    if (address.phone && !/^\+?[\d\s\-()]{10,}$/.test(address.phone.replace(/\s/g, ''))) {
       errors.phone = 'Please enter a valid phone number';
     }
 

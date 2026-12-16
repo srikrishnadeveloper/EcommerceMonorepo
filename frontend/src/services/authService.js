@@ -117,7 +117,7 @@ class AuthService {
         // Store token and user data
         localStorage.setItem('token', response.data.token);
         localStorage.setItem('user', JSON.stringify(response.data.data));
-        
+
         // If remember me is checked, store a flag
         if (rememberMe) {
           localStorage.setItem('rememberMe', 'true');
@@ -126,7 +126,7 @@ class AuthService {
           localStorage.removeItem('rememberMe');
           localStorage.removeItem('rememberedEmail');
         }
-        
+
         window.dispatchEvent(new Event('auth:changed'));
       }
       return response.data;
@@ -215,7 +215,9 @@ class AuthService {
       Object.keys(localStorage)
         .filter((k) => k.startsWith('welcomeShown:'))
         .forEach((k) => localStorage.removeItem(k));
-    } catch {}
+    } catch {
+      // Intentionally ignore: best-effort operation.
+    }
   window.dispatchEvent(new Event('auth:changed'));
   // Open login modal (no page redirects)
   window.dispatchEvent(new Event('auth:openLogin'));
@@ -262,12 +264,12 @@ class AuthService {
   autoLogin() {
     const token = this.getToken();
     const rememberMe = this.isRememberMeEnabled();
-    
+
     if (token && rememberMe) {
       // Token exists and remember me is enabled, user should be logged in
       return true;
     }
-    
+
     return false;
   }
 }

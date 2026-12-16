@@ -6,24 +6,20 @@ const API_BASE_URL = '/api';
 
 // Generic API request function with error handling
 const apiRequest = async (endpoint, options = {}) => {
-  try {
-    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...options.headers,
-      },
-      ...options,
-    });
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+    ...options,
+  });
 
-    if (!response.ok) {
-      throw new Error(`API Error: ${response.status} ${response.statusText}`);
-    }
-
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    throw error;
+  if (!response.ok) {
+    throw new Error(`API Error: ${response.status} ${response.statusText}`);
   }
+
+  const data = await response.json();
+  return data;
 };
 
 // =============================================================================
@@ -36,16 +32,12 @@ const apiRequest = async (endpoint, options = {}) => {
  * @returns {Promise<Array>} Array of products (maintaining backward compatibility)
  */
 export const getProducts = async (params = {}) => {
-  try {
-    const queryString = new URLSearchParams(params).toString();
-    const endpoint = queryString ? `/products?${queryString}` : '/products';
-    const response = await apiRequest(endpoint);
-    
-    // Return just the products array for backward compatibility
-    return response.data || [];
-  } catch (error) {
-    throw error; // Don't fallback to static data, let the error propagate
-  }
+  const queryString = new URLSearchParams(params).toString();
+  const endpoint = queryString ? `/products?${queryString}` : '/products';
+  const response = await apiRequest(endpoint);
+
+  // Return just the products array for backward compatibility
+  return response.data || [];
 };
 
 /**
@@ -57,7 +49,7 @@ export const getProductById = async (productId) => {
   try {
     const response = await apiRequest(`/products/${productId}`);
     return response.data || null;
-  } catch (error) {
+  } catch {
     return null;
   }
 };
@@ -73,55 +65,55 @@ export const getProductById = async (productId) => {
 export const getRelatedProducts = async (productId, categoryId = null, limit = 8) => {
   const MIN_PRODUCTS = 4; // Always ensure at least 4 products
   const targetCount = Math.max(limit, MIN_PRODUCTS);
-  
+
   try {
     // Step 1: Get ALL products first
     const allProducts = await getProducts();
-    
+
     if (!allProducts || allProducts.length === 0) {
       return [];
     }
-    
+
     // Step 2: Filter out current product
     const availableProducts = allProducts.filter(p => {
       const pid = (p._id || p.id || '').toString();
       return pid !== productId;
     });
-    
+
     // Step 3: Separate same category and other category products
     const sameCategoryProducts = [];
     const otherCategoryProducts = [];
-    
+
     for (const product of availableProducts) {
       const productCatId = (product.categoryId || '').toString();
       const currentCatId = (categoryId || '').toString();
-      
+
       if (categoryId && productCatId === currentCatId) {
         sameCategoryProducts.push(product);
       } else {
         otherCategoryProducts.push(product);
       }
     }
-    
+
     // Step 4: Combine - prioritize same category, then fill with others
     let relatedProducts = [...sameCategoryProducts];
-    
+
     // Add from other categories to reach minimum
     for (const product of otherCategoryProducts) {
       if (relatedProducts.length >= targetCount) break;
       relatedProducts.push(product);
     }
-    
+
     // Step 5: Shuffle for variety
     for (let i = relatedProducts.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [relatedProducts[i], relatedProducts[j]] = [relatedProducts[j], relatedProducts[i]];
     }
-    
+
     // Step 6: Return at least MIN_PRODUCTS (or all available if less)
     return relatedProducts.slice(0, targetCount);
-    
-  } catch (error) {
+
+  } catch {
     // Fallback: try to get all products
     try {
       const allProducts = await getProducts();
@@ -142,12 +134,8 @@ export const getRelatedProducts = async (productId, categoryId = null, limit = 8
  * @returns {Promise<Array>} Array of featured products
  */
 export const getFeaturedProducts = async (limit = 8) => {
-  try {
-    const response = await apiRequest(`/products/featured?limit=${limit}`);
-    return response.data || [];
-  } catch (error) {
-    throw error; // Don't fallback to static data, let the error propagate
-  }
+  const response = await apiRequest(`/products/featured?limit=${limit}`);
+  return response.data || [];
 };
 
 /**
@@ -156,17 +144,13 @@ export const getFeaturedProducts = async (limit = 8) => {
  * @returns {Promise<Array>} Array of products on sale
  */
 export const getOnSaleProducts = async (limit = 8) => {
-  try {
-    // Get all products and filter for those on sale
-    const response = await apiRequest(`/products`);
-    const allProducts = response.data || response || [];
-    const productsWithDeals = allProducts.filter(product => 
-      product.originalPrice && product.originalPrice > product.price
-    );
-    return productsWithDeals.slice(0, limit);
-  } catch (error) {
-    throw error; // Don't fallback to static data, let the error propagate
-  }
+  // Get all products and filter for those on sale
+  const response = await apiRequest(`/products`);
+  const allProducts = response.data || response || [];
+  const productsWithDeals = allProducts.filter(product =>
+    product.originalPrice && product.originalPrice > product.price
+  );
+  return productsWithDeals.slice(0, limit);
 };
 
 /**
@@ -175,12 +159,8 @@ export const getOnSaleProducts = async (limit = 8) => {
  * @returns {Promise<Array>} Array of products in the category
  */
 export const getProductsByCategory = async (categoryId) => {
-  try {
-    const response = await apiRequest(`/products/category/${categoryId}`);
-    return response.data || response || [];
-  } catch (error) {
-    throw error; // Don't fallback to static data, let the error propagate
-  }
+  const response = await apiRequest(`/products/category/${categoryId}`);
+  return response.data || response || [];
 };
 
 /**
@@ -189,12 +169,8 @@ export const getProductsByCategory = async (categoryId) => {
  * @returns {Promise<Array>} Array of bestseller products
  */
 export const getBestsellerProducts = async (limit = 8) => {
-  try {
-    const response = await apiRequest(`/products/bestsellers?limit=${limit}`);
-    return response.data || response || [];
-  } catch (error) {
-    throw error; // Don't fallback to static data, let the error propagate
-  }
+  const response = await apiRequest(`/products/bestsellers?limit=${limit}`);
+  return response.data || response || [];
 };
 
 // Backward-compatible alias (camel-cased with capital S)
@@ -206,12 +182,8 @@ export const getBestSellerProducts = getBestsellerProducts;
  * @returns {Promise<Array>} Array of hot deal products
  */
 export const getHotDealProducts = async (limit = 8) => {
-  try {
-    const response = await apiRequest(`/products/hotdeals?limit=${limit}`);
-    return response.data || response || [];
-  } catch (error) {
-    throw error; // Don't fallback to static data, let the error propagate
-  }
+  const response = await apiRequest(`/products/hotdeals?limit=${limit}`);
+  return response.data || response || [];
 };
 
 // =============================================================================
@@ -223,12 +195,8 @@ export const getHotDealProducts = async (limit = 8) => {
  * @returns {Promise<Array>} Array of categories
  */
 export const getCategories = async () => {
-  try {
-    const response = await apiRequest('/categories');
-    return response.data || [];
-  } catch (error) {
-    throw error; // Don't fallback to static data, let the error propagate
-  }
+  const response = await apiRequest('/categories');
+  return response.data || [];
 };
 
 /**
@@ -240,7 +208,7 @@ export const getCategoryById = async (categoryId) => {
   try {
     const response = await apiRequest(`/categories/${categoryId}`);
     return response.data || null;
-  } catch (error) {
+  } catch {
     return null;
   }
 };
@@ -258,25 +226,25 @@ export const getCategoryById = async (categoryId) => {
 export const getSiteConfig = async (businessType = null) => {
   try {
     const timestamp = Date.now();
-    const endpoint = businessType 
-      ? `/siteconfig?businessType=${businessType}&_t=${timestamp}` 
+    const endpoint = businessType
+      ? `/siteconfig?businessType=${businessType}&_t=${timestamp}`
       : `/siteconfig?_t=${timestamp}`;
-    
+
     // Fetch main config and productPages in parallel
     const [mainResponse, productPagesResponse] = await Promise.all([
       apiRequest(endpoint),
       apiRequest(`/siteconfig/productPages?_t=${timestamp}`).catch(() => ({ data: null }))
     ]);
-    
+
     // Get the main config data directly
     const mainConfig = mainResponse.data || {};
     const productPagesConfig = productPagesResponse.data;
-    
+
     // Merge productPages into main config if not already present
     if (productPagesConfig && !mainConfig.productPages) {
       mainConfig.productPages = productPagesConfig;
     }
-    
+
     return mainConfig;
   } catch (error) {
     console.error('getSiteConfig error:', error);
@@ -352,7 +320,7 @@ export const searchProducts = async (query, filters = {}) => {
     const params = { search: query, ...filters };
     const response = await getProducts(params);
     return response || [];
-  } catch (error) {
+  } catch {
     return [];
   }
 };
@@ -370,7 +338,7 @@ export const searchProducts = async (query, filters = {}) => {
 export const filterProductsByPriceRange = (products, priceRange) => {
   if (!products || !Array.isArray(products)) return [];
   const [minPrice, maxPrice] = priceRange;
-  
+
   return products.filter(product => {
     const price = product.price || 0;
     return price >= minPrice && price <= maxPrice;
@@ -385,9 +353,9 @@ export const filterProductsByPriceRange = (products, priceRange) => {
  */
 export const sortProducts = (products, sortBy) => {
   if (!products || !Array.isArray(products)) return [];
-  
+
   const sortedProducts = [...products];
-  
+
   switch (sortBy) {
     case 'price-low':
       return sortedProducts.sort((a, b) => (a.price || 0) - (b.price || 0));
@@ -428,27 +396,27 @@ export default {
   getBestSellerProducts,
   getHotDealProducts,
   getDealsProducts,
-  
+
   // Category functions
   getCategories,
   getCategoryById,
-  
+
   // Configuration functions
   getSiteConfig,
-  
+
   // Utility functions
   calculateDiscountPercentage,
   formatPrice,
   isProductOnSale,
   getProductPrimaryImage,
-  
+
   // Search functions
   searchProducts,
-  
+
   // Filtering and sorting functions
   filterProductsByPriceRange,
   sortProducts,
-  
+
   // API configuration
   API_BASE_URL
 };

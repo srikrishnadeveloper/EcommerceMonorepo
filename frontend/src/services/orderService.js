@@ -140,7 +140,7 @@ class OrderService {
     });
 
     // Validate phone number format (basic validation)
-    if (address.phone && !/^\+?[\d\s\-\(\)]{10,}$/.test(address.phone.replace(/\s/g, ''))) {
+    if (address.phone && !/^\+?[\d\s\-()]{10,}$/.test(address.phone.replace(/\s/g, ''))) {
       errors.phone = 'Please enter a valid phone number';
     }
 
