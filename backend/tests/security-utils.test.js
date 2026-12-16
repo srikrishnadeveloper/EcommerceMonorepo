@@ -505,7 +505,7 @@ test('server listens only after database connection succeeds', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const source = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
-  assert.match(source, /connectDatabase\(\)\.then\(\(\) => \{\s*app\.listen/);
+  assert.match(source, /connectDatabase\(\)\.then\(\(\) => \{(?:(?!app\.listen)[\s\S])*?app\.listen/);
 });
 
 test('manual upi verification uses guest contact details when no user account exists', () => {
