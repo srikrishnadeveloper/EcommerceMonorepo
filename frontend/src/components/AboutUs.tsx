@@ -158,7 +158,7 @@ const AboutUs: React.FC = () => {
             </div>
             <div className="bg-gray-100 rounded-lg lg:rounded-xl h-48 sm:h-64 lg:h-80 xl:h-96 flex items-center justify-center overflow-hidden">
               {data.storyImage ? (
-                <img 
+                <img loading="lazy" 
                   src={resolveImage(data.storyImage)} 
                   alt="Our Story" 
                   className="w-full h-full object-cover"

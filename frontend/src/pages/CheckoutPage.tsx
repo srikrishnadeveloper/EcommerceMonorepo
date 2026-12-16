@@ -765,7 +765,7 @@ const CheckoutPage: React.FC = () => {
                 {cart?.items.map((item) => (
                   <div key={item._id} className="flex items-center space-x-3 sm:space-x-4">
                     <div className="relative w-12 h-12 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-lg overflow-hidden border border-gray-200 flex-shrink-0">
-                      <img
+                      <img loading="lazy"
                         src={item.product.images?.[0] || '/images/placeholder.svg'}
                         alt={item.product.name}
                         className="w-full h-full object-cover"

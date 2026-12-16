@@ -150,7 +150,7 @@ const DealCard: React.FC<DealCardProps> = ({ deal, onColorSelect, onCloseDeal })
       <div className="w-full flex items-center justify-center bg-gray-50 overflow-hidden relative" style={{ 
         height: 'clamp(240px, 21vw, 288px)'
       }}>
-        <img
+        <img loading="lazy"
           src={resolveImageSrc(activeImage)}
           alt={deal.name}
           className="w-full h-full max-w-full max-h-full object-cover"

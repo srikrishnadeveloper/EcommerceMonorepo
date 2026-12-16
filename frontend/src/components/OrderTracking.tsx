@@ -243,7 +243,7 @@ const OrderTracking: React.FC = () => {
               <div key={index} className="flex gap-3 lg:gap-5 py-3 lg:py-4 first:pt-0 last:pb-0">
                 {/* Product Image */}
                 <div className="flex-shrink-0">
-                  <img
+                  <img loading="lazy"
                     src={item.image || '/images/placeholder.jpg'}
                     alt={item.name}
                     className="w-16 h-20 sm:w-20 sm:h-24 lg:w-24 lg:h-28 object-cover rounded lg:rounded-lg border border-gray-100"
