@@ -154,6 +154,29 @@ async function releaseOrderInventory(order) {
   return releaseErrors;
 }
 
+async function restoreConsumedOrderInventory(order) {
+  const restoreErrors = [];
+  for (const item of order.items) {
+    try {
+      const productId = item.product?._id || item.product;
+      if (!productId) continue;
+      const product = await Product.findById(productId);
+      if (!product || !product.trackInventory) continue;
+      // Consumption converted the reservation into the sale (both counters were
+      // decremented), so a cancelled/returned order restores stock in full with
+      // no reservation component.
+      await restoreConsumedInventoryForItem(product, item, {
+        stockRestoreQuantity: item.quantity,
+        reservationRestoreQuantity: 0,
+      });
+    } catch (inventoryError) {
+      restoreErrors.push(inventoryError);
+      console.error('Inventory restore error:', inventoryError);
+    }
+  }
+  return restoreErrors;
+}
+
 async function createOrderWithInventory(orderData) {
   let reserved = false;
   try {
@@ -231,6 +254,7 @@ async function releaseStaleOrderReservations() {
 module.exports = {
   reserveOrderInventory,
   consumeOrderInventory,
+  restoreConsumedOrderInventory,
   releaseOrderInventory,
   createOrderWithInventory,
   ensureProcessingReservation,

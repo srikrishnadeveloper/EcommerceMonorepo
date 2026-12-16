@@ -9,6 +9,7 @@ const { releaseRedemptionForOrder } = require('../utils/coupons');
 const {
   reserveOrderInventory,
   consumeOrderInventory,
+  restoreConsumedOrderInventory,
   releaseOrderInventory,
 } = require('../utils/orderInventory');
 const {
@@ -337,9 +338,13 @@ const updateOrderStatus = async (req, res) => {
     }
 
     if (status === 'cancelled') {
-      // Release reserved inventory
+      // Release reserved inventory, or restore it when the stock was already consumed
       if (order.inventoryReserved && !order.inventoryUpdated) {
         await releaseOrderInventory(order);
+        order.inventoryReserved = false;
+      } else if (order.inventoryUpdated) {
+        await restoreConsumedOrderInventory(order);
+        order.inventoryUpdated = false;
         order.inventoryReserved = false;
       }
 
@@ -657,6 +662,10 @@ const bulkUpdateStatus = async (req, res) => {
         if (status === 'cancelled') {
           if (order.inventoryReserved && !order.inventoryUpdated) {
             await releaseOrderInventory(order);
+            order.inventoryReserved = false;
+          } else if (order.inventoryUpdated) {
+            await restoreConsumedOrderInventory(order);
+            order.inventoryUpdated = false;
             order.inventoryReserved = false;
           }
           order.cancellation = {
