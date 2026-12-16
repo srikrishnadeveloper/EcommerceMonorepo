@@ -21,6 +21,11 @@ const CheckoutPage = React.lazy(() => import('./pages/CheckoutPage'));
 const UPIPaymentPage = React.lazy(() => import('./pages/UPIPaymentPage'));
 const OrderConfirmationPage = React.lazy(() => import('./pages/OrderConfirmationPage'));
 const OrderTracking = React.lazy(() => import('./components/OrderTracking'));
+const OrderHistoryPage = React.lazy(() => import('./pages/OrderHistoryPage'));
+const LoginPage = React.lazy(() => import('./pages/LoginPage'));
+const SignupPage = React.lazy(() => import('./pages/SignupPage'));
+const LogoutPage = React.lazy(() => import('./pages/LogoutPage'));
+const ResetPasswordPage = React.lazy(() => import('./pages/ResetPasswordPage'));
 const PoliciesPage = React.lazy(() => import('./pages/PoliciesPage'));
 const NotFoundPage = React.lazy(() => import('./pages/NotFoundPage'));
 import './App.css'
@@ -105,6 +110,11 @@ const App: React.FC = () => {
           <Route path="/upi-payment" element={<UPIPaymentPage />} />
           <Route path="/order-confirmation" element={<OrderConfirmationPage />} />
           <Route path="/order-tracking/:orderId" element={<OrderTracking />} />
+          <Route path="/orders" element={<OrderHistoryPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/signup" element={<SignupPage />} />
+          <Route path="/logout" element={<LogoutPage />} />
+          <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
           <Route path="/policies" element={<PoliciesPage />} />
           {/* Policy pages */}
           <Route path="/refund-policy" element={<PoliciesPage />} />

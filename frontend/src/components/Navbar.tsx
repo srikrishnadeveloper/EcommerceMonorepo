@@ -10,6 +10,7 @@ const Navbar: React.FC = () => {
   const [wishlistCount, setWishlistCount] = useState(0);
   const [cartCount, setCartCount] = useState(0);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(() => !!localStorage.getItem('token'));
   const [announcementBarHeight, setAnnouncementBarHeight] = useState(0);
   const sidebarRef = useRef<HTMLDivElement | null>(null);
   const toggleButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -39,6 +40,17 @@ const Navbar: React.FC = () => {
     return () => {
       window.removeEventListener('resize', updateHeight);
       clearTimeout(timer);
+    };
+  }, []);
+
+  // Track auth state so the account icon points at orders when signed in
+  useEffect(() => {
+    const syncAuth = () => setIsLoggedIn(!!localStorage.getItem('token'));
+    window.addEventListener('auth:changed', syncAuth);
+    window.addEventListener('storage', syncAuth);
+    return () => {
+      window.removeEventListener('auth:changed', syncAuth);
+      window.removeEventListener('storage', syncAuth);
     };
   }, []);
 
@@ -256,8 +268,31 @@ const Navbar: React.FC = () => {
             </svg>
           </button>
 
-          {/* Account Icon / Logout - Hidden on mobile */}
-          {/* Auth removed - no account icon needed */}
+          {/* Account Icon - orders when signed in, sign-in otherwise */}
+          <Link
+            to={isLoggedIn ? '/orders' : '/login'}
+            className="p-2 hover:bg-gray-100 rounded-full transition-colors duration-200 relative hidden lg:block"
+            aria-label={isLoggedIn ? 'Your orders' : 'Sign in'}
+            title={isLoggedIn ? 'Your orders' : 'Sign in'}
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={isLoggedIn ? 'text-gray-900' : 'text-gray-700 hover:text-gray-900'}
+            >
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            {isLoggedIn && (
+              <span className="absolute -top-0.5 -right-0.5 bg-green-500 rounded-full h-2.5 w-2.5 border border-white" />
+            )}
+          </Link>
 
           {/* Removed Compare icon button as it had no purpose */}
 
@@ -390,6 +425,28 @@ const Navbar: React.FC = () => {
                 </Link>
               </div>
             ))}
+
+            {/* Account links */}
+            <div className="mb-2">
+              <Link
+                to={isLoggedIn ? '/orders' : '/login'}
+                className="w-full flex items-center justify-between py-2 text-left font-medium text-gray-900 hover:text-black transition-colors"
+                onClick={() => { setIsSidebarOpen(false); window.scrollTo(0, 0); }}
+              >
+                <span className="text-black">{isLoggedIn ? 'Your Orders' : 'Sign In'}</span>
+              </Link>
+            </div>
+            {isLoggedIn && (
+              <div className="mb-2">
+                <Link
+                  to="/logout"
+                  className="w-full flex items-center justify-between py-2 text-left font-medium text-gray-500 hover:text-black transition-colors"
+                  onClick={() => { setIsSidebarOpen(false); window.scrollTo(0, 0); }}
+                >
+                  <span>Sign Out</span>
+                </Link>
+              </div>
+            )}
 
             {/* Quick Actions */}
             <div className="flex gap-2 mb-3 mt-3">
