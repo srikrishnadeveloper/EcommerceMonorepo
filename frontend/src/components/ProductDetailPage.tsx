@@ -54,6 +54,43 @@ const ArrowRightIcon: React.FC<ArrowIconProps> = ({ className }) => (
   </svg>
 );
 
+// Schema.org Product structured data — enables Google rich results (price,
+// availability, ratings) in search. Injected dynamically because product data
+// loads client-side; removed when navigating away.
+function injectProductJsonLd(product: Product) {
+  document.getElementById('product-jsonld')?.remove();
+  const productId = (product._id || product.id || '').toString();
+  const jsonLd: Record<string, unknown> = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: (product.description || '').slice(0, 500),
+    image: product.images || [],
+    brand: { '@type': 'Brand', name: 'NutriNuts' },
+    offers: {
+      '@type': 'Offer',
+      price: product.price,
+      priceCurrency: 'INR',
+      availability: product.inStock
+        ? 'https://schema.org/InStock'
+        : 'https://schema.org/OutOfStock',
+      url: `${window.location.origin}/product/${productId}`,
+    },
+  };
+  if (product.rating > 0 && product.reviews > 0) {
+    jsonLd.aggregateRating = {
+      '@type': 'AggregateRating',
+      ratingValue: product.rating,
+      reviewCount: product.reviews,
+    };
+  }
+  const script = document.createElement('script');
+  script.id = 'product-jsonld';
+  script.type = 'application/ld+json';
+  script.textContent = JSON.stringify(jsonLd);
+  document.head.appendChild(script);
+}
+
 const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -73,6 +110,7 @@ const ProductDetailPage: React.FC = () => {
         setCurrentProduct(prod);
         if (prod) {
           document.title = `${prod.name} — NutriNuts`;
+          injectProductJsonLd(prod);
           // Use categoryId field for proper category matching
           const catId = prod.categoryId || null;
           const rel = await getRelatedProducts((prod._id || prod.id || '').toString(), catId, 12);
@@ -84,7 +122,10 @@ const ProductDetailPage: React.FC = () => {
       }
     };
     load();
-    return () => { isActive = false; };
+    return () => {
+      isActive = false;
+      document.getElementById('product-jsonld')?.remove();
+    };
   }, [id]);
 
   const [selectedImage, setSelectedImage] = useState<number>(0);
