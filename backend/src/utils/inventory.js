@@ -62,6 +62,17 @@ async function releaseInventoryForItem(product, item) {
   }
 }
 
+
+async function restoreConsumedInventoryForItem(product, item) {
+  const selection = inventorySelection(product, item.selectedSize, item.selectedColor);
+  if (!selection.tracked) return;
+  if (selection.variant) {
+    await product.restoreConsumedVariantInventory(selection.variant._id, item.quantity);
+  } else {
+    await product.restoreConsumedInventory(item.quantity);
+  }
+}
+
 async function consumeInventoryForItem(product, item) {
   const selection = inventorySelection(product, item.selectedSize, item.selectedColor);
   if (!selection.tracked) return;
@@ -78,4 +89,5 @@ module.exports = {
   reserveInventoryForItem,
   releaseInventoryForItem,
   consumeInventoryForItem,
+  restoreConsumedInventoryForItem,
 };

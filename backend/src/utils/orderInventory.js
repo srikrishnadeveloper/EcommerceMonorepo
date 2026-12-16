@@ -4,6 +4,7 @@ const {
   reserveInventoryForItem,
   releaseInventoryForItem,
   consumeInventoryForItem,
+  restoreConsumedInventoryForItem,
 } = require('./inventory');
 
 async function reserveOrderInventory(order) {
@@ -63,8 +64,26 @@ async function consumeOrderInventory(order) {
     throw new Error(stockValidationErrors.join('; '));
   }
 
-  for (const { product, item } of stockTargets) {
-    await consumeInventoryForItem(product, item);
+  const consumedTargets = [];
+  for (const target of stockTargets) {
+    try {
+      await consumeInventoryForItem(target.product, target.item);
+      consumedTargets.push(target);
+    } catch (error) {
+      const rollbackErrors = [];
+      for (const consumed of consumedTargets) {
+        try {
+          await restoreConsumedInventoryForItem(consumed.product, consumed.item);
+        } catch (rollbackError) {
+          rollbackErrors.push(rollbackError);
+          console.error('Inventory consume rollback error:', rollbackError);
+        }
+      }
+      if (rollbackErrors.length > 0) {
+        error.message += `; rollback incomplete: ${rollbackErrors.map(err => err.message).join('; ')}`;
+      }
+      throw error;
+    }
   }
 }
 

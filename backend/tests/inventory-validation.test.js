@@ -62,3 +62,49 @@ test('inactive or out-of-stock variant is rejected', () => {
   };
   assert.match(validateOrderInventory(product, 1, 'M', 'Red'), /unavailable/);
 });
+
+test('consumeOrderInventory compensates earlier consumed items when a later item fails', async () => {
+  const Product = require('../src/models/Product');
+  const { consumeOrderInventory } = require('../src/utils/orderInventory');
+  const originalFindById = Product.findById;
+
+  const first = {
+    name: 'First',
+    inStock: true,
+    trackInventory: true,
+    stockQuantity: 10,
+    reservedQuantity: 2,
+    variants: [],
+    consumed: 0,
+    restored: 0,
+    updateStock: async function() { this.consumed += 1; },
+    restoreConsumedInventory: async function() { this.restored += 1; },
+  };
+  const second = {
+    name: 'Second',
+    inStock: true,
+    trackInventory: true,
+    stockQuantity: 10,
+    reservedQuantity: 2,
+    variants: [],
+    updateStock: async function() { throw new Error('write failed'); },
+    restoreConsumedInventory: async function() {},
+  };
+
+  Product.findById = async (id) => id === 'first' ? first : second;
+  try {
+    await assert.rejects(
+      consumeOrderInventory({
+        items: [
+          { product: 'first', name: 'First', quantity: 1 },
+          { product: 'second', name: 'Second', quantity: 1 },
+        ],
+      }),
+      /write failed/
+    );
+    assert.equal(first.consumed, 1);
+    assert.equal(first.restored, 1);
+  } finally {
+    Product.findById = originalFindById;
+  }
+});
