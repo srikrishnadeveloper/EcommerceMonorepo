@@ -1,4 +1,5 @@
 import { storeGuestOrderToken } from '../utils/guestOrder';
+import { computeOrderEstimate } from '../utils/pricing';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import cartService from '../services/cartService';
@@ -95,9 +96,7 @@ const CheckoutPage: React.FC = () => {
 
   const cartSubtotal = cart?.subtotal || 0;
   const couponDiscount = appliedCoupon?.discount || 0;
-  const discountedSubtotal = Math.max(0, Math.round((cartSubtotal - couponDiscount) * 100) / 100);
-  // Mirrors server shipping logic: free shipping over ₹50 of discounted subtotal.
-  const estimatedShipping = discountedSubtotal > 50 ? 0 : 10;
+  const { discountedSubtotal, estimatedShipping } = computeOrderEstimate(cartSubtotal, couponDiscount);
   const estimatedTotal = appliedCoupon
     ? Math.round((discountedSubtotal + estimatedShipping) * 100) / 100
     : cart?.total || 0;

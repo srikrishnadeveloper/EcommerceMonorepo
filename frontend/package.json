@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
-    "playwright:auth": "node tests/setup/create-storage-state.js"
+    "playwright:auth": "node tests/setup/create-storage-state.js",
+    "test": "vitest run"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
@@ -37,6 +38,7 @@
     "postcss": "^8.5.6",
     "tailwindcss": "^3.4.4",
     "typescript": "^5.8.3",
-    "vite": "^7.3.8"
+    "vite": "^7.3.8",
+    "vitest": "^5.1.2"
   }
 }
