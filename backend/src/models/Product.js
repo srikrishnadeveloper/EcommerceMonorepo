@@ -87,6 +87,10 @@ const productSchema = new Schema({
     min: 0,
     default: 5
   },
+  lowStockAlertedAt: {
+    type: Date,
+    required: false
+  },
   trackInventory: {
     type: Boolean,
     default: true

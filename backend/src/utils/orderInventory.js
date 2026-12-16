@@ -6,6 +6,50 @@ const {
   consumeInventoryForItem,
   restoreConsumedInventoryForItem,
 } = require('./inventory');
+const { sendEmail } = require('./email');
+const { escapeHtml } = require('./htmlEscape');
+
+// Notify admin users when a product's available stock drops to or below its
+// lowStockThreshold. Deduped per product per threshold-crossing: we only send
+// when the product was above the threshold before this check — the flag is
+// persisted on the product so restarts do not re-send, and it clears when
+// stock is replenished above the threshold again.
+async function notifyLowStockIfCrossed(product) {
+  try {
+    if (!product?.trackInventory) return;
+    const fresh = await Product.findById(product._id);
+    if (!fresh || !fresh.trackInventory) return;
+
+    const available = fresh.getAvailableQuantity();
+    if (available > fresh.lowStockThreshold) {
+      if (fresh.lowStockAlertedAt) {
+        fresh.lowStockAlertedAt = undefined;
+        await fresh.save();
+      }
+      return;
+    }
+    if (fresh.lowStockAlertedAt) return; // already alerted for this crossing
+
+    fresh.lowStockAlertedAt = new Date();
+    await fresh.save();
+
+    const Admin = require('../models/Admin');
+    const admins = await Admin.find({}).select('email').lean();
+    const recipients = admins.map((a) => a.email).filter(Boolean);
+    if (recipients.length === 0) return;
+
+    await sendEmail({
+      email: recipients,
+      subject: `Low stock alert: ${fresh.name}`,
+      message: `${fresh.name} has ${available} unit(s) left (threshold: ${fresh.lowStockThreshold}).`,
+      html: `<p><strong>${escapeHtml(fresh.name)}</strong> is low on stock.</p>
+<p>Available: <strong>${available}</strong> unit(s) — alert threshold: ${fresh.lowStockThreshold}.</p>
+<p>Restock it from the admin panel to avoid unfulfillable orders.</p>`,
+    });
+  } catch (error) {
+    console.error('Low stock notification failed:', error.message);
+  }
+}
 
 async function reserveOrderInventory(order) {
   const reservedItems = [];
@@ -69,6 +113,10 @@ async function consumeOrderInventory(order) {
     try {
       const restoration = await consumeInventoryForItem(target.product, target.item);
       consumedTargets.push({ ...target, restoration });
+      // Fire-and-forget low stock alert — alert delivery must never affect ordering.
+      notifyLowStockIfCrossed(target.product).catch((alertError) => {
+        console.error('Low stock alert error:', alertError);
+      });
     } catch (error) {
       const rollbackErrors = [];
       for (const consumed of consumedTargets) {
