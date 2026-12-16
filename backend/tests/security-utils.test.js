@@ -520,6 +520,18 @@ test('bulk email recipients are normalized and deduplicated', () => {
   ]);
 });
 
+test('cart variant add uses one atomic increment-or-insert pipeline', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/cartController.js'), 'utf8');
+  assert.match(source, /Increment-or-insert in one atomic aggregation pipeline/);
+  assert.match(source, /updatePipeline: true/);
+  assert.match(source, /\$concatArrays/);
+  assert.match(source, /maxOrderItemQuantity\(\)/);
+  assert.equal(source.includes("'cart.$.quantity'"), false);
+});
+
+
 test('review helpful votes use atomic conditional updates', () => {
   const fs = require('node:fs');
   const path = require('node:path');

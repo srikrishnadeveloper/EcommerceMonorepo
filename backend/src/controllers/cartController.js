@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const Product = require('../models/Product');
-const { parseOrderQuantity } = require('../utils/orderPricing');
+const { parseOrderQuantity, maxOrderItemQuantity } = require('../utils/orderPricing');
 const { isObjectIdString } = require('../utils/inputValidation');
 
 // Get user cart
@@ -94,24 +94,69 @@ const addToCart = async (req, res) => {
       });
     }
 
-    // Use atomic update: try to increment existing cart item quantity (matching color/size)
-    const incResult = await User.updateOne(
-      { 
-        _id: req.user.id, 
-        'cart.product': productId,
-        'cart.selectedColor': selectedColor,
-        'cart.selectedSize': selectedSize
-      },
-      { $inc: { 'cart.$.quantity': quantity } }
+    // Increment-or-insert in one atomic aggregation pipeline. A separate
+    // increment-then-push sequence can duplicate rows when two concurrent
+    // requests both observe that the variant is absent.
+    const productObjectId = new mongoose.Types.ObjectId(productId);
+    const variantMatch = {
+      $and: [
+        { $eq: ['$$item.product', productObjectId] },
+        { $eq: [{ $ifNull: ['$$item.selectedColor', ''] }, selectedColor] },
+        { $eq: [{ $ifNull: ['$$item.selectedSize', ''] }, selectedSize] },
+      ],
+    };
+    await User.updateOne(
+      { _id: req.user.id },
+      [
+        {
+          $set: {
+            cart: {
+              $cond: [
+                {
+                  $gt: [
+                    {
+                      $size: {
+                        $filter: {
+                          input: { $ifNull: ['$cart', []] },
+                          as: 'item',
+                          cond: variantMatch,
+                        },
+                      },
+                    },
+                    0,
+                  ],
+                },
+                {
+                  $map: {
+                    input: { $ifNull: ['$cart', []] },
+                    as: 'item',
+                    in: {
+                      $cond: [
+                        variantMatch,
+                        {
+                          $mergeObjects: [
+                            '$$item',
+                            { quantity: { $min: [maxOrderItemQuantity(), { $add: [{ $ifNull: ['$$item.quantity', 0] }, quantity] }] } },
+                          ],
+                        },
+                        '$$item',
+                      ],
+                    },
+                  },
+                },
+                {
+                  $concatArrays: [
+                    { $ifNull: ['$cart', []] },
+                    [{ product: productObjectId, quantity, selectedColor, selectedSize }],
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      ],
+      { updatePipeline: true }
     );
-
-    if (incResult.modifiedCount === 0) {
-      // No existing item with same color/size; push new one
-      await User.updateOne(
-        { _id: req.user.id },
-        { $push: { cart: { product: productId, quantity, selectedColor, selectedSize } } }
-      );
-    }
 
     // Re-fetch populated cart to compute totals and return consistent shape
     const updatedUser = await User.findById(req.user.id)
