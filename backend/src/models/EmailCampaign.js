@@ -87,6 +87,11 @@ const emailCampaignSchema = new mongoose.Schema({
     default: 'pending',
     index: true,
   },
+  processingOwner: {
+    type: String,
+    maxlength: 100,
+  },
+  processingLeaseExpiresAt: Date,
   startedAt: Date,
   completedAt: Date,
 }, { timestamps: true });

@@ -1,9 +1,56 @@
 const EmailCampaign = require('../models/EmailCampaign');
 const { sendEmail } = require('./email');
 const { escapeHtml } = require('./htmlEscape');
+const crypto = require('crypto');
 
 const BATCH_SIZE = 10;
 const DELAY_BETWEEN_BATCHES_MS = 1000;
+const PROCESSING_LEASE_MS = 15 * 60 * 1000;
+const EMAIL_SEND_TIMEOUT_MS = 60 * 1000;
+
+function withTimeout(promise, timeoutMs, message) {
+  let timeout;
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => {
+      timeout = setTimeout(() => reject(new Error(message)), timeoutMs);
+    }),
+  ]).finally(() => clearTimeout(timeout));
+}
+
+function leaseExpiryFromNow() {
+  return new Date(Date.now() + PROCESSING_LEASE_MS);
+}
+
+async function claimCampaign(campaignId, owner, campaign) {
+  const now = new Date();
+  const update = {
+    $set: {
+      status: 'processing',
+      processingOwner: owner,
+      processingLeaseExpiresAt: leaseExpiryFromNow(),
+    },
+  };
+  if (!campaign.startedAt) update.$set.startedAt = now;
+  const result = await EmailCampaign.updateOne({
+    _id: campaignId,
+    status: { $in: ['pending', 'processing'] },
+    $or: [
+      { status: 'pending' },
+      { processingLeaseExpiresAt: { $exists: false } },
+      { processingLeaseExpiresAt: { $lte: now } },
+    ],
+  }, update);
+  return result.modifiedCount !== 0;
+}
+
+async function renewCampaignLease(campaignId, owner) {
+  const result = await EmailCampaign.updateOne(
+    { _id: campaignId, processingOwner: owner },
+    { $set: { processingLeaseExpiresAt: leaseExpiryFromNow() } }
+  );
+  return result.modifiedCount !== 0;
+}
 
 function recipientErrorMessage(error) {
   return String(error?.message || error || 'Unknown email error').slice(0, 500);
@@ -44,14 +91,20 @@ async function processEmailCampaign(campaignId, options = {}) {
     return campaign;
   }
 
-  if (campaign.status !== 'processing') {
-    campaign.status = 'processing';
-    campaign.startedAt = campaign.startedAt || new Date();
-    await campaign.save();
+  const processingOwner = crypto.randomUUID();
+  const claimed = await claimCampaign(campaignId, processingOwner, campaign);
+  if (!claimed) {
+    // Another worker owns the active lease. Do not send the same campaign twice.
+    return campaign;
   }
+  campaign.status = 'processing';
+  campaign.startedAt = campaign.startedAt || new Date();
 
   try {
     for (let index = 0; index < campaign.recipients.length; index += BATCH_SIZE) {
+      if (!(await renewCampaignLease(campaignId, processingOwner))) {
+        throw new Error('Email campaign processing lease was lost');
+      }
       const batch = campaign.recipients
         .slice(index, index + BATCH_SIZE)
         .filter((recipient) => recipient.status === 'pending');
@@ -64,12 +117,12 @@ async function processEmailCampaign(campaignId, options = {}) {
             personalizedHtml = personalizedHtml.replace(/{{name}}/g, escapeHtml(recipient.name));
           }
 
-          const result = await deliverEmail({
+          const result = await withTimeout(deliverEmail({
             email: recipient.email,
             subject: campaign.subject,
             html: personalizedHtml,
             message: campaign.textContent,
-          });
+          }), EMAIL_SEND_TIMEOUT_MS, 'Email send timed out');
 
           if (result.success) {
             recipient.status = 'sent';
@@ -109,7 +162,13 @@ async function processEmailCampaign(campaignId, options = {}) {
         ? 'completed_with_errors'
         : 'completed';
     finalCampaign.completedAt = new Date();
+    finalCampaign.processingOwner = undefined;
+    finalCampaign.processingLeaseExpiresAt = undefined;
     await finalCampaign.save();
+    await EmailCampaign.updateOne(
+      { _id: campaignId, processingOwner },
+      { $unset: { processingOwner: '', processingLeaseExpiresAt: '' } }
+    );
     return finalCampaign;
   } catch (error) {
     // Keep the campaign in processing/pending durable state with per-recipient
@@ -121,8 +180,14 @@ async function processEmailCampaign(campaignId, options = {}) {
 }
 
 async function resumeInterruptedCampaigns(limit = 3) {
+  const now = new Date();
   const campaigns = await EmailCampaign.find({
     status: { $in: ['pending', 'processing'] },
+    $or: [
+      { status: 'pending' },
+      { processingLeaseExpiresAt: { $exists: false } },
+      { processingLeaseExpiresAt: { $lte: now } },
+    ],
   }).sort({ createdAt: 1 }).limit(limit).select('_id');
 
   for (const campaign of campaigns) {

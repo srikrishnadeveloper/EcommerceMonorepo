@@ -520,6 +520,21 @@ test('bulk email recipients are normalized and deduplicated', () => {
   ]);
 });
 
+test('bulk email campaign processing uses leases and bounded sends', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/utils/emailCampaignProcessor.js'), 'utf8');
+  const modelSource = fs.readFileSync(path.resolve(__dirname, '../src/models/EmailCampaign.js'), 'utf8');
+  assert.match(source, /crypto\.randomUUID\(\)/);
+  assert.match(source, /processingLeaseExpiresAt/);
+  assert.match(source, /lease was lost/);
+  assert.match(source, /EMAIL_SEND_TIMEOUT_MS/);
+  assert.match(source, /Another worker owns the active lease/);
+  assert.match(modelSource, /processingOwner/);
+  assert.match(modelSource, /processingLeaseExpiresAt/);
+});
+
+
 test('email campaigns durably record per-recipient success and failure', async () => {
   const EmailCampaign = require('../src/models/EmailCampaign');
   const { processEmailCampaign } = require('../src/utils/emailCampaignProcessor');
@@ -560,10 +575,13 @@ test('email campaigns durably record per-recipient success and failure', async (
     assert.equal(result.failed, 1);
     assert.equal(result.recipients[0].status, 'sent');
     assert.equal(result.recipients[1].status, 'failed');
-    assert.equal(recipientWrites.length, 2);
-    assert.equal(new Set(recipientWrites.map((write) => write.query['recipients.email'])).size, 2);
-    assert.ok(recipientWrites.some((write) => write.update.$inc?.sent === 1));
-    assert.ok(recipientWrites.some((write) => write.update.$inc?.failed === 1));
+    const recipientUpdates = recipientWrites.filter((write) => write.query['recipients.email']);
+    assert.equal(recipientUpdates.length, 2);
+    assert.equal(new Set(recipientUpdates.map((write) => write.query['recipients.email'])).size, 2);
+    assert.ok(recipientUpdates.some((write) => write.update.$inc?.sent === 1));
+    assert.ok(recipientUpdates.some((write) => write.update.$inc?.failed === 1));
+    assert.ok(recipientWrites.some((write) => write.update.$set?.processingOwner));
+    assert.ok(recipientWrites.some((write) => write.update.$set?.processingLeaseExpiresAt));
   } finally {
     EmailCampaign.findById = originalFindById;
     EmailCampaign.updateOne = originalUpdateOne;
