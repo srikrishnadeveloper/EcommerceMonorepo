@@ -115,6 +115,9 @@ class CartService {
     }
 
     if (existing) {
+      if (Number.isFinite(Number(productData?.price)) && Number(productData.price) > 0) {
+        existing.price = Number(productData.price);
+      }
       existing.quantity += quantity;
     } else {
       // We need product info - if productData provided use it, otherwise fetch from API

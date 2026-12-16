@@ -208,7 +208,7 @@ const ProductDetailPage: React.FC = () => {
   const handleAddToCart = async () => {
     if (!currentProduct) return;
     try {
-      await cartService.addToCart(currentProduct._id || currentProduct.id, quantity, selectedColor, selectedSize?.name || '');
+      await cartService.addToCart(currentProduct._id || currentProduct.id, quantity, selectedColor, selectedSize?.name || '', { ...currentProduct, price: displayPrice });
       // cartService already dispatches 'cart:changed' or 'cart:limit-exceeded'
     } catch (error) {
       // Error handled silently
@@ -229,7 +229,7 @@ const ProductDetailPage: React.FC = () => {
     if (!currentProduct) return;
 
     try {
-      const result = await cartService.addToCart(currentProduct._id || currentProduct.id, quantity, selectedColor, selectedSize?.name || '');
+      const result = await cartService.addToCart(currentProduct._id || currentProduct.id, quantity, selectedColor, selectedSize?.name || '', { ...currentProduct, price: displayPrice });
       if (!result) return; // blocked by cart limit
       setInCart(true);
       navigate('/checkout');

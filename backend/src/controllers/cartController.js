@@ -1,8 +1,10 @@
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const Product = require('../models/Product');
-const { parseOrderQuantity, maxOrderItemQuantity } = require('../utils/orderPricing');
+const { parseOrderQuantity, maxOrderItemQuantity, resolveItemUnitPrice } = require('../utils/orderPricing');
 const { isObjectIdString } = require('../utils/inputValidation');
+
+const cartItemUnitPrice = (item) => resolveItemUnitPrice(item.product, item.selectedSize, item.selectedColor);
 
 // Get user cart
 const getCart = async (req, res) => {
@@ -31,7 +33,7 @@ const getCart = async (req, res) => {
     const cartItems = user.cart
       .filter(item => item.product) // Filter out items with deleted products
       .map(item => {
-        const itemTotal = (item.product.price || 0) * item.quantity;
+        const itemTotal = cartItemUnitPrice(item) * item.quantity;
         subtotal += itemTotal;
         totalItems += item.quantity;
         
@@ -169,7 +171,7 @@ const addToCart = async (req, res) => {
     const cartItems = updatedUser.cart
       .filter(item => item.product) // Filter out items with deleted products
       .map((item) => {
-        const itemTotal = (item.product.price || 0) * item.quantity;
+        const itemTotal = cartItemUnitPrice(item) * item.quantity;
         subtotal += itemTotal;
         totalItems += item.quantity;
         return {
@@ -239,7 +241,7 @@ const updateCartItem = async (req, res) => {
     const cartItems = updatedUser.cart
       .filter(item => item.product) // Filter out items with deleted products
       .map((item) => {
-        const itemTotal = (item.product.price || 0) * item.quantity;
+        const itemTotal = cartItemUnitPrice(item) * item.quantity;
         subtotal += itemTotal;
         totalItems += item.quantity;
         return {
@@ -306,7 +308,7 @@ const removeFromCart = async (req, res) => {
     const cartItems = updatedUser.cart
       .filter(item => item.product) // Filter out items with deleted products
       .map((item) => {
-        const itemTotal = (item.product.price || 0) * item.quantity;
+        const itemTotal = cartItemUnitPrice(item) * item.quantity;
         subtotal += itemTotal;
         totalItems += item.quantity;
         return {

@@ -520,6 +520,16 @@ test('bulk email recipients are normalized and deduplicated', () => {
   ]);
 });
 
+test('cart totals use variant-aware pricing', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/cartController.js'), 'utf8');
+  assert.match(source, /resolveItemUnitPrice/);
+  assert.match(source, /cartItemUnitPrice\(item\) \* item\.quantity/);
+  assert.equal(source.includes('(item.product.price || 0) * item.quantity'), false);
+});
+
+
 test('cart variant add uses one atomic increment-or-insert pipeline', () => {
   const fs = require('node:fs');
   const path = require('node:path');
