@@ -162,6 +162,10 @@ const createReview = async (req, res) => {
       }
     }
 
+    // Anti-abuse: only verified purchases publish instantly. Unverified
+    // reviews route to the admin moderation queue as pending — otherwise any
+    // signed-up account can post arbitrary public content on every product,
+    // and the moderation queue only ever sees post-publication cleanup.
     const review = await Review.create({
       product: productId,
       user: req.user.id,
@@ -170,7 +174,8 @@ const createReview = async (req, res) => {
       comment,
       images: images || [],
       isVerifiedPurchase,
-      orderId: verifiedOrderId
+      orderId: verifiedOrderId,
+      status: isVerifiedPurchase ? 'approved' : 'pending'
     });
 
     await review.populate('user', 'name');
@@ -178,7 +183,9 @@ const createReview = async (req, res) => {
     res.status(201).json({
       success: true,
       data: review,
-      message: 'Review submitted successfully'
+      message: isVerifiedPurchase
+        ? 'Review submitted successfully'
+        : 'Review submitted — it will appear once our team approves it'
     });
   } catch (error) {
     console.error('Create review error:', error);

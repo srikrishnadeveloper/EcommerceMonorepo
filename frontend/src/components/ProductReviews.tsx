@@ -43,6 +43,7 @@ const ProductReviews: React.FC<{ productId: string }> = ({ productId }) => {
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
+  const [submitMessage, setSubmitMessage] = useState<string | null>(null);
 
   const token = localStorage.getItem('token');
   const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
@@ -95,6 +96,7 @@ const ProductReviews: React.FC<{ productId: string }> = ({ productId }) => {
       }, { headers: authHeaders });
       if (res.data?.success) {
         setSubmitted(true);
+        setSubmitMessage(res.data.message || null);
         setShowForm(false);
         setComment('');
         setTitle('');
@@ -158,7 +160,7 @@ const ProductReviews: React.FC<{ productId: string }> = ({ productId }) => {
 
       {submitted && (
         <div className="mb-4 p-3 bg-green-50 text-green-700 text-sm rounded-lg">
-          Thank you! Your review has been submitted and is now visible to other customers.
+          {submitMessage || 'Thank you! Your review has been submitted.'}
         </div>
       )}
 

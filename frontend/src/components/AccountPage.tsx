@@ -476,7 +476,7 @@ const AccountPage = () => {
                 </span>
               </div>
               <div className="flex justify-between items-center pt-2 border-t border-gray-100">
-                <p className="text-sm font-medium">₹{(order.total || order.totalAmount || 0).toFixed(2)} <span className="text-gray-500 text-xs font-normal">({order.items?.length || 0} items)</span></p>
+                <p className="text-sm font-medium">₹{(order.total || order.totalAmount || 0).toFixed(2)} <span className="text-gray-500 text-xs font-normal">({order.items?.reduce((sum: number, i: any) => sum + (i.quantity || 1), 0) || 0} items)</span></p>
                 <Link
                   to={`/order-tracking/${order._id}`}
                   className="bg-black text-white px-3 py-1.5 text-xs font-medium hover:bg-gray-800 transition-colors rounded"
@@ -544,7 +544,7 @@ const AccountPage = () => {
                   <td className="py-5 px-6">
                     <div className="flex flex-col">
                       <span className="text-gray-900 font-semibold text-base">₹{(order.total || order.totalAmount || 0).toFixed(2)}</span>
-                      <span className="text-gray-500 text-sm">{order.items?.length || 0} item{(order.items?.length || 0) !== 1 ? 's' : ''}</span>
+                      <span className="text-gray-500 text-sm">{order.items?.reduce((sum: number, i: any) => sum + (i.quantity || 1), 0) || 0} item{(order.items?.reduce((sum: number, i: any) => sum + (i.quantity || 1), 0) || 0) !== 1 ? 's' : ''}</span>
                     </div>
                   </td>
                   <td className="py-5 pl-6 text-right">

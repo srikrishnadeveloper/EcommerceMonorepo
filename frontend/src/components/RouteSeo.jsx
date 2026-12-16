@@ -40,7 +40,7 @@ export default function RouteSeo() {
       document.title = `Reset Password — ${SITE}`;
       return;
     }
-    if (pathname.startsWith('/order-tracking/')) {
+    if (pathname === '/order-tracking' || pathname.startsWith('/order-tracking/')) {
       document.title = `Track Your Order — ${SITE}`;
       return;
     }

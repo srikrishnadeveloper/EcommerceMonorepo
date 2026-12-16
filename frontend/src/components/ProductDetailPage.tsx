@@ -11,6 +11,7 @@ import {
 import cartService from '../services/cartService';
 import ProductReviews from './ProductReviews';
 import wishlistService from '../services/wishlistService';
+import { getImageUrl } from '../utils/imageUrl';
 
 interface ArrowIconProps {
   className?: string;
@@ -65,7 +66,7 @@ function injectProductJsonLd(product: Product) {
     '@type': 'Product',
     name: product.name,
     description: (product.description || '').slice(0, 500),
-    image: product.images || [],
+    image: (product.images || []).map((img: string) => getImageUrl(img)),
     brand: { '@type': 'Brand', name: 'NutriNuts' },
     offers: {
       '@type': 'Offer',
@@ -174,18 +175,18 @@ const ProductDetailPage: React.FC = () => {
     if (!currentProduct) return [];
     
     const matchingVariant = getMatchingVariant();
-    if (matchingVariant?.images?.length) return matchingVariant.images;
+    if (matchingVariant?.images?.length) return matchingVariant.images.map((img: string) => getImageUrl(img));
 
     // Check if selected color has images
     if (selectedColor && currentProduct.colors) {
       const colorObj = currentProduct.colors.find((c: Color) => c.name === selectedColor);
       const colorImages = (colorObj as any)?.images;
       if (colorImages && Array.isArray(colorImages) && colorImages.length > 0) {
-        return colorImages;
+        return colorImages.map((img: string) => getImageUrl(img));
       }
     }
     // Fallback to all product images
-    return currentProduct.images || [];
+    return (currentProduct.images || []).map((img: string) => getImageUrl(img));
   };
 
   const displayImages = getDisplayImages();
@@ -233,7 +234,7 @@ const ProductDetailPage: React.FC = () => {
     if (!currentProduct) return '';
     
     // Use displayImages which are already filtered by color
-    return displayImages[selectedImage] || displayImages[0] || currentProduct.images[0];
+    return displayImages[selectedImage] || displayImages[0] || getImageUrl(currentProduct.images?.[0]);
   };
 
   const { price: displayPrice, originalPrice: displayOriginalPrice } = getCurrentPrice();
@@ -805,7 +806,7 @@ const ProductDetailPage: React.FC = () => {
                       {/* Image Container */}
                       <div className="aspect-square bg-gradient-to-br from-gray-50 to-gray-100 overflow-hidden relative">
                         <img
-                          src={product.images[0]}
+                          src={getImageUrl(product.images?.[0])}
                           alt={product.name}
                           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                           loading="lazy"
@@ -932,7 +933,7 @@ const ProductDetailPage: React.FC = () => {
                         <div className="bg-white rounded-xl overflow-hidden border border-gray-100 hover:border-gray-200 hover:shadow-lg transition-all duration-300">
                           <div className="aspect-square bg-gradient-to-br from-gray-50 to-gray-100 overflow-hidden relative">
                             <img
-                              src={product.images[0]}
+                              src={getImageUrl(product.images?.[0])}
                               alt={product.name}
                               className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                               loading="lazy"
