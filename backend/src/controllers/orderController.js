@@ -733,7 +733,7 @@ const createUserOrderFromItems = async (req, res) => {
           ...shippingAddress,
           country: shippingAddress.country || 'India'
         },
-        orderNotes: orderNotes || undefined
+        customerNotes: orderNotes || undefined
       });
     } catch (creationError) {
       await releaseCouponRedemption(couponResult.redemption);
@@ -847,6 +847,7 @@ const createGuestOrder = async (req, res) => {
         guestAccessTokenHash: hashGuestAccessToken(guestAccessToken),
         guestName: customerName || shippingAddress.fullName,
         guestPhone: customerPhone || shippingAddress.phone,
+        customerNotes: orderNotes || undefined,
         shippingAddress: {
           ...shippingAddress,
           country: shippingAddress.country || 'India'

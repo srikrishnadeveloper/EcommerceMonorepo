@@ -62,9 +62,10 @@ const orderSchema = new mongoose.Schema(
       select: false,
       index: true,
     },
-    orderNotes: {
+    customerNotes: {
       type: String,
       default: '',
+      maxlength: 500,
     },
     items: [orderItemSchema],
     subtotal: {
