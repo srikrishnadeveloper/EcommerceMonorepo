@@ -280,10 +280,14 @@ const connectDatabase = async () => {
   process.exit(1);
 };
 
-connectDatabase();
-
 const port = process.env.PORT || 5001;
-app.listen(port, () => {
-  console.log(`App running on port ${port}...`);
-  console.log(`🖼️ Images served from: ${sharedImagesPath} at /api/images`);
+
+// Do not accept traffic before the durable database connection is established.
+// Render otherwise sees a listening process whose first requests can queue in
+// Mongoose buffering or fail unpredictably while the database is still down.
+connectDatabase().then(() => {
+  app.listen(port, () => {
+    console.log(`App running on port ${port}...`);
+    console.log(`🖼️ Images served from: ${sharedImagesPath} at /api/images`);
+  });
 });

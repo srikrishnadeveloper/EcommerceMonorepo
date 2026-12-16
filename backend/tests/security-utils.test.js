@@ -486,3 +486,11 @@ test('manual upi transaction ids are normalized and unique across orders', () =>
   assert.match(model, /'paymentInfo\.upiTransactionId': 1/);
   assert.match(model, /unique: true, sparse: true/);
 });
+
+
+test('server listens only after database connection succeeds', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.join(__dirname, '..', 'server.js'), 'utf8');
+  assert.match(source, /connectDatabase\(\)\.then\(\(\) => \{\s*app\.listen/);
+});
