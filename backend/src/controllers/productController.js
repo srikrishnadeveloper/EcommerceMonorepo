@@ -1,6 +1,7 @@
 const Product = require('../models/Product');
 const Category = require('../models/Category');
 const escapeRegExp = require('../utils/escapeRegExp');
+const mongoose = require('mongoose');
 
 const parsePositivePage = (value) => Math.max(1, Number.parseInt(value, 10) || 1);
 const parseBoundedLimit = (value, fallback = 10, max = 50) => Math.min(max, Math.max(1, Number.parseInt(value, 10) || fallback));
@@ -37,7 +38,8 @@ const getAllProducts = async (req, res) => {
       admin = 'false' // Admin flag to include products from disabled categories
     } = req.query;
 
-    if (!isStringValue(category, 100) || !isStringValue(colors, 1000) || !isStringValue(sizes, 1000) ||
+    if (!isStringValue(category, 100) || (category && !mongoose.Types.ObjectId.isValid(category)) ||
+        !isStringValue(colors, 1000) || !isStringValue(sizes, 1000) ||
         !isStringValue(tags, 1000) || !isStringValue(search, 300) || typeof sort !== 'string' || typeof order !== 'string' ||
         (minPrice !== undefined && !Number.isFinite(Number(minPrice))) ||
         (maxPrice !== undefined && !Number.isFinite(Number(maxPrice))) ||

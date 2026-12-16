@@ -525,6 +525,7 @@ test('product size filters match nested size names', () => {
   const path = require('node:path');
   const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/productController.js'), 'utf8');
   assert.match(source, /filter\['sizes\.name'\]/);
+  assert.match(source, /ObjectId\.isValid\(category\)/);
   assert.equal(source.includes('filter.sizes = { $in: sizeArray }'), false);
 });
 
