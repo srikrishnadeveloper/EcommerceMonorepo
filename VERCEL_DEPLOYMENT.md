@@ -1,3 +1,5 @@
+> **Note (updated 2026-12-17):** the live backend is `backend-ghv0.onrender.com` — hostnames in this guide have been updated to match. See STORE_RECOVERY.md for the current production topology.
+
 # Vercel Deployment Guide - Frontend & Admin Dashboard
 
 Deploy **Frontend** and **Admin Dashboard** on Vercel with automatic deployments on every push.
@@ -10,7 +12,7 @@ Deploy **Frontend** and **Admin Dashboard** on Vercel with automatic deployments
 |-----|-----------|-----------|--------|
 | **Frontend** | `srikrishnadeveloper/e-commerce-` | `https://ecommerce-store.vercel.app` | Ready |
 | **Admin Dashboard** | `srikrishnadeveloper/e-commerce_adminfrontend` | `https://ecommerce-admin.vercel.app` | Ready |
-| **Backend** | `srikrishnadeveloper/e-commerce-backend` | `https://ecommerce-backend.onrender.com` | (Keep on Render) |
+| **Backend** | `srikrishnadeveloper/e-commerce-backend` | `https://backend-ghv0.onrender.com` | (Keep on Render) |
 
 ---
 
@@ -50,7 +52,7 @@ vercel --prod
    - **Output Directory:** `dist`
 5. **Environment Variables:**
    ```
-   VITE_API_BASE_URL=https://ecommerce-backend.onrender.com/api
+   VITE_API_BASE_URL=https://backend-ghv0.onrender.com/api
    ```
 6. Click **"Deploy"** ✓
 
@@ -66,7 +68,7 @@ vercel --prod
    - **Output Directory:** `dist`
 5. **Environment Variables:**
    ```
-   VITE_API_BASE_URL=https://ecommerce-backend.onrender.com/api
+   VITE_API_BASE_URL=https://backend-ghv0.onrender.com/api
    ```
 6. Click **"Deploy"** ✓
 
@@ -150,19 +152,19 @@ VITE_API_BASE_URL=http://localhost:5001/api
 
 **Production (Vercel):**
 ```env
-VITE_API_BASE_URL=https://ecommerce-backend.onrender.com/api
+VITE_API_BASE_URL=https://backend-ghv0.onrender.com/api
 ```
 
 **To set in Vercel:**
 1. Project Settings → Environment Variables
 2. Name: `VITE_API_BASE_URL`
-3. Value: `https://ecommerce-backend.onrender.com/api`
+3. Value: `https://backend-ghv0.onrender.com/api`
 4. Check: **Production** ✓
 
 ### For Admin Dashboard (Same)
 
 ```env
-VITE_API_BASE_URL=https://ecommerce-backend.onrender.com/api
+VITE_API_BASE_URL=https://backend-ghv0.onrender.com/api
 ```
 
 ---
@@ -190,8 +192,8 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api
 
 - [ ] **Backend CORS updated** on Render with Vercel URLs
 - [ ] **Backend redeployed** after CORS changes
-- [ ] **Frontend env vars** set: `VITE_API_BASE_URL=https://ecommerce-backend.onrender.com/api`
-- [ ] **Admin env vars** set: `VITE_API_BASE_URL=https://ecommerce-backend.onrender.com/api`
+- [ ] **Frontend env vars** set: `VITE_API_BASE_URL=https://backend-ghv0.onrender.com/api`
+- [ ] **Admin env vars** set: `VITE_API_BASE_URL=https://backend-ghv0.onrender.com/api`
 - [ ] **Both repos on GitHub** (frontend, adminfrontend, backend)
 - [ ] **Vercel projects created** for frontend and admin
 - [ ] **Environment variables added** in Vercel dashboard
@@ -207,7 +209,7 @@ Visit: https://ecommerce-store.vercel.app
 1. Load homepage
 2. Open DevTools → Network tab
 3. Click on a product
-4. Should call: https://ecommerce-backend.onrender.com/api/products
+4. Should call: https://backend-ghv0.onrender.com/api/products
 5. No CORS errors ✓
 ```
 
@@ -320,5 +322,5 @@ To use custom domains instead of Vercel subdomains:
 
 - **Vercel Docs:** https://vercel.com/docs
 - **Vite Deployment:** https://vitejs.dev/guide/ssr.html
-- **Backend API:** https://ecommerce-backend.onrender.com/api/docs
+- **Backend API:** https://backend-ghv0.onrender.com/api/docs
 

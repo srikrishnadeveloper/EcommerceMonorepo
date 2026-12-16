@@ -1,3 +1,5 @@
+> **Note (updated 2026-12-17):** the live backend is `backend-ghv0.onrender.com` — hostnames in this guide have been updated to match. See STORE_RECOVERY.md for the current production topology.
+
 # Vercel Deployment - Quick Start
 
 ## What's Been Prepared
@@ -65,7 +67,7 @@ git push origin master
 7. Output: `dist`
 8. **Add Environment Variable:**
    - Name: `VITE_API_BASE_URL`
-   - Value: `https://ecommerce-backend.onrender.com/api`
+   - Value: `https://backend-ghv0.onrender.com/api`
    - Select **Production** checkbox
 9. Click **Deploy** ✓
 
@@ -82,7 +84,7 @@ git push origin master
 7. Output: `dist`
 8. **Add Environment Variable:**
    - Name: `VITE_API_BASE_URL`
-   - Value: `https://ecommerce-backend.onrender.com/api`
+   - Value: `https://backend-ghv0.onrender.com/api`
    - Select **Production** checkbox
 9. Click **Deploy** ✓
 
@@ -99,7 +101,7 @@ git push origin master
 2. Should load homepage with products
 3. Open DevTools (F12) → Console tab
 4. Should see NO errors
-5. Network tab → Look for calls to ecommerce-backend.onrender.com
+5. Network tab → Look for calls to backend-ghv0.onrender.com
 ```
 
 ### Admin Dashboard

@@ -1,3 +1,5 @@
+> **Note (updated 2026-12-17):** the live backend is `backend-ghv0.onrender.com` — hostnames in this guide have been updated to match. See STORE_RECOVERY.md for the current production topology.
+
 # Ecommerce Deployment Guide - Render (All-in-One)
 
 This guide deploys **Backend + Frontend + Admin** all on Render with automatic deployment on every git push.
@@ -8,7 +10,7 @@ This guide deploys **Backend + Frontend + Admin** all on Render with automatic d
 
 | Service | Type | URL Pattern | Description |
 |---------|------|-------------|-------------|
-| Backend | Web Service | `https://ecommerce-backend.onrender.com` | Node.js API + image serving |
+| Backend | Web Service | `https://backend-ghv0.onrender.com` | Node.js API + image serving |
 | Frontend | Static Site | `https://ecommerce-frontend.onrender.com` | Customer store (Vite) |
 | Admin | Static Site | `https://ecommerce-admin.onrender.com` | Admin dashboard (Vite) |
 | MongoDB | Atlas | `mongodb+srv://...` | Database (external) |
@@ -83,13 +85,13 @@ After the blueprint creates the services, you MUST fill in these env vars in the
 
 | Variable | Value |
 |----------|-------|
-| `VITE_API_BASE` | `https://ecommerce-backend.onrender.com/api` |
+| `VITE_API_BASE` | `https://backend-ghv0.onrender.com/api` |
 
 #### Admin (`ecommerce-admin`)
 
 | Variable | Value |
 |----------|-------|
-| `VITE_API_BASE` | `https://ecommerce-backend.onrender.com/api` |
+| `VITE_API_BASE` | `https://backend-ghv0.onrender.com/api` |
 
 ### 3.3 Update render.yaml Routes (IMPORTANT!)
 
@@ -97,7 +99,7 @@ After first deploy, get your actual Render URLs and edit `render.yaml`:
 
 ```yaml
 # In frontend and admin routes, replace:
-destination: https://ecommerce-backend.onrender.com/api/*
+destination: https://backend-ghv0.onrender.com/api/*
 # With your actual backend URL, e.g.:
 destination: https://your-backend-name.onrender.com/api/*
 ```
