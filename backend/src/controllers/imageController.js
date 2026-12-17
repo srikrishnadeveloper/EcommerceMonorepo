@@ -4,6 +4,7 @@ const multer = require('multer');
 const crypto = require('crypto');
 const Image = require('../models/Image');
 const { detectImageMime, extensionForImageMime, isAllowedImageMime, safeImageDiskPath } = require('../utils/imageSecurity');
+const sharp = require('sharp');
 
 // @desc    Get all available images from the images directory
 // @route   GET /api/images
@@ -99,14 +100,37 @@ const uploadImages = async (req, res) => {
         });
       }
       
+      // Compress before storage: catalog images were being stored and served
+      // as full-resolution originals (24+ MiB library), dominating every page
+      // load. Still images become webp q80 at max 1600px; GIFs pass through
+      // untouched to preserve animation. Filename extension and content type
+      // follow the actual stored encoding.
+      let finalData = fileData;
+      let finalMime = file.mimetype;
+      let finalName = file.filename;
+      if (detectedMime !== 'image/gif') {
+        try {
+          const pipeline = sharp(fileData, { failOn: 'none' }).rotate().resize({ width: 1600, withoutEnlargement: true });
+          const compressed = await pipeline.webp({ quality: 80 }).toBuffer();
+          if (compressed.length < fileData.length) {
+            finalData = compressed;
+            finalMime = 'image/webp';
+            finalName = file.filename.replace(/\.[^.]+$/, '') + '.webp';
+          }
+        } catch (compressError) {
+          // Compression is an optimization, never a reason to reject a valid upload.
+          console.error('Image compression failed, storing original:', compressError.message);
+        }
+      }
+
       // Save/Upsert to MongoDB Atlas
       await Image.findOneAndUpdate(
-        { name: file.filename },
+        { name: finalName },
         {
-          name: file.filename,
-          data: fileData,
-          contentType: file.mimetype,
-          size: file.size
+          name: finalName,
+          data: finalData,
+          contentType: finalMime,
+          size: finalData.length
         },
         { upsert: true, new: true }
       );
@@ -119,11 +143,11 @@ const uploadImages = async (req, res) => {
       }
 
       uploadedFiles.push({
-        name: file.filename,
+        name: finalName,
         originalName: file.originalname,
-        path: `/images/${file.filename}`,
-        size: file.size,
-        mimetype: file.mimetype
+        path: `/images/${finalName}`,
+        size: finalData.length,
+        mimetype: finalMime
       });
     }
 
