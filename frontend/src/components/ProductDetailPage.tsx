@@ -112,6 +112,18 @@ const ProductDetailPage: React.FC = () => {
         if (prod) {
           document.title = `${prod.name} — NutriNuts`;
           injectProductJsonLd(prod);
+          // Canonical link consolidation: the same product is reachable by
+          // both /product/<id> and /product/<slug>. Without a canonical,
+          // search engines split ranking signals across the duplicates.
+          const canonicalUrl = `${window.location.origin}/product/${prod.slug || prod._id || prod.id}`;
+          let link = document.getElementById('product-canonical') as HTMLLinkElement | null;
+          if (!link) {
+            link = document.createElement('link');
+            link.id = 'product-canonical';
+            link.rel = 'canonical';
+            document.head.appendChild(link);
+          }
+          link.href = canonicalUrl;
           // Use categoryId field for proper category matching
           const catId = prod.categoryId || null;
           const rel = await getRelatedProducts((prod._id || prod.id || '').toString(), catId, 12);
@@ -126,6 +138,7 @@ const ProductDetailPage: React.FC = () => {
     return () => {
       isActive = false;
       document.getElementById('product-jsonld')?.remove();
+      document.getElementById('product-canonical')?.remove();
     };
   }, [id]);
 
