@@ -673,6 +673,20 @@ const updateProduct = async (req, res) => {
       { new: true, runValidators: true }
     );
 
+    // Admin restock is the primary path that makes a sold-out product
+    // available again — fire pending restock signups when available stock
+    // moved from zero to positive. Fire-and-forget: notification must never
+    // fail the product update itself.
+    if (product && updateData.stockQuantity !== undefined) {
+      const wasAvailable = existingProduct.inStock && typeof existingProduct.getAvailableQuantity === 'function'
+        ? existingProduct.getAvailableQuantity() > 0
+        : false;
+      if (!wasAvailable) {
+        const { notifyBackInStock } = require('../utils/backInStock');
+        notifyBackInStock(product).catch(() => {});
+      }
+    }
+
     // Update category product counts if category changed
     const oldCategoryIdStr = oldCategoryId ? oldCategoryId.toString() : null;
     const newCategoryIdStr = updateData.categoryId ? updateData.categoryId.toString() : null;

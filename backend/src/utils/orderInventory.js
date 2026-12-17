@@ -7,6 +7,7 @@ const {
   restoreConsumedInventoryForItem,
 } = require('./inventory');
 const { sendEmail } = require('./email');
+const { notifyBackInStock } = require('./backInStock');
 const { escapeHtml } = require('./htmlEscape');
 
 // Notify admin users when a product's available stock drops to or below its
@@ -144,6 +145,9 @@ async function releaseOrderInventory(order) {
         const product = await Product.findById(productId);
         if (product && product.trackInventory) {
           await releaseInventoryForItem(product, item);
+          // A release can make a sold-out product available again — fire any
+          // pending restock signups. Never throws into the inventory path.
+          notifyBackInStock(await Product.findById(productId)).catch(() => {});
         }
       }
     } catch (inventoryError) {
@@ -169,6 +173,7 @@ async function restoreConsumedOrderInventory(order) {
         stockRestoreQuantity: item.quantity,
         reservationRestoreQuantity: 0,
       });
+      notifyBackInStock(await Product.findById(productId)).catch(() => {});
     } catch (inventoryError) {
       restoreErrors.push(inventoryError);
       console.error('Inventory restore error:', inventoryError);

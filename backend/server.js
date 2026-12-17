@@ -277,6 +277,7 @@ app.use('/api/admin/emails', bulkEmailRoutes);
 app.use('/api/export', exportRoutes);
 app.use('/api/payment-settings', paymentSettingsRoutes);
 app.use('/api/contact', contactRoutes);
+app.use('/api/back-in-stock', contactLimiter, require('./src/routes/backInStockRoutes'));
 app.use('/api/aboutus', aboutUsRoutes);
 const { publicRouter: couponPublicRoutes, adminRouter: couponAdminRoutes } = require('./src/routes/couponRoutes');
 app.use('/api/coupons', contactLimiter, couponPublicRoutes);

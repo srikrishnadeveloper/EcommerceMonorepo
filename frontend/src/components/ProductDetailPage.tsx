@@ -133,6 +133,9 @@ const ProductDetailPage: React.FC = () => {
   const [selectedColor, setSelectedColor] = useState<string>('black');
   const [selectedSize, setSelectedSize] = useState<SizeOption | null>(null);
   const [quantity, setQuantity] = useState<number>(1);
+  const [notifyEmail, setNotifyEmail] = useState('');
+  const [notifyStatus, setNotifyStatus] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
+  const [notifyMessage, setNotifyMessage] = useState('');
   const [isZoomed, setIsZoomed] = useState<boolean>(false);
   const [zoomPosition, setZoomPosition] = useState<ZoomPosition>({ x: 0, y: 0 });
   const [isDesktop, setIsDesktop] = useState<boolean>(false);
@@ -299,6 +302,37 @@ const ProductDetailPage: React.FC = () => {
 
   const handleQuantityChange = (change: number): void => {
     setQuantity(Math.max(1, quantity + change));
+  };
+
+  const handleNotifyMe = async () => {
+    const productId = (currentProduct?._id || currentProduct?.id || '').toString();
+    if (!productId) return;
+    const email = notifyEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setNotifyStatus('error');
+      setNotifyMessage('Enter a valid email address');
+      return;
+    }
+    setNotifyStatus('sending');
+    setNotifyMessage('');
+    try {
+      const res = await fetch('/api/back-in-stock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ productId, email }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        setNotifyStatus('done');
+        setNotifyMessage(data.message || "We'll email you when it's back");
+      } else {
+        setNotifyStatus('error');
+        setNotifyMessage(data.message || 'Could not save the signup — try again');
+      }
+    } catch {
+      setNotifyStatus('error');
+      setNotifyMessage('Network error — try again');
+    }
   };
 
   const handleAddToCart = async () => {
@@ -662,6 +696,42 @@ const ProductDetailPage: React.FC = () => {
                 >
                   Buy Now
                 </button>
+
+                {/* Back-in-stock capture: an out-of-stock product with no
+                    recovery path loses the sale AND the demand signal. Shown
+                    only when the selection is actually unavailable. */}
+                {!selectionInStock && currentProduct && (
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 lg:p-4">
+                    {notifyStatus === 'done' ? (
+                      <p className="text-sm text-green-700 font-medium">{notifyMessage}</p>
+                    ) : (
+                      <>
+                        <p className="text-sm text-gray-700 mb-2">Want to know when it's back?</p>
+                        <div className="flex gap-2">
+                          <input
+                            type="email"
+                            value={notifyEmail}
+                            onChange={(e) => { setNotifyEmail(e.target.value); if (notifyStatus === 'error') setNotifyStatus('idle'); }}
+                            placeholder="Your email"
+                            className="flex-1 min-w-0 rounded-md border border-gray-300 px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-amber-500"
+                            aria-label="Email for back-in-stock notification"
+                          />
+                          <button
+                            onClick={handleNotifyMe}
+                            disabled={notifyStatus === 'sending'}
+                            className="px-3 lg:px-4 py-2 rounded-md bg-black text-white text-sm font-medium hover:bg-gray-800 disabled:opacity-60 whitespace-nowrap"
+                          >
+                            {notifyStatus === 'sending' ? 'Saving…' : 'Notify me'}
+                          </button>
+                        </div>
+                        {notifyStatus === 'error' && notifyMessage && (
+                          <p className="text-xs text-red-600 mt-1.5">{notifyMessage}</p>
+                        )}
+                        <p className="text-xs text-gray-500 mt-1.5">One email when it's back — nothing else.</p>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           </div>
