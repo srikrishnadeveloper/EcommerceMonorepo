@@ -22,6 +22,7 @@ const {
   sendOrderCancellationEmail,
   sendDeliveryConfirmationEmail
 } = require('../utils/orderEmails');
+const { notifyOwner } = require('../utils/ownerNotify');
 
 const VALID_STATUS_TRANSITIONS = {
   pending: ['processing', 'shipped', 'cancelled'],
@@ -415,6 +416,20 @@ const updateOrderStatus = async (req, res) => {
     }
 
     await order.save();
+
+    // A cancelled paid order means the customer is owed money — the single
+    // most time-sensitive alert a store owner can get. Without this, refunds
+    // were only discoverable by chance in the admin panel.
+    if (status === 'cancelled' && order.cancellation?.refundStatus === 'pending') {
+      try {
+        notifyOwner({
+          subject: `Refund due — order #${order.orderNumber || order._id.toString().slice(-8)} (₹${(order.total || 0).toFixed(2)})`,
+          message: `Order #${order.orderNumber || order._id.toString().slice(-8)} was just cancelled after payment. A refund of up to ₹${(order.total || 0).toFixed(2)} is owed to the customer. Process it from the order detail panel.`,
+        });
+      } catch (e) {
+        console.error('refund-due owner notification failed:', e.message);
+      }
+    }
 
     // Send email notification to customer
     // Always send email if user has email (don't depend on notification preferences which might not be set)
