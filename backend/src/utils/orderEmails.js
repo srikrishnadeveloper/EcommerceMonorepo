@@ -370,7 +370,7 @@ const sendOrderCancellationEmail = async (user, order, reason) => {
       <div style="padding: 30px 20px;">
         <h2 style="color: #333;">Order Cancellation</h2>
         <p>Hi ${escapeHtml(user.name)},</p>
-        <p>Your order has been cancelled as requested.</p>
+        <p>Your order has been cancelled.</p>
         
         <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
           <h3>Order #${order._id.toString().slice(-8)}</h3>

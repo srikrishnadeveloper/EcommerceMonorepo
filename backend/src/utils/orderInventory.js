@@ -249,6 +249,28 @@ async function releaseStaleOrderReservations() {
       });
       await order.save();
       released += 1;
+
+      // Notify the customer: without this the order silently vanishes hours
+      // after checkout and the buyer has no idea why their tracking page
+      // shows cancelled. Email failure must never block the release itself.
+      try {
+        const { sendOrderCancellationEmail } = require('./orderEmails');
+        const populated = await order.populate('user', 'email name');
+        const recipient = populated.user?.email
+          ? populated.user
+          : order.guestEmail
+            ? { email: order.guestEmail, name: order.guestName || order.shippingAddress?.fullName || 'Customer' }
+            : null;
+        if (recipient) {
+          await sendOrderCancellationEmail(
+            recipient,
+            order,
+            'This order was not paid within the reservation window, so the held stock was released. If you still want these items, place a fresh order — nothing was charged.'
+          );
+        }
+      } catch (emailError) {
+        console.error(`Cancellation email failed for swept order ${order._id}:`, emailError.message);
+      }
     } catch (error) {
       console.error(`Failed to release stale inventory reservation for order ${order._id}:`, error);
     }
