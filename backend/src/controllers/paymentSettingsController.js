@@ -232,6 +232,31 @@ const submitUPITransaction = async (req, res) => {
 
     await order.save();
 
+    // Notify the owner immediately — a submitted UPI reference starts the
+    // verification race against the inventory-reservation expiry, and
+    // discovering it by polling the admin panel means orders die unverified.
+    try {
+      const { notifyOwner } = require('../utils/ownerNotify');
+      const { escapeHtml } = require('../utils/htmlEscape');
+      const orderNumber = order._id.toString().slice(-8);
+      const customerLabel = order.user?.name || order.guestName || order.guestEmail || 'Customer';
+      notifyOwner({
+        subject: `Payment to verify — order #${orderNumber} (₹${order.total.toFixed(2)})`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #333;">UPI payment awaiting verification</h2>
+            <p style="color: #666; font-size: 14px;">${escapeHtml(String(customerLabel))} submitted a transaction reference for order <strong>#${orderNumber}</strong>.</p>
+            <div style="background: #f8f8f8; border-radius: 8px; padding: 14px 16px; margin: 16px 0; font-size: 14px;">
+              <p style="margin: 4px 0;"><strong>Amount:</strong> ₹${order.total.toFixed(2)}</p>
+              <p style="margin: 4px 0;"><strong>Transaction ID:</strong> <code style="background: #eee; padding: 2px 6px; border-radius: 4px;">${escapeHtml(cleanTransactionId)}</code></p>
+            </div>
+            <p style="color: #888; font-size: 13px;">Verify it in your UPI app, then confirm in the admin panel — the inventory reservation expires if the order stays unverified.</p>
+          </div>
+        `,
+        message: `UPI payment submitted for verification — order #${orderNumber}`
+      });
+    } catch (_) {}
+
     res.status(200).json({
       success: true,
       message: 'UPI transaction ID submitted successfully. Your payment is pending verification.',
