@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import QRCode from 'qrcode';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { getGuestOrderToken, storeGuestOrderToken } from '../utils/guestOrder';
 
@@ -19,6 +20,7 @@ const UPIPaymentPage: React.FC = () => {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const [generatedQr, setGeneratedQr] = useState<string | null>(null);
 
   useEffect(() => {
     if (!order) {
@@ -46,13 +48,35 @@ const UPIPaymentPage: React.FC = () => {
     }
   };
 
-  // Auto-open UPI payment app when settings are loaded
+  // Auto-open UPI payment app when settings are loaded — mobile only. On
+  // desktop the upi:// protocol has no handler, so the redirect either
+  // silently no-ops or surfaces a confusing browser dialog; desktop users
+  // scan the generated QR instead.
   useEffect(() => {
     if (upiSettings?.upiId && order?.total && !loading) {
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (!isMobile) return;
       const upiLink = `upi://pay?pa=${upiSettings.upiId}&pn=${encodeURIComponent(upiSettings.merchantName || 'Store')}&am=${order.total}&cu=INR&tn=${encodeURIComponent(`Order ${order._id.slice(-8).toUpperCase()}`)}`;
       window.location.href = upiLink;
     }
   }, [upiSettings, order, loading]);
+
+  // Generate a scannable QR client-side from the exact-amount UPI link when
+  // the admin has not uploaded a static image. Without this, desktop
+  // shoppers had no scan path at all — a placeholder icon where the QR
+  // should be — and had to type the UPI id and exact amount by hand.
+  useEffect(() => {
+    let cancelled = false;
+    if (upiSettings?.upiId && order?.total && !upiSettings.qrCodeImage) {
+      const upiLink = `upi://pay?pa=${upiSettings.upiId}&pn=${encodeURIComponent(upiSettings.merchantName || 'Store')}&am=${order.total}&cu=INR&tn=${encodeURIComponent(`Order ${order._id.slice(-8).toUpperCase()}`)}`;
+      QRCode.toDataURL(upiLink, { width: 512, margin: 1, errorCorrectionLevel: 'M' })
+        .then((url) => { if (!cancelled) setGeneratedQr(url); })
+        .catch(() => { if (!cancelled) setGeneratedQr(null); });
+    } else {
+      setGeneratedQr(null);
+    }
+    return () => { cancelled = true; };
+  }, [upiSettings, order]);
 
   const copyUpiId = () => {
     if (upiSettings?.upiId) {
@@ -279,9 +303,9 @@ const UPIPaymentPage: React.FC = () => {
                 <div className="flex flex-col items-center">
                   {/* QR Code */}
                   <div className="bg-white p-3 sm:p-4 rounded-2xl border-2 border-gray-200 shadow-md mb-4 sm:mb-6">
-                    {upiSettings?.qrCodeImage ? (
+                    {(upiSettings?.qrCodeImage || generatedQr) ? (
                       <img
-                        src={upiSettings.qrCodeImage}
+                        src={upiSettings.qrCodeImage || generatedQr || ''}
                         alt="UPI QR Code"
                         className="w-56 h-56 sm:w-64 sm:h-64 lg:w-72 lg:h-72 object-contain"
                       />
