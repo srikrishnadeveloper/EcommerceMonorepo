@@ -1,5 +1,42 @@
 const ContactInquiry = require('../models/ContactInquiry');
 const mongoose = require('mongoose');
+const { sendEmail } = require('../utils/email');
+const { escapeHtml } = require('../utils/htmlEscape');
+
+// Operational alert for the owner, same rationale as order notifications:
+// without it the only way to discover a customer inquiry was polling the
+// admin panel. Fire-and-forget — a broken notification must never fail or
+// delay the customer's submission.
+const notifyOwnerOfInquiry = (inquiry) => {
+  (async () => {
+    try {
+      const recipient = process.env.ADMIN_NOTIFICATION_EMAIL || process.env.EMAIL_FROM || 'srikrishnawebdeveloper@gmail.com';
+      if (!recipient) return;
+      const preview = inquiry.message.length > 500 ? `${inquiry.message.slice(0, 500)}…` : inquiry.message;
+      const result = await sendEmail({
+        email: recipient,
+        subject: `Contact form: message from ${inquiry.name}`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #333;">New contact inquiry</h2>
+            <p style="color: #666; font-size: 14px;">
+              <strong>${escapeHtml(inquiry.name)}</strong> &middot; ${escapeHtml(inquiry.email)} &middot; ${escapeHtml(inquiry.phone)}
+              &middot; ${new Date(inquiry.createdAt || Date.now()).toLocaleString('en-IN')}
+            </p>
+            <div style="background: #f8f8f8; border-radius: 8px; padding: 14px 16px; margin: 16px 0; font-size: 14px; color: #333; white-space: pre-wrap;">${escapeHtml(preview)}</div>
+            <p style="color: #888; font-size: 13px;">Reply directly to the customer at ${escapeHtml(inquiry.email)}, or manage this inquiry in the admin panel.</p>
+          </div>
+        `,
+        message: `Contact inquiry from ${inquiry.name}`
+      });
+      if (result && result.success === false) {
+        console.error('Contact inquiry owner notification not sent:', result.error);
+      }
+    } catch (error) {
+      console.error('Contact inquiry owner notification failed:', error.message);
+    }
+  })();
+};
 
 const validInquiryId = (id) => mongoose.Types.ObjectId.isValid(id);
 const invalidInquiryId = (res) => res.status(400).json({ success: false, message: 'Invalid inquiry ID' });
@@ -36,6 +73,8 @@ exports.submitInquiry = async (req, res) => {
       phone: cleanPhone,
       message: cleanMessage
     });
+
+    notifyOwnerOfInquiry(inquiry);
 
     res.status(201).json({
       success: true,
