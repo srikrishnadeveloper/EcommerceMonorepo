@@ -62,6 +62,26 @@ exports.submitInquiry = async (req, res) => {
 
     notifyOwnerOfInquiry(inquiry);
 
+    // Acknowledge the customer — a submitted form that answers silence reads
+    // as broken even when it worked. Fire-and-forget: the inquiry is already
+    // stored and the owner notified, so email trouble must never fail this.
+    try {
+      const { sendEmail } = require('../utils/email');
+      const firstName = escapeHtml(cleanName.split(' ')[0] || 'there');
+      sendEmail({
+        email: cleanEmail,
+        subject: 'We received your message — NutriNuts',
+        html: `<div style="max-width: 560px; margin: 0 auto; font-family: 'Segoe UI', Tahoma, sans-serif;">
+          <div style="background: #1a1a1a; padding: 18px 24px;"><span style="color: #fff; font-size: 17px; font-weight: 600;">NutriNuts</span></div>
+          <div style="padding: 24px;">
+            <p style="font-size: 15px; color: #222;">Hi ${firstName},</p>
+            <p style="font-size: 14px; color: #444; line-height: 1.6;">Thanks for reaching out — your message is with us and we typically reply within one business day.</p>
+            <p style="font-size: 13px; color: #777; line-height: 1.6;">Your message:<br/><em style="color: #555;">${escapeHtml(cleanMessage.slice(0, 280))}${cleanMessage.length > 280 ? '…' : ''}</em></p>
+          </div>
+        </div>`,
+      }).catch(() => {});
+    } catch (_) {}
+
     res.status(201).json({
       success: true,
       message: 'Thank you for your message! We will get back to you soon.',
