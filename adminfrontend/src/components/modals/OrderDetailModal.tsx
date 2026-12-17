@@ -1,4 +1,5 @@
 import { getApiBase } from '../../services/api';
+import InvoicePrintView from '../InvoicePrintView';
 import React, { useState, useEffect } from 'react';
 import { Button } from '../ui/button';
 import toast from 'react-hot-toast';
@@ -17,7 +18,8 @@ import {
   XCircle,
   AlertCircle,
   ExternalLink,
-  Copy
+  Copy,
+  Printer
 } from 'lucide-react';
 
 interface Order {
@@ -356,14 +358,25 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               Placed on {formatDate(order.createdAt)}
             </p>
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={onClose}
-            className="text-muted-foreground hover:text-foreground"
-          >
-            <X className="h-5 w-5" />
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5"
+              title="Print the invoice / packing slip for this order"
+            >
+              <Printer className="h-4 w-4" /> Invoice
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onClose}
+              className="text-muted-foreground hover:text-foreground"
+            >
+              <X className="h-5 w-5" />
+            </Button>
+          </div>
         </div>
 
         {/* Content */}
@@ -891,6 +904,7 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
           </div>
         </div>
       )}
+    <InvoicePrintView order={order} />
     </div>
   );
 };
