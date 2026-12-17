@@ -215,6 +215,11 @@ async function releaseStaleOrderReservations() {
     paymentStatus: 'unpaid',
     inventoryReserved: true,
     inventoryUpdated: { $ne: true },
+    // NEVER sweep orders whose UPI transaction id has been submitted: the
+    // customer has already paid real money and a human verification taking
+    // hours is the NORMAL case — the verify endpoint rejects cancelled
+    // orders, so sweeping here strands paid money with no refund path.
+    'paymentInfo.status': { $ne: 'pending_verification' },
     $or: [
       { inventoryReservedAt: { $lt: cutoff } },
       { inventoryReservedAt: { $exists: false }, createdAt: { $lt: cutoff } },
