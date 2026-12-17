@@ -9,11 +9,11 @@ const {
   logout
 } = require('../controllers/adminAuthController');
 const { protectAdmin, requireSuperAdmin } = require('../middleware/adminAuth');
-const { authLimiter } = require('../middleware/rateLimiter');
 
-// Public routes. The login was the one auth surface with no rate limit —
-// unlimited brute force against the panel that controls refunds and orders.
-router.post('/login', authLimiter, login);
+// Public routes. Rate limiting lives at the server level (server.js applies
+// authLimiter to /api/admin-auth/login) — do not add it here too: passing two
+// limiter instances double-counts every attempt and halves the real budget.
+router.post('/login', login);
 
 // Protected routes (all admins)
 router.get('/me', protectAdmin, getMe);
