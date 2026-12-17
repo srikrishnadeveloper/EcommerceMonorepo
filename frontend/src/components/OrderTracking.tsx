@@ -333,7 +333,18 @@ const OrderTracking: React.FC = () => {
             server-side for both guests and registered customers. */}
         {trackingData.order.status === ('delivered' as any) && (
           <div className="border border-gray-200 rounded-sm lg:rounded-lg p-3 sm:p-4 lg:p-5 mb-3 sm:mb-4 lg:mb-6">
-            {returnState === 'submitted' ? (
+            {(trackingData as any).order?.returnRequest?.requested && returnState !== 'submitted' ? (
+              <div>
+                <p className="text-sm lg:text-base font-medium text-gray-900">
+                  Return request {(trackingData as any).order.returnRequest.status === 'pending' ? 'under review' : (trackingData as any).order.returnRequest.status}
+                </p>
+                <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
+                  {(trackingData as any).order.returnRequest.status === 'pending'
+                    ? 'The store will email you the decision — approved returns include pickup or drop-off instructions.'
+                    : 'Check your email for the details of the decision.'}
+                </p>
+              </div>
+            ) : returnState === 'submitted' ? (
               <div>
                 <p className="text-sm lg:text-base font-medium text-gray-900">Return request submitted</p>
                 <p className="text-xs sm:text-sm text-gray-600 mt-0.5">The store will review it and email you the decision — approved returns include pickup or drop-off instructions.</p>
