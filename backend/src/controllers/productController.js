@@ -173,14 +173,53 @@ const getAllProducts = async (req, res) => {
     // Calculate pagination
     const skip = (pageNumber - 1) * pageSize;
 
-    // Execute query with pagination
-    const products = await Product.find(filter)
-      .sort(sortObj)
-      .skip(skip)
-      .limit(pageSize);
+    // Relevance ordering for active searches. Without this, matching products
+    // come back in createdAt order — searching "almond" ranked a mixed-fruits
+    // bundle (description match) above every almond-named product. Name hits
+    // outrank category/tag hits, which outrank description-only hits; a
+    // contiguous phrase hit in the name is the strongest signal. Scored in JS
+    // because the catalog is small (hundreds at most) and MongoDB-version
+    // independent — regex scoring in aggregation needs 4.4+ semantics we can't
+    // guarantee on every deployment target. Cap the scoring scan so a
+    // pathological match-everything query can't drag unbounded work into memory.
+    const explicitNonRelevanceSort = req.query.sort && req.query.sort !== 'relevance';
+    let products;
+    let total;
+    if (search && !explicitNonRelevanceSort) {
+      const SCORE_SCAN_CAP = 500;
+      const tokens = search.trim().split(/\s+/).filter(Boolean).slice(0, 8).map((t) => t.toLowerCase());
+      const phrase = search.trim().toLowerCase();
+      const candidates = await Product.find(filter).limit(SCORE_SCAN_CAP).lean();
+      const scoreOf = (p) => {
+        const name = (p.name || '').toLowerCase();
+        const desc = (p.description || '').toLowerCase();
+        const cat = (p.category || '').toLowerCase();
+        const tags = (Array.isArray(p.tags) ? p.tags.join(' ') : '').toLowerCase();
+        let score = 0;
+        if (phrase && name.includes(phrase)) score += 10;
+        for (const token of tokens) {
+          if (name.includes(token)) score += 4;
+          else if (cat.includes(token)) score += 2;
+          else if (tags.includes(token)) score += 2;
+          else if (desc.includes(token)) score += 1;
+        }
+        return score;
+      };
+      const scored = candidates
+        .map((p) => ({ p, score: scoreOf(p) }))
+        .sort((a, b) => b.score - a.score || String(a.p._id).localeCompare(String(b.p._id)));
+      total = await Product.countDocuments(filter);
+      products = scored.slice(skip, skip + pageSize).map((r) => r.p);
+    } else {
+      // Execute query with pagination
+      products = await Product.find(filter)
+        .sort(sortObj)
+        .skip(skip)
+        .limit(pageSize);
 
-    // Get total count for pagination
-    const total = await Product.countDocuments(filter);
+      // Get total count for pagination
+      total = await Product.countDocuments(filter);
+    }
     const totalPages = Math.ceil(total / pageSize);
 
     // Get price range for filters
@@ -207,7 +246,7 @@ const getAllProducts = async (req, res) => {
       ]);
       const countMap = new Map(counts.map((c) => [c._id.toString(), c.count]));
       enrichedProducts = products.map((p) => {
-        const obj = p.toObject();
+        const obj = typeof p.toObject === 'function' ? p.toObject() : { ...p };
         obj.backInStockSignups = countMap.get(p._id.toString()) || 0;
         return obj;
       });
