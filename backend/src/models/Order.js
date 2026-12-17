@@ -363,6 +363,8 @@ orderSchema.index({ guestEmail: 1 });
 orderSchema.index({ createdAt: -1 });
 // Admin filtering by fulfillment/payment state.
 orderSchema.index({ status: 1, createdAt: -1 });
+// The review-request sweeper scans delivered orders by delivery date hourly.
+orderSchema.index({ status: 1, 'shippingInfo.actualDelivery': 1 });
 
 const Order = mongoose.model('Order', orderSchema);
 

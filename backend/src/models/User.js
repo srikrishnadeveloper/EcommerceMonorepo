@@ -127,6 +127,9 @@ const userSchema = new mongoose.Schema({
 
 // Index for faster cart item lookups/updates by product
 userSchema.index({ 'cart.product': 1 });
+// The abandoned-cart sweeper filters on cartUpdatedAt hourly — without this
+// index every sweep is a full collection scan.
+userSchema.index({ cartUpdatedAt: 1 });
 
 userSchema.pre('save', async function() {
   if (!this.isModified('password')) return;
