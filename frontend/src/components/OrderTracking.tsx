@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import orderService from '../services/orderService';
 import { getGuestOrderToken, storeGuestOrderToken } from '../utils/guestOrder';
 import { handleImageError, getImageUrl } from '../utils/imageUrl';
+import OrderInvoicePrint from './OrderInvoicePrint';
 
 interface TrackingStep {
   status: string;
@@ -40,6 +41,10 @@ interface OrderTrackingData {
     paymentStatus?: string;
     paymentMethod?: string;
     paymentSubmitted?: boolean;
+    subtotal?: number;
+    shipping?: number;
+    discount?: number;
+    couponCode?: string;
   };
   tracking: TrackingStep[];
   shippingInfo?: {
@@ -182,9 +187,20 @@ const OrderTracking: React.FC = () => {
             <h1 className="text-lg sm:text-xl lg:text-2xl xl:text-3xl font-semibold text-black">
               Order #{trackingData.order._id.slice(-8)}
             </h1>
-            <span className={`px-2.5 lg:px-3 py-1 lg:py-1.5 rounded lg:rounded-md text-xs lg:text-sm font-medium self-start ${getStatusColor(trackingData.order.status, true)}`}>
-              {trackingData.order.status.charAt(0).toUpperCase() + trackingData.order.status.slice(1)}
-            </span>
+            <div className="flex items-center gap-2 self-start">
+              <span className={`px-2.5 lg:px-3 py-1 lg:py-1.5 rounded lg:rounded-md text-xs lg:text-sm font-medium ${getStatusColor(trackingData.order.status, true)}`}>
+                {trackingData.order.status.charAt(0).toUpperCase() + trackingData.order.status.slice(1)}
+              </span>
+              {trackingData.order.status !== 'cancelled' && (
+                <button
+                  onClick={() => window.print()}
+                  className="px-2.5 lg:px-3 py-1 lg:py-1.5 border border-gray-300 rounded lg:rounded-md text-xs lg:text-sm font-medium text-gray-700 hover:bg-gray-50"
+                  title="Print or save the invoice for this order"
+                >
+                  Invoice
+                </button>
+              )}
+            </div>
           </div>
           
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 lg:gap-6 text-xs sm:text-sm lg:text-base">
@@ -439,6 +455,7 @@ const OrderTracking: React.FC = () => {
           </Link>
         </div>
       </div>
+    <OrderInvoicePrint order={trackingData.order} />
     </div>
   );
 };

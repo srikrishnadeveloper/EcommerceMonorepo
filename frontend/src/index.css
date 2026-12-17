@@ -858,3 +858,20 @@ html, body {
 .nn-shop-page .text-yellow-400 {
   color: #d99b22 !important;
 }
+
+/* Invoice printing: only the invoice markup is visible to print media. */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .invoice-print, .invoice-print * {
+    visibility: visible;
+  }
+  .invoice-print {
+    display: block !important;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+}

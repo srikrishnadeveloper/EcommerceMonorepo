@@ -57,6 +57,12 @@ function buildOrderTrackingPayload(order) {
       paymentStatus: order.paymentStatus,
       paymentMethod: order.paymentInfo?.method || null,
       paymentSubmitted: Boolean(order.paymentInfo?.upiTransactionId),
+      // Invoice fields — the customer's own order data, needed for the
+      // printable invoice on the tracking page.
+      subtotal: order.subtotal,
+      shipping: order.shipping,
+      discount: order.discount,
+      couponCode: order.couponCode,
     },
     tracking: trackingTimeline,
     shippingInfo: order.shippingInfo
