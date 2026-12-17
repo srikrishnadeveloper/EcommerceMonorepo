@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getImageUrl } from '../utils/imageUrl';
 
 interface Value {
   icon: string;
@@ -117,15 +118,7 @@ const AboutUs: React.FC = () => {
     return null;
   }
 
-  const resolveImage = (img: string) => {
-    if (!img) return '';
-    if (img.startsWith('http')) return img;
-    if (img.startsWith('/images/')) return img;
-    // Has leading slash but no /images/ prefix
-    if (img.startsWith('/')) return `/images${img}`;
-    // Bare filename
-    return `/images/${img}`;
-  };
+  const resolveImage = (img: string) => getImageUrl(img);
 
   return (
     <div className="min-h-screen bg-white" style={{ fontFamily: "'Albert Sans', sans-serif" }}>

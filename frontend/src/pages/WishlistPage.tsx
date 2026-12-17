@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import { getImageUrl } from '../utils/imageUrl';
 import { Link } from 'react-router-dom';
 import wishlistService from '../services/wishlistService';
 import cartService from '../services/cartService';
@@ -6,13 +7,7 @@ import { Product, Color } from '../types';
 
 // Utilities
 const getPid = (p: Partial<Product> | null | undefined): string => String((p && ((p as any)._id || (p as any).id)) || '');
-const resolveImageSrc = (raw?: string): string => {
-  const src = (raw || '').trim();
-  if (!src) return '/images/placeholder.svg';
-  if (/^https?:\/\//i.test(src)) return src;
-  if (src.startsWith('/api/images/') || src.startsWith('/images/')) return src;
-  return `/images/${src.replace(/^\/?/, '')}`;
-};
+const resolveImageSrc = (raw?: string): string => getImageUrl(raw);
 
 const getActivePrice = (product: Product, idx: number): number => {
   const vp = (product as any).variantPrices as number[] | undefined;

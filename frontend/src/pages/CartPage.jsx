@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { getImageUrl } from '../utils/imageUrl';
 import { Link, useNavigate } from 'react-router-dom';
 import cartService from '../services/cartService';
 import Toast from '../components/Toast';
@@ -138,7 +139,7 @@ const CartPage = () => {
                         {/* Image */}
                         <div className="relative w-16 h-16 flex-shrink-0 rounded-lg overflow-hidden border border-gray-200 bg-gray-50">
                           <img loading="lazy"
-                            src={(item.product.images && item.product.images[0]) || '/images/placeholder.jpg'}
+                            src={getImageUrl(item.product.images && item.product.images[0])}
                             alt={item.product.name}
                             className="absolute inset-0 w-full h-full object-cover"
                           />
@@ -199,7 +200,7 @@ const CartPage = () => {
                         {/* Image */}
                         <div className="relative w-20 h-20 lg:w-24 lg:h-24 rounded-lg overflow-hidden border border-gray-200">
                           <img loading="lazy"
-                            src={(item.product.images && item.product.images[0]) || '/images/placeholder.jpg'}
+                            src={getImageUrl(item.product.images && item.product.images[0])}
                             alt={item.product.name}
                             className="absolute inset-0 w-full h-full object-cover"
                           />

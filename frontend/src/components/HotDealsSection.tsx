@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { getImageUrl } from '../utils/imageUrl';
 import { useNavigate } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { Product } from '../types';
@@ -86,18 +87,7 @@ const DealCard: React.FC<DealCardProps> = ({ deal, onColorSelect, onCloseDeal })
   // Check if this product has color variants
   const hasColors = deal.colors && deal.colors.length > 0;
   // Normalize and sanitize image URL from product data
-  const resolveImageSrc = (raw?: string): string => {
-    const src = (raw || '').trim();
-    if (!src) return '/images/placeholder.svg';
-    // If absolute URL, return as-is
-    if (/^https?:\/\//i.test(src)) return src;
-    // If already points to API images or proper root images path, keep
-    if (src.startsWith('/api/images/')) return src;
-    // Ensure it starts with /images/
-    if (src.startsWith('/images/')) return src;
-    // Handle values like 'images/...' or filename only
-    return `/images/${src.replace(/^\/?/, '')}`;
-  };
+  const resolveImageSrc = (raw?: string): string => getImageUrl(raw);
 
   const handleImageError = (e: React.SyntheticEvent<HTMLImageElement, Event>): void => {
     const target = e.target as HTMLImageElement;
