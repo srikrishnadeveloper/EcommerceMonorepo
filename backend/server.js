@@ -18,7 +18,7 @@ const AppError = require('./src/utils/appError');
 const globalErrorHandler = require('./src/controllers/errorController');
 const { releaseStaleOrderReservations } = require('./src/utils/orderInventory');
 const { resumeInterruptedCampaigns } = require('./src/utils/emailCampaignProcessor');
-const { apiLimiter, authLimiter, createAccountLimiter, passwordResetLimiter, otpLimiter, contactLimiter, orderLimiter, guestRecoveryLimiter, paymentLimiter, reviewLimiter, searchLimiter } = require('./src/middleware/rateLimiter');
+const { apiLimiter, authLimiter, createAccountLimiter, passwordResetLimiter, otpLimiter, contactLimiter, backInStockLimiter, orderLimiter, guestRecoveryLimiter, paymentLimiter, reviewLimiter, searchLimiter } = require('./src/middleware/rateLimiter');
 const mongoSanitize = require('./src/middleware/mongoSanitize');
 
 const app = express();
@@ -277,7 +277,7 @@ app.use('/api/admin/emails', bulkEmailRoutes);
 app.use('/api/export', exportRoutes);
 app.use('/api/payment-settings', paymentSettingsRoutes);
 app.use('/api/contact', contactRoutes);
-app.use('/api/back-in-stock', contactLimiter, require('./src/routes/backInStockRoutes'));
+app.use('/api/back-in-stock', backInStockLimiter, require('./src/routes/backInStockRoutes'));
 app.use('/api/aboutus', aboutUsRoutes);
 const { publicRouter: couponPublicRoutes, adminRouter: couponAdminRoutes } = require('./src/routes/couponRoutes');
 app.use('/api/coupons', contactLimiter, couponPublicRoutes);

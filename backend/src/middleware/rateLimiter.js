@@ -113,6 +113,21 @@ const contactLimiter = rateLimit({
   keyGenerator: proxiedKeyGenerator
 });
 
+// Limiter for back-in-stock signups. Deliberately separate from the contact
+// limiter: sharing a budget meant a shopper who sent a contact message could
+// burn the signup quota, and the failure copy named the wrong feature.
+const backInStockLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  message: {
+    success: false,
+    message: 'Too many notification signups, please try again later'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: proxiedKeyGenerator
+});
+
 // Limiter for order creation
 // Guest order recovery emails cost real money per send and the endpoint is
 // public by design — keep the quota tight so it cannot become a mail bomb.
@@ -201,6 +216,7 @@ module.exports = {
   passwordResetLimiter,
   otpLimiter,
   contactLimiter,
+  backInStockLimiter,
   orderLimiter,
   guestRecoveryLimiter,
   paymentLimiter,
