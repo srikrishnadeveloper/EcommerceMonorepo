@@ -380,7 +380,7 @@ const verifyUPIPayment = async (req, res) => {
           `<tr>
             <td style="padding: 12px; border-bottom: 1px solid #e5e7eb;">${escapeHtml(item.name)}</td>
             <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: center;">${item.quantity}</td>
-            <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right;">₹${item.itemTotal.toFixed(2)}</td>
+            <td style="padding: 12px; border-bottom: 1px solid #e5e7eb; text-align: right;">₹${(item.itemTotal ?? (item.price || 0) * (item.quantity || 1)).toFixed(2)}</td>
           </tr>`
         ).join('');
 
