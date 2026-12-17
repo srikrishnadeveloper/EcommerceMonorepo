@@ -420,6 +420,14 @@ const cancelMyOrder = async (req, res) => {
       await order.save();
     }
     await releaseRedemptionForOrder(order);
+    // Confirmation email — a cancellation with no written record leaves the
+    // customer unsure whether the click worked. Fire-and-forget: email failure
+    // must never fail the cancellation.
+    try {
+      const { sendOrderCancellationEmail } = require('../utils/orderEmails');
+      const recipient = { name: req.user.name || order.shippingAddress?.fullName || 'Customer', email: req.user.email };
+      if (recipient.email) sendOrderCancellationEmail(recipient, order, 'Cancelled at your request').catch(() => {});
+    } catch (_) {}
     return res.status(200).json({ success: true, data: order });
   } catch (error) {
     console.error('Cancel order error:', error);
@@ -458,6 +466,11 @@ const cancelGuestOrder = async (req, res) => {
       await order.save();
     }
     await releaseRedemptionForOrder(order);
+    try {
+      const { sendOrderCancellationEmail } = require('../utils/orderEmails');
+      const recipient = { name: order.shippingAddress?.fullName || 'Customer', email: order.guestEmail };
+      if (recipient.email) sendOrderCancellationEmail(recipient, order, 'Cancelled at your request').catch(() => {});
+    } catch (_) {}
     const responseOrder = order.toObject();
     delete responseOrder.guestAccessTokenHash;
     return res.status(200).json({ success: true, data: responseOrder });
