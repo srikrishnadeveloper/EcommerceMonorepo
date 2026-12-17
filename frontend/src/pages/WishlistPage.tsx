@@ -49,13 +49,18 @@ const WishlistCard: React.FC<WishlistCardProps> = ({
     <div className="group rounded-lg lg:rounded-xl border border-gray-200 bg-white overflow-hidden hover:shadow-md transition-shadow">
       {/* Image */}
       <Link to={`/product/${pid}`} className="block bg-gray-50">
-        <div className="w-full aspect-[4/5] overflow-hidden">
+        <div className="w-full aspect-[4/5] overflow-hidden relative">
           <img onError={handleImageError}
             src={resolveImageSrc(activeImage)}
             alt={product.name}
             className="w-full h-full object-cover"
             loading="lazy"
           />
+          {product.inStock === false && (
+            <div className="absolute inset-0 bg-white/60 flex items-center justify-center">
+              <span className="bg-gray-900 text-white text-xs font-medium px-2.5 py-1 rounded-full">Out of stock</span>
+            </div>
+          )}
         </div>
       </Link>
 
@@ -95,12 +100,12 @@ const WishlistCard: React.FC<WishlistCardProps> = ({
           <button
             type="button"
             onClick={() => onAddToCart(pid)}
-            disabled={inCart}
+            disabled={inCart || product.inStock === false}
             className={`flex-1 py-1.5 lg:py-2 px-3 lg:px-4 rounded-md text-xs lg:text-sm font-medium transition-colors ${
-              inCart ? 'bg-gray-200 text-gray-600 cursor-not-allowed' : 'bg-black text-white hover:bg-gray-800'
+              inCart || product.inStock === false ? 'bg-gray-200 text-gray-600 cursor-not-allowed' : 'bg-black text-white hover:bg-gray-800'
             }`}
           >
-            {inCart ? 'In Cart' : 'Add to Cart'}
+            {inCart ? 'In Cart' : product.inStock === false ? 'Out of stock' : 'Add to Cart'}
           </button>
           <button
             type="button"
