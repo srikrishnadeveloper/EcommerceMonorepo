@@ -365,6 +365,21 @@ const updateOrderStatus = async (req, res) => {
     }
 
     if (status === 'delivered') {
+      // processing→delivered is a legal direct transition that skips 'shipped'
+      // — and shipping is the only place inventory was consumed. Without this,
+      // a directly-delivered order left its reservation locked forever:
+      // terminal state, units permanently unpurchasable, invisible shrink.
+      if (!order.inventoryUpdated && order.inventoryReserved) {
+        try {
+          await consumeOrderInventory(order);
+          order.inventoryUpdated = true;
+        } catch (inventoryError) {
+          return res.status(409).json({
+            success: false,
+            message: `Cannot deliver order because inventory finalization failed: ${inventoryError.message}`
+          });
+        }
+      }
       // Set delivery info
       if (!order.shippingInfo) order.shippingInfo = {};
       order.shippingInfo.actualDelivery = new Date();
