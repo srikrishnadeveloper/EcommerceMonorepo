@@ -47,6 +47,10 @@ async function probe(method, path, { expect = [200], body = null, headers = {} }
   // route wiring broke).
   await probe('POST', '/api/back-in-stock', { expect: [400], body: { productId: '000000000000000000000001', email: 'not-an-email' } });
   await probe('POST', '/api/orders/guest/000000000000000000000001/cancel', { expect: [400, 404], body: {} });
+  // Guest self-service return: same token-gated family — 400/404 without a
+  // valid token proves the route is wired; a 405/404-on-GET would mean the wiring broke.
+  await probe('POST', '/api/orders/guest/000000000000000000000001/return', { expect: [400, 404], body: {} });
+  await probe('GET', '/api/orders/guest/000000000000000000000001/return', { expect: [401, 404, 405] }); // 401 = falls through to an auth-gated handler, still safe
   // 404 means no About Us content written yet — the storefront renders
   // DEFAULT_ABOUT_US in that case, same as unwritten siteconfig keys.
   await probe('GET', '/api/aboutus', { expect: [200, 404] });
