@@ -9,9 +9,11 @@ const {
   logout
 } = require('../controllers/adminAuthController');
 const { protectAdmin, requireSuperAdmin } = require('../middleware/adminAuth');
+const { authLimiter } = require('../middleware/rateLimiter');
 
-// Public routes
-router.post('/login', login);
+// Public routes. The login was the one auth surface with no rate limit —
+// unlimited brute force against the panel that controls refunds and orders.
+router.post('/login', authLimiter, login);
 
 // Protected routes (all admins)
 router.get('/me', protectAdmin, getMe);
