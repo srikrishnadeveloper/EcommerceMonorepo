@@ -2,6 +2,8 @@ const Review = require('../models/Review');
 const Product = require('../models/Product');
 const Order = require('../models/Order');
 const mongoose = require('mongoose');
+const { notifyOwner } = require('../utils/ownerNotify');
+const { escapeHtml } = require('../utils/htmlEscape');
 
 const validRating = (value) => Number.isInteger(value) && value >= 1 && value <= 5;
 const validReviewText = (value, maxLength, required = false) => {
@@ -179,6 +181,23 @@ const createReview = async (req, res) => {
     });
 
     await review.populate('user', 'name');
+
+    if (!isVerifiedPurchase) {
+      const reviewerName = review.user?.name || 'A customer';
+      notifyOwner({
+        subject: `Review awaiting moderation — ${rating}/5 on a product`,
+        html: `
+          <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+            <h2 style="color: #333;">Review needs your approval</h2>
+            <p style="color: #666; font-size: 14px;">${escapeHtml(reviewerName)} left a ${rating}/5 review that is hidden until you approve it in the admin panel.</p>
+            ${title ? `<p style="font-size: 14px;"><strong>${escapeHtml(String(title).slice(0, 200))}</strong></p>` : ''}
+            <div style="background: #f8f8f8; border-radius: 8px; padding: 14px 16px; margin: 16px 0; font-size: 14px; color: #333; white-space: pre-wrap;">${escapeHtml(String(comment || '').slice(0, 800))}</div>
+            <p style="color: #888; font-size: 13px;">Approve or reject it in the admin panel under Reviews.</p>
+          </div>
+        `,
+        message: `Review awaiting moderation (${rating}/5)`
+      });
+    }
 
     res.status(201).json({
       success: true,

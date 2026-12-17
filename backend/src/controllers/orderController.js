@@ -10,6 +10,8 @@ const { validateOrderInventory } = require('../utils/inventory');
 const { createOrderWithInventory, releaseOrderInventory } = require('../utils/orderInventory');
 const { isNonEmptyString, isObjectIdString } = require('../utils/inputValidation');
 const { redeemCoupon, releaseRedemption, releaseRedemptionForOrder } = require('../utils/coupons');
+const { notifyOwner } = require('../utils/ownerNotify');
+const { escapeHtml } = require('../utils/htmlEscape');
 
 
 const roundMoney = (value) => Math.round(value * 100) / 100;
@@ -665,6 +667,20 @@ const requestReturn = async (req, res) => {
     });
 
     await order.save();
+
+    const orderNumber = order._id.toString().slice(-8);
+    notifyOwner({
+      subject: `Return requested for order #${orderNumber}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #333;">Return request</h2>
+          <p style="color: #666; font-size: 14px;">Order <strong>#${orderNumber}</strong> — a customer has requested a return.</p>
+          <div style="background: #f8f8f8; border-radius: 8px; padding: 14px 16px; margin: 16px 0; font-size: 14px; color: #333; white-space: pre-wrap;">${escapeHtml(message.trim().slice(0, 800))}</div>
+          <p style="color: #888; font-size: 13px;">Approve or reject it in the admin panel — approved returns restock inventory automatically.</p>
+        </div>
+      `,
+      message: `Return requested for order #${orderNumber}`
+    });
 
     return res.status(200).json({
       success: true,
