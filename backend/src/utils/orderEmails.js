@@ -469,6 +469,8 @@ const sendAdminNewOrderNotification = async (order) => {
   const customerName = order.user?.name || order.guestInfo?.name || 'Guest';
   const customerEmail = order.user?.email || order.guestInfo?.email || '';
   try {
+    // Everything inside the try, template construction included: a malformed
+    // order shape must degrade to a log line, never break the caller.
     await sendEmail({
       email: recipient,
       subject: `New order #${orderNumber} — \u20B9${order.total.toFixed(2)} (${(order.items || []).length} item${(order.items || []).length === 1 ? '' : 's'})`,
