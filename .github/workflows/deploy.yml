@@ -87,6 +87,7 @@ jobs:
           node scripts/smoke-siteconfig-redaction.js
           node scripts/smoke-payment-lifecycle.js
           node scripts/smoke-api-surface.js
+          node scripts/smoke-rate-limit-keying.js
           echo "Backend smoke test passed"
 
       # Verify Frontend builds
