@@ -214,12 +214,19 @@ const sendOrderConfirmationEmail = async (user, order, options = {}) => {
     </html>
   `;
   
-  return await sendEmail({
+  const result = await sendEmail({
     email: user.email,
     subject,
     html,
     message: `Thank you for your order! Order #${order._id.toString().slice(-8)} has been confirmed.`
   });
+
+  // Customer confirmation succeeded — alert the owner. Embedded here rather
+  // than at the three creation call sites so future order paths can never
+  // forget it; self-isolating so an admin-copy failure can't affect the
+  // customer outcome.
+  await sendAdminNewOrderNotification(order);
+  return result;
 };
 
 // Order status update email
@@ -440,11 +447,61 @@ const sendDeliveryConfirmationEmail = async (user, order) => {
   });
 };
 
+// Operational alert for the owner. Without this the only way to discover a
+// new order was polling the admin panel — fulfillment latency depended on how
+// often someone happened to look. Recipient is ADMIN_NOTIFICATION_EMAIL, or
+// the sender mailbox itself as a sensible single-owner fallback. Failures are
+// logged and swallowed: a customer must never lose their confirmation because
+// the admin copy broke.
+const sendAdminNewOrderNotification = async (order) => {
+  // Falls back to the same default sender mailbox email.js uses, so the
+  // notification can't silently never send on an unconfigured deployment.
+  const recipient = process.env.ADMIN_NOTIFICATION_EMAIL || process.env.EMAIL_FROM || 'srikrishnawebdeveloper@gmail.com';
+  if (!recipient) return;
+  const orderNumber = order._id.toString().slice(-8);
+  const itemRows = (order.items || []).map((item) =>
+    `<tr>
+      <td style="padding: 6px 8px; border-bottom: 1px solid #eee; font-size: 14px;">${escapeHtml(item.name)}</td>
+      <td style="padding: 6px 8px; border-bottom: 1px solid #eee; font-size: 14px; text-align: center;">${item.quantity}</td>
+      <td style="padding: 6px 8px; border-bottom: 1px solid #eee; font-size: 14px; text-align: right;">\u20B9${(item.itemTotal || item.price * item.quantity).toFixed(2)}</td>
+    </tr>`
+  ).join('');
+  const customerName = order.user?.name || order.guestInfo?.name || 'Guest';
+  const customerEmail = order.user?.email || order.guestInfo?.email || '';
+  try {
+    await sendEmail({
+      email: recipient,
+      subject: `New order #${orderNumber} — \u20B9${order.total.toFixed(2)} (${(order.items || []).length} item${(order.items || []).length === 1 ? '' : 's'})`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #333;">New order received</h2>
+          <p style="color: #666; font-size: 14px;">
+            <strong>#${orderNumber}</strong> &middot; ${escapeHtml(customerName)}${customerEmail ? ` &middot; ${escapeHtml(customerEmail)}` : ''}
+            &middot; ${new Date(order.createdAt || Date.now()).toLocaleString('en-IN')}
+          </p>
+          <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
+            ${itemRows}
+            <tr>
+              <td colspan="2" style="padding: 10px 8px; font-weight: 600; font-size: 15px;">Total</td>
+              <td style="padding: 10px 8px; font-weight: 600; font-size: 15px; text-align: right;">\u20B9${order.total.toFixed(2)}</td>
+            </tr>
+          </table>
+          <p style="color: #666; font-size: 14px;">Payment: ${escapeHtml(order.paymentInfo?.method || 'pending')} &middot; Status: ${escapeHtml(order.status || 'pending')}</p>
+        </div>
+      `,
+      message: `New order #${orderNumber}`
+    });
+  } catch (error) {
+    console.error(`Admin order notification failed for #${orderNumber}:`, error.message);
+  }
+};
+
 module.exports = {
   getSiteBranding,
   sendOrderConfirmationEmail,
   sendOrderStatusUpdateEmail,
   sendShippingNotificationEmail,
   sendOrderCancellationEmail,
-  sendDeliveryConfirmationEmail
+  sendDeliveryConfirmationEmail,
+  sendAdminNewOrderNotification
 };
