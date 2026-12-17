@@ -651,10 +651,10 @@ const OrderManagement: React.FC = () => {
 
         {/* Table */}
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <table className="w-full min-w-[960px]">
             <thead className="bg-muted/50 border-b border-border">
               <tr>
-                <th className="text-left py-3 px-6">
+                <th className="text-left py-3 px-4">
                   <input
                     type="checkbox"
                     checked={selectedOrders.length === orders.length && orders.length > 0}
@@ -662,14 +662,14 @@ const OrderManagement: React.FC = () => {
                     className="rounded border-border"
                   />
                 </th>
-                <th className="text-left py-3 px-6 text-sm font-medium text-muted-foreground">Order ID</th>
-                <th className="text-left py-3 px-6 text-sm font-medium text-muted-foreground">Customer</th>
-                <th className="text-left py-3 px-6 text-sm font-medium text-muted-foreground">Items</th>
-                <th className="text-left py-3 px-6 text-sm font-medium text-muted-foreground">Total</th>
-                <th className="text-left py-3 px-6 text-sm font-medium text-muted-foreground">Status</th>
-                <th className="text-left py-3 px-6 text-sm font-medium text-muted-foreground">Payment</th>
-                <th className="text-left py-3 px-6 text-sm font-medium text-muted-foreground">Date</th>
-                <th className="text-left py-3 px-6 text-sm font-medium text-muted-foreground">Actions</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Order ID</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Customer</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Items</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Total</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Status</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Payment</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Date</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -699,7 +699,7 @@ const OrderManagement: React.FC = () => {
                         : ''
                     }`}
                   >
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <input
                         type="checkbox"
                         checked={selectedOrders.includes(order._id)}
@@ -707,7 +707,7 @@ const OrderManagement: React.FC = () => {
                         className="rounded border-border"
                       />
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <div className="flex items-center gap-2">
                         <span className="font-mono text-sm text-foreground">
                           #{order._id.slice(-8).toUpperCase()}
@@ -720,35 +720,35 @@ const OrderManagement: React.FC = () => {
                         )}
                       </div>
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <div>
                         <p className="font-medium text-foreground">{order.user?.name || 'Unknown Customer'}</p>
                         <p className="text-sm text-muted-foreground">{order.user?.email || 'No email'}</p>
                       </div>
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <span className="text-sm text-foreground">
                         {order.items?.length || 0} item{(order.items?.length || 0) !== 1 ? 's' : ''}
                       </span>
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <span className="font-semibold text-foreground">{formatPrice(order.total || 0)}</span>
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getStatusColor(order.status || 'pending')}`}>
                         {getStatusIcon(order.status || 'pending')}
                         <span className="ml-1 capitalize">{order.status || 'pending'}</span>
                       </span>
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getPaymentStatusColor(order.paymentStatus || 'unpaid')}`}>
                         <span className="capitalize">{order.paymentStatus || 'unpaid'}</span>
                       </span>
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <span className="text-sm text-muted-foreground">{order.createdAt ? formatDate(order.createdAt) : 'N/A'}</span>
                     </td>
-                    <td className="py-4 px-6">
+                    <td className="py-4 px-4">
                       <div className="flex items-center gap-1">
                         {/* View Details Button */}
                         <Button
