@@ -218,15 +218,24 @@ jobs:
         working-directory: ./adminfrontend
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VITE_API_BASE_URL: ${{ secrets.VITE_API_BASE_URL || 'https://ecommerce-monorepo-kzb8.onrender.com/api' }}
         run: |
           if [ -z "$VERCEL_TOKEN" ]; then
             echo "Skipping admin Vercel deploy: VERCEL_TOKEN is not configured."
             exit 0
           fi
+          # WARNING — two traps lived here, do not reintroduce them:
+          # 1. No VITE_API_BASE_URL must be set: the admin talks to the backend
+          #    through same-origin Vercel rewrites, so the correct build value is
+          #    the '/api' default. The old fallback pointed at the SUSPENDED
+          #    ecommerce-monorepo-kzb8 backend — a token fix would have baked a
+          #    dead backend into every admin build.
+          # 2. The old --name=adminfrontend-pi deploys into the pre-team personal
+          #    account (nawaabidryfruits-projects), which the team cannot manage.
+          #    The team deployment is nutrinuts-admin-hub (project id in the team
+          #    account); deploying here requires a team-scoped token AND linking
+          #    to that project, otherwise this creates yet another frozen copy.
           vercel deploy --prod --yes \
-            --token="$VERCEL_TOKEN" \
-            --name="adminfrontend-pi"
+            --token="$VERCEL_TOKEN"
 
       - name: Deployment Status
         run: |
