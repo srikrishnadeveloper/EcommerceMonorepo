@@ -667,7 +667,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                         </div>
                         
                         {/* Stock Status */}
-                        <div className="absolute top-3 right-3">
+                        <div className="absolute top-3 right-3 flex flex-col items-end gap-1">
                           <span className={`inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-medium backdrop-blur-sm ${
                             product.inStock 
                               ? 'bg-green-500/10 text-green-400 border border-green-500/20' 
@@ -675,6 +675,14 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                           }`}>
                             {product.inStock ? 'In Stock' : 'Out of Stock'}
                           </span>
+                          {/* Demand signal: pending back-in-stock signups —
+                              tells the owner which sold-out products are worth
+                              restocking first. Rendered only when nonzero. */}
+                          {(product.backInStockSignups || 0) > 0 && (
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-sm text-xs font-medium bg-amber-500/15 text-amber-400 border border-amber-500/30 backdrop-blur-sm" title="Shoppers waiting for restock notification">
+                              {product.backInStockSignups} waiting
+                            </span>
+                          )}
                         </div>
                       </div>
 

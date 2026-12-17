@@ -195,9 +195,27 @@ const getAllProducts = async (req, res) => {
       }
     ]);
 
+    // Admin view enriches each product with its pending back-in-stock signup
+    // count — the demand signal is half the value of the feature and invisible
+    // to the owner otherwise. One aggregation for the page, no per-doc queries.
+    let enrichedProducts = products;
+    if (adminView && products.length > 0) {
+      const BackInStockSubscription = require('../models/BackInStockSubscription');
+      const counts = await BackInStockSubscription.aggregate([
+        { $match: { product: { $in: products.map((p) => p._id) }, notifiedAt: null } },
+        { $group: { _id: '$product', count: { $sum: 1 } } },
+      ]);
+      const countMap = new Map(counts.map((c) => [c._id.toString(), c.count]));
+      enrichedProducts = products.map((p) => {
+        const obj = p.toObject();
+        obj.backInStockSignups = countMap.get(p._id.toString()) || 0;
+        return obj;
+      });
+    }
+
     res.json({
       success: true,
-      data: products,
+      data: enrichedProducts,
       pagination: {
         currentPage: pageNumber,
         totalPages,

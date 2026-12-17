@@ -5,6 +5,7 @@ export interface Color {
 }
 
 export interface ProductVariant {
+  backInStockSignups?: number;
   _id?: string;
   sku?: string;
   size?: string;
