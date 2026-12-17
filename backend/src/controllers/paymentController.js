@@ -934,41 +934,45 @@ const handleRazorpayWebhook = async (req, res) => {
 // @access  Public
 const getPaymentMethods = async (req, res) => {
   try {
+    // Razorpay powers the card/upi/netbanking/wallet rails. Advertising them as
+    // enabled when keys are missing sends customers into a checkout that can
+    // only fail at payment-initiation time — reflect configuration honestly.
+    const razorpayAvailable = Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
     const methods = [
       {
         id: 'razorpay',
         name: 'Razorpay',
         icon: 'bolt',
-        description: 'Cards, UPI, NetBanking, Wallets (test mode)',
-        enabled: true
+        description: 'Cards, UPI, NetBanking, Wallets',
+        enabled: razorpayAvailable
       },
       {
         id: 'card',
         name: 'Credit/Debit Card',
         icon: 'credit-card',
         description: 'Visa, Mastercard, American Express',
-        enabled: true
+        enabled: razorpayAvailable
       },
       {
         id: 'upi',
         name: 'UPI',
         icon: 'smartphone',
         description: 'Google Pay, PhonePe, Paytm',
-        enabled: true
+        enabled: razorpayAvailable
       },
       {
         id: 'net_banking',
         name: 'Net Banking',
         icon: 'building',
         description: 'All major banks supported',
-        enabled: true
+        enabled: razorpayAvailable
       },
       {
         id: 'wallet',
         name: 'Wallet',
         icon: 'wallet',
         description: 'Paytm, Amazon Pay, Mobikwik',
-        enabled: true
+        enabled: razorpayAvailable
       },
       {
         id: 'cod',
