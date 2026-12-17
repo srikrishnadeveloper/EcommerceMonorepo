@@ -416,7 +416,35 @@ const verifyUPIPayment = async (req, res) => {
         data: order
       });
     } else {
-      // Mark payment as failed
+      // Mark payment as failed. The reservation placed at checkout must be
+      // released: the customer is told to reorder, so this order is dead
+      // weight — before this fix every rejected payment leaked its inventory
+      // reservation forever, shrinking sellable stock exactly like the
+      // return-restock bug class.
+      try {
+        const { releaseOrderInventory } = require('../utils/orderInventory');
+        const releaseErrors = await releaseOrderInventory(order);
+        if (releaseErrors.length > 0) throw new Error(releaseErrors.map((e) => e.message).join('; '));
+        // Clear the reservation flag exactly like cancellation does — without
+        // this, a later cancel or the stale-reservation sweeper releases the
+        // same units a second time and INFLATES sellable stock.
+        if (order.inventoryReserved) {
+          order.inventoryReserved = false;
+          order.inventoryReservedAt = undefined;
+        }
+      } catch (releaseError) {
+        // A release failure must not block the rejection itself — the order
+        // timeline records it for manual cleanup.
+        console.error('Inventory release on payment rejection failed:', releaseError.message);
+        order.timeline.push({
+          action: 'Inventory Release Failed',
+          details: `Automatic reservation release failed after payment rejection: ${releaseError.message}`,
+          performedAt: new Date(),
+          performedBy: 'system',
+          notificationSent: false
+        });
+      }
+
       order.paymentInfo.status = 'failed';
       order.paymentInfo.failedAt = new Date();
       order.paymentInfo.failureReason = notes || 'Payment verification failed';
