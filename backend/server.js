@@ -365,9 +365,17 @@ connectDatabase().then(() => {
   // background — never blocks traffic startup.
   const { reconcileImagesWithDisk } = require('./src/utils/imageReconciliation');
   const ImageModel = require('./src/models/Image');
-  reconcileImagesWithDisk(ImageModel, sharedImagesPath).catch((error) => {
-    console.error('Image reconciliation failed:', error.message);
-  });
+  reconcileImagesWithDisk(ImageModel, sharedImagesPath)
+    .then(() => {
+      // After disk reconciliation converges, sweep Mongo-only images (admin
+      // uploads that predate upload-time compression) — the reconciliation
+      // only covers files that exist in both places.
+      const { runImageCompressionMigration } = require('./src/utils/imageCompressionMigration');
+      return runImageCompressionMigration();
+    })
+    .catch((error) => {
+      console.error('Image reconciliation failed:', error.message);
+    });
   app.listen(port, () => {
     console.log(`App running on port ${port}...`);
     console.log(`🖼️ Images served from: ${sharedImagesPath} at /api/images`);

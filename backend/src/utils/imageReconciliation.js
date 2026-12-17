@@ -21,17 +21,40 @@ async function reconcileImagesWithDisk(Image, sharedImagesPath) {
       try {
         const existing = await Image.findOne({ name: file }).select('size').lean();
         if (!existing) continue; // disk-only: static fallback already serves it
-        const diskData = await fs.readFile(path.join(sharedImagesPath, file));
+        let diskData = await fs.readFile(path.join(sharedImagesPath, file));
+        // Recompress to webp before storing: even the losslessly-optimized
+        // repo PNGs run 500KB+ for photographs, where webp q80 lands ~50-80KB
+        // — the difference between a 19MB and a 2MB listing page on mobile.
+        // Storing the compressed form here keeps this reconciliation and the
+        // startup compression migration convergent instead of fighting over
+        // the same documents on alternating boots.
+        const ext = path.extname(file).toLowerCase();
+        let contentType = {
+          '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
+          '.webp': 'image/webp', '.gif': 'image/gif',
+        }[ext];
+        if (ext !== '.gif') {
+          try {
+            const sharp = require('sharp');
+            const compressed = await sharp(diskData, { failOn: 'none' })
+              .rotate()
+              .resize({ width: 1600, withoutEnlargement: true })
+              .webp({ quality: 80 })
+              .toBuffer();
+            if (compressed.length < diskData.length) {
+              diskData = compressed;
+              contentType = 'image/webp';
+            }
+          } catch {
+            // Compression is an optimization; fall back to the original bytes.
+          }
+        }
         // Size-only comparison: compressed copies virtually always differ in
         // size from their originals, and after one refresh sizes match so
         // later boots are no-ops. Repo-named files have no edit-in-place flow
         // (admin uploads always generate fresh timestamped names), so a size
         // match is reliable evidence of identity here.
         if (existing.size === diskData.length) continue;
-        const contentType = {
-          '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-          '.webp': 'image/webp', '.gif': 'image/gif',
-        }[path.extname(file).toLowerCase()];
         await Image.updateOne(
           { name: file },
           { $set: { data: diskData, contentType, size: diskData.length } }
