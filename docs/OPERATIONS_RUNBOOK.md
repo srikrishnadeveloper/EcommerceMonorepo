@@ -49,6 +49,7 @@ refund manually if needed).
 | Image compression migration | At boot, recompresses oversized stored PNG/JPEGs to webp in the background |
 | Rate limiting | Login 10/h per IP, orders/payment limited — all keyed correctly per shopper even behind the Vercel proxy |
 | Back-in-stock emails | One-shot restock notifications fire automatically on release/restore/admin-restock. **Limitation: signups are product-level** — a shopper waiting on the 250g pack may be notified when the 1kg pack restocks if inventory is variant-split. Treat counts as demand signal, not exact variant demand. |
+| Price-drop emails | Lowering a price in admin emails verified wishlisters automatically — **30-day cooldown per shopper per product**, so price corrections can't spam. Shoppers stop alerts by removing the item from their wishlist. |
 
 ## Things that will silently break if env vars are missing
 
