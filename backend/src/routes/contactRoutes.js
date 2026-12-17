@@ -9,9 +9,11 @@ const {
   markAsRead
 } = require('../controllers/contactController');
 const { protectAdmin } = require('../middleware/adminAuth');
+const { contactLimiter } = require('../middleware/rateLimiter');
 
-// Public route - submit contact form
-router.post('/', submitInquiry);
+// Public route - submit contact form. The limiter existed unapplied for
+// months: an unwatched public database-write endpoint is a spam pump.
+router.post('/', contactLimiter, submitInquiry);
 
 // Admin routes - protected with admin authentication
 router.get('/', protectAdmin, getAllInquiries);
