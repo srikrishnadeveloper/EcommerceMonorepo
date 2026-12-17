@@ -146,19 +146,25 @@ const Footer = () => {
 
 
             {/* Get Direction Link */}
+            {footerData.getDirectionLink && (
             <a
-              href={footerData.getDirectionLink || '#'}
+              href={footerData.getDirectionLink}
+              target="_blank"
+              rel="noopener noreferrer"
               className="text-xs sm:text-sm md:text-base lg:text-base text-black underline hover:no-underline mb-4 sm:mb-5 md:mb-6 inline-block transition-colors hover:text-gray-700"
             >
               {footerData.getDirectionText || 'Get Directions'}
             </a>
+            )}
             
             {/* Social Media Icons */}
             <div className="flex gap-2 sm:gap-3 md:gap-4 flex-wrap">
               {/* YouTube */}
-              {footerData.socialMedia?.youtube?.enabled !== false && (
+              {footerData.socialMedia?.youtube?.url && footerData.socialMedia?.youtube?.enabled !== false && (
                 <a
-                  href={footerData.socialMedia?.youtube?.url || '#'}
+                  href={footerData.socialMedia?.youtube?.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   aria-label="YouTube"
                   className="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 hover:border-gray-400 transition-all duration-200"
                 >
@@ -169,9 +175,11 @@ const Footer = () => {
               )}
 
               {/* Facebook */}
-              {footerData.socialMedia?.facebook?.enabled !== false && (
+              {footerData.socialMedia?.facebook?.url && footerData.socialMedia?.facebook?.enabled !== false && (
                 <a
-                  href={footerData.socialMedia?.facebook?.url || '#'}
+                  href={footerData.socialMedia?.facebook?.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   aria-label="Facebook"
                   className="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 hover:border-gray-400 transition-all duration-200"
                 >
@@ -182,9 +190,11 @@ const Footer = () => {
               )}
 
               {/* Instagram */}
-              {footerData.socialMedia?.instagram?.enabled !== false && (
+              {footerData.socialMedia?.instagram?.url && footerData.socialMedia?.instagram?.enabled !== false && (
                 <a
-                  href={footerData.socialMedia?.instagram?.url || '#'}
+                  href={footerData.socialMedia?.instagram?.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   aria-label="Instagram"
                   className="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 transition-colors"
                 >
@@ -195,9 +205,11 @@ const Footer = () => {
               )}
 
               {/* Telegram */}
-              {footerData.socialMedia?.telegram?.enabled !== false && (
+              {footerData.socialMedia?.telegram?.url && footerData.socialMedia?.telegram?.enabled !== false && (
                 <a
-                  href={footerData.socialMedia?.telegram?.url || '#'}
+                  href={footerData.socialMedia?.telegram?.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   aria-label="Telegram"
                   className="w-8 h-8 sm:w-9 sm:h-9 lg:w-10 lg:h-10 rounded-full border border-gray-300 flex items-center justify-center hover:bg-gray-50 transition-colors"
                 >
