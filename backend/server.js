@@ -378,6 +378,17 @@ connectDatabase().then(() => {
     });
   app.listen(port, () => {
     console.log(`App running on port ${port}...`);
+    // Loud startup warnings for operationally-critical env vars: every one of
+    // these degrades silently at runtime (emails no-op, payments test-mode,
+    // uploads rejected) and the only place the owner can see it is the boot
+    // log — the failure is invisible from the storefront otherwise.
+    const envWarnings = [];
+    if (!process.env.SENDGRID_API_KEY) envWarnings.push('SENDGRID_API_KEY missing — all order/owner/cancellation emails silently no-op');
+    if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) envWarnings.push('Razorpay keys missing — online payments unavailable, manual UPI/COD only');
+    if (!process.env.CLOUDINARY_CLOUD_NAME && !process.env.CLOUDINARY_URL) envWarnings.push('Cloudinary not configured — image uploads use Mongo storage only');
+    if (!process.env.STOREFRONT_URL && !process.env.FRONTEND_URL) envWarnings.push('STOREFRONT_URL unset — sitemap/email links fall back to the request host (backend domain!)');
+    for (const w of envWarnings) console.warn(`⚠️  STARTUP WARNING: ${w}`);
+    if (envWarnings.length === 0) console.log('Startup env check: all critical integrations configured');
     console.log(`🖼️ Images served from: ${sharedImagesPath} at /api/images`);
     resumeInterruptedCampaigns().catch((error) => {
       console.error('Email campaign resume scan failed:', error);
