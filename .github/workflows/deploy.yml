@@ -113,8 +113,13 @@ jobs:
       - name: Build Frontend
         working-directory: ./frontend
         run: npm run build
-        env:
-          VITE_API_BASE: https://ecommerce-backend.onrender.com/api
+        # NOTE: no API base env is set on purpose. The storefront and admin talk
+        # to the backend through same-origin Vercel rewrites (vercel.json), so the
+        # correct build-time value is the '/api' default — and VITE_API_BASE is
+        # not even the variable name the code reads (VITE_API_BASE_URL is). The
+        # old value also pointed at ecommerce-backend.onrender.com, an unrelated
+        # tutorial app; a maintainer "fixing" the var name would have baked the
+        # wrong backend into production builds.
 
       # Verify Admin builds
       - name: Install Admin Dependencies
@@ -136,8 +141,6 @@ jobs:
       - name: Build Admin
         working-directory: ./adminfrontend
         run: npm run build
-        env:
-          VITE_API_BASE: https://ecommerce-backend.onrender.com/api
 
   # -------------------------------------------------------------------------
   # 2. Deploy via Render API (optional - autoDeploy usually handles this)
