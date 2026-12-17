@@ -125,6 +125,16 @@ class OrderService {
       throw error.response?.data || { message: 'Failed to cancel order' };
     }
   }
+
+  // Guest cancellation — token-gated, mirrors the registered-user endpoint
+  async cancelGuestOrder(orderId, accessToken) {
+    try {
+      const response = await api.post(`/orders/guest/${orderId}/cancel`, { accessToken });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to cancel order' };
+    }
+  }
   // Validate shipping address
   validateShippingAddress(address) {
     const errors = {};

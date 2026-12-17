@@ -55,6 +55,8 @@ const OrderTracking: React.FC = () => {
   const [trackingData, setTrackingData] = useState<OrderTrackingData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [cancelState, setCancelState] = useState<'idle' | 'confirming' | 'cancelling' | 'cancelled'>('idle');
+  const [cancelError, setCancelError] = useState('');
 
   useEffect(() => {
     const fetchTracking = async () => {
@@ -108,6 +110,32 @@ const OrderTracking: React.FC = () => {
       hour: '2-digit',
       minute: '2-digit'
     });
+  };
+
+  const handleCancelOrder = async () => {
+    if (!orderId || cancelState !== 'confirming') return;
+    try {
+      setCancelState('cancelling');
+      setCancelError('');
+      const guestToken = getGuestOrderToken(orderId);
+      const response = guestToken
+        ? await orderService.cancelGuestOrder(orderId, guestToken)
+        : await orderService.cancelOrder(orderId);
+      if (response.success) {
+        setCancelState('cancelled');
+        // Reflect the cancellation immediately instead of waiting for a reload
+        setTrackingData((prev) => prev ? {
+          ...prev,
+          order: { ...prev.order, status: 'cancelled' as any },
+        } : prev);
+      } else {
+        setCancelError('Could not cancel the order — it may already be paid or processing');
+        setCancelState('idle');
+      }
+    } catch (err: any) {
+      setCancelError(err.message || 'Could not cancel the order');
+      setCancelState('idle');
+    }
   };
 
   if (loading) {
@@ -209,6 +237,50 @@ const OrderTracking: React.FC = () => {
                 </p>
               )}
             </div>
+          </div>
+        )}
+
+        {/* Self-service cancellation — only for unpaid pending orders. Both
+            the registered-user and guest endpoints enforce the same rule
+            atomically server-side; this button is visibility, not security. */}
+        {trackingData.order.status === 'pending' && trackingData.order.paymentStatus !== 'paid' && cancelState !== 'cancelled' && (
+          <div className="border border-gray-200 rounded-sm lg:rounded-lg p-3 sm:p-4 lg:p-5 mb-3 sm:mb-4 lg:mb-6">
+            {cancelState === 'confirming' || cancelState === 'cancelling' ? (
+              <div>
+                <p className="text-sm lg:text-base font-medium text-gray-900 mb-2">Cancel this order?</p>
+                <p className="text-xs sm:text-sm text-gray-600 mb-3">The items will be released back to stock. This can't be undone — if you paid already, contact the store instead.</p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={handleCancelOrder}
+                    disabled={cancelState === 'cancelling'}
+                    className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors"
+                  >
+                    {cancelState === 'cancelling' ? 'Cancelling…' : 'Yes, cancel order'}
+                  </button>
+                  <button
+                    onClick={() => setCancelState('idle')}
+                    disabled={cancelState === 'cancelling'}
+                    className="px-4 py-2 bg-white text-gray-700 text-sm font-medium rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-50 transition-colors"
+                  >
+                    Keep order
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                onClick={() => setCancelState('confirming')}
+                className="text-sm text-red-600 hover:text-red-800 font-medium underline underline-offset-2"
+              >
+                Cancel this order
+              </button>
+            )}
+            {cancelError && <p className="text-xs text-red-600 mt-2">{cancelError}</p>}
+          </div>
+        )}
+        {cancelState === 'cancelled' && (
+          <div className="border border-red-200 bg-red-50 rounded-sm lg:rounded-lg p-3 sm:p-4 lg:p-5 mb-3 sm:mb-4 lg:mb-6">
+            <p className="text-sm lg:text-base font-medium text-red-900">Order cancelled</p>
+            <p className="text-xs sm:text-sm text-red-700 mt-0.5">The items have been released back to stock.</p>
           </div>
         )}
 

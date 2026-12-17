@@ -427,6 +427,46 @@ const cancelMyOrder = async (req, res) => {
   }
 };
 
+// Guest self-service cancellation, gated by the same capability token that
+// authorizes tracking. Guests are the majority of shoppers in a small store
+// and previously had to email support to cancel a duplicate or mistaken order.
+// Same atomic claim as cancelMyOrder: the conditional write cannot race with
+// payment verification. Never reveals whether an order id exists without the
+// token — uniform 404s, exactly like the read endpoints.
+const cancelGuestOrder = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { accessToken = '' } = req.body || {};
+    if (!accessToken) {
+      return res.status(400).json({ success: false, message: 'Guest access token is required to cancel a guest order' });
+    }
+    const orderWithHash = await Order.findOne({ _id: id }).select('+guestAccessTokenHash');
+    if (!orderWithHash || !guestAccessTokenMatches(orderWithHash, accessToken)) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+    const order = await Order.findOneAndUpdate(
+      { _id: id, status: 'pending', paymentStatus: { $ne: 'paid' } },
+      { $set: { status: 'cancelled' } },
+      { new: true }
+    );
+    if (!order) {
+      return res.status(400).json({ success: false, message: 'Only unpaid pending orders can be cancelled' });
+    }
+    if (order.inventoryReserved && !order.inventoryUpdated) {
+      await releaseOrderInventory(order);
+      order.inventoryReserved = false;
+      await order.save();
+    }
+    await releaseRedemptionForOrder(order);
+    const responseOrder = order.toObject();
+    delete responseOrder.guestAccessTokenHash;
+    return res.status(200).json({ success: true, data: responseOrder });
+  } catch (error) {
+    console.error('Cancel guest order error:', error);
+    return res.status(500).json({ success: false, message: 'Server Error' });
+  }
+};
+
 // Get order tracking information
 const getOrderTracking = async (req, res) => {
   try {
@@ -1110,6 +1150,7 @@ module.exports = {
   createUserOrderFromItems,
   getGuestOrder,
   getGuestOrderTracking,
+  cancelGuestOrder,
   manualUpiCapError
 };
 
