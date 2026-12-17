@@ -202,7 +202,34 @@ async function createOrderWithInventory(orderData) {
 
 async function ensureProcessingReservation(order) {
   if (order.status === 'pending' && !order.inventoryReserved) {
-    await reserveOrderInventory(order);
+    // Claim the reservation atomically per order. Razorpay fires BOTH the
+    // webhook and the browser callback for the same payment near-simultaneously,
+    // and both callers pass their unpaid/pending checks before either saves —
+    // without this claim the same order's units get reserved TWICE whenever
+    // stock is plentiful. The loser sees the flag already set and skips.
+    const claimed = await Order.findOneAndUpdate(
+      { _id: order._id, inventoryReserved: { $ne: true } },
+      { $set: { inventoryReserved: true, inventoryReservedAt: new Date() } },
+      { new: true }
+    );
+    if (!claimed) {
+      // Another request is reserving (or already reserved) for this order.
+      // Mirror both fields onto the in-memory doc: without the timestamp, this
+      // request's later full-document save would clobber it in the database.
+      order.inventoryReserved = true;
+      order.inventoryReservedAt = order.inventoryReservedAt || new Date();
+      return;
+    }
+    try {
+      await reserveOrderInventory(order);
+    } catch (error) {
+      // Roll back the claim so a later retry (after restock) can reserve.
+      await Order.updateOne(
+        { _id: order._id },
+        { $set: { inventoryReserved: false }, $unset: { inventoryReservedAt: 1 } }
+      ).catch(() => {});
+      throw error;
+    }
     order.inventoryReserved = true;
     order.inventoryReservedAt = new Date();
   }
