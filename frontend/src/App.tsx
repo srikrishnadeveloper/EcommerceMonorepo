@@ -10,6 +10,7 @@ const HotDealsSection = React.lazy(() => import('./components/HotDealsSection.ts
 const TwoBoxSection = React.lazy(() => import('./components/TwoBoxSection.tsx'));
 const TestimonialSection = React.lazy(() => import('./components/TestimonialSection.tsx'));
 import Footer from './components/Footer.tsx'
+import WhatsAppSupportButton from './components/WhatsAppSupportButton'
 const ContactUs = React.lazy(() => import('./components/ContactUs.tsx'));
 const AboutUs = React.lazy(() => import('./components/AboutUs.tsx'));
 const FAQPage = React.lazy(() => import('./components/FAQPage.tsx'));
@@ -129,6 +130,7 @@ const App: React.FC = () => {
         </Routes>
         </React.Suspense>
         <Footer />
+        <WhatsAppSupportButton />
       </div>
       <Toast
         message={cartLimitToast.message}

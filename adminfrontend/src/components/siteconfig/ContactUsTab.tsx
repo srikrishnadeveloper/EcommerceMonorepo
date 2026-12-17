@@ -73,6 +73,21 @@ const ContactUsTab: React.FC<ContactUsTabProps> = ({
             />
           </div>
 
+          {/* WhatsApp — powers the floating storefront support button.
+               Falls back to the phone number when empty. */}
+          <div>
+            <label className="block text-sm font-medium mb-2 flex items-center gap-2">
+              <Phone className="w-4 h-4" />
+              WhatsApp Number (for the storefront chat button)
+            </label>
+            <Input
+              value={contactUs.whatsapp || ''}
+              onChange={(e) => handleContactInfoChange('whatsapp', e.target.value)}
+              placeholder="9876543210 — leave empty to use the phone number"
+            />
+            <p className="text-xs text-muted-foreground mt-1">When set, shoppers see a floating WhatsApp chat button. Falls back to the phone number above; the button hides entirely if neither is set.</p>
+          </div>
+
           {/* Email */}
           <div>
             <label className="block text-sm font-medium mb-2 flex items-center gap-2">
