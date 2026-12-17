@@ -164,7 +164,7 @@ app.get('/images/:filename(*)', async (req, res, next) => {
       // responses are safe to cache. Without this every product image cost a
       // conditional round trip per page view, which on a cold-starting
       // free-tier backend made image-heavy pages feel broken.
-      res.set('Cache-Control', 'public, max-age=86400');
+      res.set('Cache-Control', 'public, max-age=2592000, immutable');
       // Legacy databases may already contain SVG. SVG is an active document
       // format when opened directly, so explicitly disable scripts/plugins.
       if (img.contentType === 'image/svg+xml') {
@@ -180,7 +180,8 @@ app.get('/images/:filename(*)', async (req, res, next) => {
 
 const sharedImagesPath = path.join(__dirname, '..', 'images');
 app.use('/images', express.static(sharedImagesPath, {
-  maxAge: '1d',
+  maxAge: '30d',
+  immutable: true,
   setHeaders(res, filePath) {
     res.set('X-Content-Type-Options', 'nosniff');
     if (filePath.toLowerCase().endsWith('.svg')) {
