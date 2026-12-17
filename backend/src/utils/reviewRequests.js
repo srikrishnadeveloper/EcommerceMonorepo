@@ -1,0 +1,129 @@
+const Order = require('../models/Order');
+require('../models/User'); // register schema for populate()
+const Review = require('../models/Review');
+require('../models/Product'); // register schema for populate()
+const { sendEmail } = require('./email');
+const { escapeHtml } = require('./htmlEscape');
+
+// Post-delivery review requests — the missing conversion loop. Reviews drive
+// purchase decisions, but nobody writes one unprompted; the proven pattern is
+// a single well-timed ask a few days after delivery (long enough to have used
+// the product, soon enough to remember the purchase).
+//
+// Deliberately conservative:
+//   - exactly ONE request per order, ever (flag on the order itself)
+//   - only products the customer hasn't already reviewed are mentioned
+//   - only registered users (reviews require an account anyway)
+//   - 3-10 days after actual delivery; older orders are abandoned, not nagged
+// Email failure never throws; the per-order flag records BEFORE sending.
+
+const MIN_AGE_MS = 3 * 24 * 60 * 60 * 1000;
+const MAX_AGE_MS = 10 * 24 * 60 * 60 * 1000;
+const BATCH_CAP = 100;
+
+const loadBranding = async () => {
+  try {
+    const SiteConfig = require('../models/SiteConfig');
+    const siteConfig = await SiteConfig.findOne({ key: 'all' }).lean();
+    const name = siteConfig?.config?.branding?.name || siteConfig?.config?.branding?.siteName || 'NutriNuts';
+    return { companyName: name };
+  } catch (_) {
+    return { companyName: 'NutriNuts' };
+  }
+};
+
+async function processReviewRequests(now = new Date()) {
+  const minAge = new Date(now.getTime() - MIN_AGE_MS);
+  const maxAge = new Date(now.getTime() - MAX_AGE_MS);
+
+  const orders = await Order.find({
+    status: 'delivered',
+    user: { $ne: null },
+    reviewRequestSentAt: { $exists: false },
+    'shippingInfo.actualDelivery': { $lte: minAge, $gte: maxAge },
+  }).populate('user', 'name email').populate('items.product', 'name slug').limit(BATCH_CAP);
+
+  if (!orders.length) return 0;
+
+  const branding = await loadBranding();
+  const baseUrl = (process.env.STOREFRONT_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '');
+  if (!baseUrl) return 0; // dead call-to-action is worse than no email
+  let sent = 0;
+
+  for (const order of orders) {
+    try {
+      const customer = order.user;
+      if (!customer?.email) continue;
+
+      // Only ask about products not already reviewed by this customer.
+      const productIds = (order.items || []).map((i) => i.product?._id).filter(Boolean);
+      if (!productIds.length) continue;
+      const already = await Review.find({ user: customer._id, product: { $in: productIds } }).select('product').lean();
+      const reviewedSet = new Set(already.map((r) => r.product.toString()));
+      const pendingItems = order.items.filter((i) => i.product && !reviewedSet.has(i.product._id.toString()));
+      if (!pendingItems.length) continue;
+
+      // Record BEFORE sending — exactly one request per order, even if SMTP flakes.
+      // updateOne rather than save(): a full-document save re-validates every
+      // required field, and legacy orders that predate schema additions would
+      // fail validation and get retried forever without ever sending.
+      await Order.updateOne({ _id: order._id }, { $set: { reviewRequestSentAt: now } });
+
+      const rows = pendingItems.slice(0, 4).map((item) => {
+        const url = `${baseUrl}/product/${item.product.slug || item.product._id}`;
+        return `<tr><td style="padding: 10px 0; border-bottom: 1px solid #eee;">
+          <a href="${url}" style="color: #1a1a1a; font-size: 15px; text-decoration: none;">${escapeHtml(item.product.name || 'Your item')}</a>
+        </td><td style="padding: 10px 0; border-bottom: 1px solid #eee; text-align: right;">
+          <a href="${url}" style="color: #b45309; font-size: 13px; text-decoration: none; font-weight: 600;">Write a review →</a>
+        </td></tr>`;
+      }).join('');
+      const firstName = escapeHtml((customer.name || 'there').split(' ')[0]);
+
+      await sendEmail({
+        email: customer.email,
+        subject: `How are you liking your order, ${firstName}?`,
+        html: `
+          <div style="max-width: 600px; margin: 0 auto; font-family: 'Segoe UI', Tahoma, sans-serif; background: #ffffff;">
+            <div style="background: #1a1a1a; padding: 20px 24px;">
+              <span style="color: #ffffff; font-size: 18px; font-weight: 600;">${escapeHtml(branding.companyName)}</span>
+            </div>
+            <div style="padding: 28px 24px;">
+              <h2 style="margin: 0 0 8px; font-size: 20px; color: #111;">How is everything tasting, ${firstName}?</h2>
+              <p style="margin: 0 0 20px; font-size: 14px; color: #555; line-height: 1.5;">
+                Your order was delivered a few days ago. A quick honest review helps other shoppers choose —
+                and tells us what to keep doing or fix.
+              </p>
+              <table style="width: 100%; border-collapse: collapse;">${rows}</table>
+              <p style="font-size: 12px; color: #999; text-align: center; margin-top: 24px; line-height: 1.5;">
+                You receive exactly one review request per order — this is the only one for this purchase.
+              </p>
+            </div>
+          </div>`,
+      });
+      sent += 1;
+    } catch (_) {
+      // individual failure must not break the batch
+    }
+  }
+  return sent;
+}
+
+let sweeperStarted = false;
+function startReviewRequestSweeper() {
+  if (sweeperStarted) return;
+  sweeperStarted = true;
+  const run = async () => {
+    try {
+      const sent = await processReviewRequests();
+      if (sent) console.log(`Sent ${sent} review-request email(s)`);
+    } catch (error) {
+      console.error('Review-request sweeper error:', error);
+    }
+  };
+  const initialTimer = setTimeout(run, 90 * 1000);
+  const interval = setInterval(run, 60 * 60 * 1000);
+  initialTimer.unref?.();
+  interval.unref?.();
+}
+
+module.exports = { processReviewRequests, startReviewRequestSweeper };

@@ -167,7 +167,11 @@ const orderSchema = new mongoose.Schema(
         default: false // Only visible to customer if true
       }
     }],
-    timeline: [{
+  reviewRequestSentAt: {
+    type: Date,
+    default: undefined
+  },
+  timeline: [{
       action: {
         type: String,
         required: true
