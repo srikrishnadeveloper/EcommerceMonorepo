@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const NewsletterSubscription = require('../models/NewsletterSubscription');
 const Order = require('../models/Order');
 const { sendEmail } = require('../utils/email');
 const EmailCampaign = require('../models/EmailCampaign');
@@ -168,6 +169,12 @@ exports.getRecipientGroups = async (req, res) => {
         name: 'High-Value Customers',
         description: 'Customers with orders above ₹50,000',
         count: highValueOrders.length
+      },
+      {
+        id: 'newsletter',
+        name: 'Newsletter Subscribers',
+        description: 'Everyone who subscribed in the footer — includes guests, who have no account',
+        count: await NewsletterSubscription.countDocuments()
       }
     ];
 
@@ -292,6 +299,14 @@ exports.sendBulkEmail = async (req, res) => {
           break;
         }
         
+        case 'newsletter': {
+          // Newsletter subscribers are not users — most are guests with no
+          // account at all. Resolve straight from the subscription list.
+          const subs = await NewsletterSubscription.find({}).select('email');
+          recipients = subs.map(sub => ({ email: sub.email, name: sub.email.split('@')[0] }));
+          break;
+        }
+
         default:
           return res.status(400).json({
             status: 'error',
@@ -299,8 +314,10 @@ exports.sendBulkEmail = async (req, res) => {
           });
       }
 
-      const users = await User.find(userQuery).select('email name');
-      recipients = users.map(u => ({ email: u.email, name: u.name }));
+      if (recipientGroup !== 'newsletter') {
+        const users = await User.find(userQuery).select('email name');
+        recipients = users.map(u => ({ email: u.email, name: u.name }));
+      }
     }
 
     recipients = normalizeRecipients(recipients);
