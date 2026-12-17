@@ -705,6 +705,13 @@ const updateProduct = async (req, res) => {
       }
     }
 
+    // Price decrease triggers wishlist price-drop alerts — wishlist
+    // membership is the opt-in. Fire-and-forget like the restock trigger.
+    if (product && updateData.price !== undefined && Number(updateData.price) < Number(existingProduct.price)) {
+      const { notifyPriceDrop } = require('../utils/priceDropAlerts');
+      notifyPriceDrop(product, Number(existingProduct.price), Number(updateData.price)).catch(() => {});
+    }
+
     // Update category product counts if category changed
     const oldCategoryIdStr = oldCategoryId ? oldCategoryId.toString() : null;
     const newCategoryIdStr = updateData.categoryId ? updateData.categoryId.toString() : null;
