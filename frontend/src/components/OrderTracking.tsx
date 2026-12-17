@@ -62,6 +62,9 @@ const OrderTracking: React.FC = () => {
   const [error, setError] = useState('');
   const [cancelState, setCancelState] = useState<'idle' | 'confirming' | 'cancelling' | 'cancelled'>('idle');
   const [cancelError, setCancelError] = useState('');
+  const [returnState, setReturnState] = useState<'idle' | 'composing' | 'submitting' | 'submitted'>('idle');
+  const [returnReason, setReturnReason] = useState('');
+  const [returnError, setReturnError] = useState('');
 
   useEffect(() => {
     const fetchTracking = async () => {
@@ -140,6 +143,32 @@ const OrderTracking: React.FC = () => {
     } catch (err: any) {
       setCancelError(err.message || 'Could not cancel the order');
       setCancelState('idle');
+    }
+  };
+
+  const handleReturnSubmit = async () => {
+    if (!orderId || returnState !== 'composing') return;
+    const reason = returnReason.trim();
+    if (reason.length < 10) {
+      setReturnError('Please describe the issue in a few words so the store can help (at least 10 characters).');
+      return;
+    }
+    try {
+      setReturnState('submitting');
+      setReturnError('');
+      const guestToken = getGuestOrderToken(orderId);
+      const response = guestToken
+        ? await orderService.requestGuestReturn(orderId, guestToken, reason)
+        : await orderService.requestReturn(orderId, reason);
+      if (response.success) {
+        setReturnState('submitted');
+      } else {
+        setReturnError(response.message || 'Could not submit the return request');
+        setReturnState('composing');
+      }
+    } catch (err: any) {
+      setReturnError(err.message || 'Could not submit the return request');
+      setReturnState('composing');
     }
   };
 
@@ -297,6 +326,57 @@ const OrderTracking: React.FC = () => {
           <div className="border border-red-200 bg-red-50 rounded-sm lg:rounded-lg p-3 sm:p-4 lg:p-5 mb-3 sm:mb-4 lg:mb-6">
             <p className="text-sm lg:text-base font-medium text-red-900">Order cancelled</p>
             <p className="text-xs sm:text-sm text-red-700 mt-0.5">The items have been released back to stock.</p>
+          </div>
+        )}
+
+        {/* Self-service returns — delivered orders only, same rule enforced
+            server-side for both guests and registered customers. */}
+        {trackingData.order.status === ('delivered' as any) && (
+          <div className="border border-gray-200 rounded-sm lg:rounded-lg p-3 sm:p-4 lg:p-5 mb-3 sm:mb-4 lg:mb-6">
+            {returnState === 'submitted' ? (
+              <div>
+                <p className="text-sm lg:text-base font-medium text-gray-900">Return request submitted</p>
+                <p className="text-xs sm:text-sm text-gray-600 mt-0.5">The store will review it and email you the decision — approved returns include pickup or drop-off instructions.</p>
+              </div>
+            ) : returnState === 'composing' || returnState === 'submitting' ? (
+              <div>
+                <p className="text-sm lg:text-base font-medium text-gray-900 mb-2">Request a return</p>
+                <p className="text-xs sm:text-sm text-gray-600 mb-2">Tell the store what went wrong — damaged items, wrong product, quality issues. Returns are reviewed within the 30-day window from delivery.</p>
+                <textarea
+                  value={returnReason}
+                  onChange={(e) => setReturnReason(e.target.value)}
+                  rows={3}
+                  maxLength={2000}
+                  placeholder="e.g. The almonds tasted stale and the seal was broken"
+                  className="w-full text-sm border border-gray-300 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-black resize-y"
+                  disabled={returnState === 'submitting'}
+                />
+                <div className="flex gap-2 mt-2">
+                  <button
+                    onClick={handleReturnSubmit}
+                    disabled={returnState === 'submitting'}
+                    className="px-4 py-2 bg-black text-white text-sm font-medium rounded-lg hover:bg-gray-800 disabled:opacity-50 transition-colors"
+                  >
+                    {returnState === 'submitting' ? 'Submitting…' : 'Submit return request'}
+                  </button>
+                  <button
+                    onClick={() => { setReturnState('idle'); setReturnError(''); }}
+                    disabled={returnState === 'submitting'}
+                    className="px-4 py-2 bg-white text-gray-700 text-sm font-medium rounded-lg border border-gray-300 hover:bg-gray-50 disabled:opacity-50 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                </div>
+                {returnError && <p className="text-xs text-red-600 mt-2">{returnError}</p>}
+              </div>
+            ) : (
+              <button
+                onClick={() => setReturnState('composing')}
+                className="text-sm text-gray-700 hover:text-black font-medium underline underline-offset-2"
+              >
+                Problem with this order? Request a return
+              </button>
+            )}
           </div>
         )}
 

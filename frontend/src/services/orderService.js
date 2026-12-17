@@ -135,6 +135,24 @@ class OrderService {
       throw error.response?.data || { message: 'Failed to cancel order' };
     }
   }
+
+  async requestReturn(orderId, message) {
+    try {
+      const response = await api.post(`/orders/${orderId}/return`, { message });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to submit return request' };
+    }
+  }
+
+  async requestGuestReturn(orderId, accessToken, message) {
+    try {
+      const response = await api.post(`/orders/guest/${orderId}/return`, { accessToken, message });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'Failed to submit return request' };
+    }
+  }
   // Validate shipping address
   validateShippingAddress(address) {
     const errors = {};

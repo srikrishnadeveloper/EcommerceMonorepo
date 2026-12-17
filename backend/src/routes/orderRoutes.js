@@ -15,7 +15,8 @@ const {
   createGuestOrder,
   getGuestOrder,
   getGuestOrderTracking,
-  cancelGuestOrder
+  cancelGuestOrder,
+  requestGuestReturn
 } = require('../controllers/orderController');
 
 const router = express.Router();
@@ -27,6 +28,7 @@ router.post('/guest/recover', recoverGuestOrderAccess);
 router.get('/guest/:id', getGuestOrder);
 router.get('/guest/:id/tracking', getGuestOrderTracking);
 router.post('/guest/:id/cancel', cancelGuestOrder);
+router.post('/guest/:id/return', requestGuestReturn);
 
 router.use(protect);
 

@@ -507,6 +507,82 @@ const cancelGuestOrder = async (req, res) => {
   }
 };
 
+// Request a return for a guest order — token-gated like guest cancellation.
+// Guests are most shoppers; without this their only recourse for a wrong or
+// damaged delivery is the contact form, which the owner then has to manually
+// reconcile with the order anyway. Same business rules as the registered path.
+const requestGuestReturn = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { accessToken = '', message = '' } = req.body || {};
+    if (!accessToken) {
+      return res.status(400).json({ success: false, message: 'Guest access token is required to request a return' });
+    }
+    if (!message || !String(message).trim()) {
+      return res.status(400).json({ success: false, message: 'Please provide a reason for the return' });
+    }
+    if (String(message).trim().length > 2000) {
+      return res.status(400).json({ success: false, message: 'Return reason is too long' });
+    }
+    const order = await Order.findOne({ _id: id }).select('+guestAccessTokenHash');
+    if (!order || !guestAccessTokenMatches(order, accessToken)) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+    if (order.status !== 'delivered') {
+      return res.status(400).json({ success: false, message: 'Only delivered orders can be returned' });
+    }
+    if (order.returnRequest?.requested) {
+      return res.status(400).json({ success: false, message: 'A return request has already been submitted for this order' });
+    }
+
+    // Same window logic as the registered path: recorded delivery first,
+    // delivered timeline entry next, updatedAt only as a legacy last resort.
+    const deliveredEntry = (order.timeline || []).find((entry) => entry.newValue === 'delivered' || entry.action === 'delivered');
+    const deliveredDate = order.shippingInfo?.actualDelivery || deliveredEntry?.performedAt || order.updatedAt;
+    const daysSinceDelivery = Math.floor((Date.now() - new Date(deliveredDate)) / (1000 * 60 * 60 * 24));
+    if (daysSinceDelivery > 30) {
+      return res.status(400).json({ success: false, message: 'Return period has expired (30 days from delivery)' });
+    }
+
+    order.returnRequest = {
+      requested: true,
+      message: String(message).trim(),
+      requestedAt: new Date(),
+      status: 'pending'
+    };
+    order.timeline.push({
+      action: 'return_requested',
+      details: `Return requested: ${String(message).trim()}`,
+      performedAt: new Date(),
+      performedBy: 'customer'
+    });
+    await order.save();
+
+    const orderNumber = order._id.toString().slice(-8);
+    notifyOwner({
+      subject: `Return requested for order #${orderNumber}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+          <h2 style="color: #333;">Return request</h2>
+          <p style="color: #666; font-size: 14px;">Order <strong>#${orderNumber}</strong> — a guest customer has requested a return.</p>
+          <div style="background: #f8f8f8; border-radius: 8px; padding: 14px 16px; margin: 16px 0; font-size: 14px; color: #333; white-space: pre-wrap;">${escapeHtml(String(message).trim().slice(0, 800))}</div>
+          <p style="color: #888; font-size: 13px;">Approve or reject it in the admin panel — approved returns restock inventory automatically.</p>
+        </div>
+      `,
+      message: `Return requested for order #${orderNumber} (guest)`
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Return request submitted successfully',
+      data: { orderId: order._id, returnRequest: order.returnRequest }
+    });
+  } catch (error) {
+    console.error('Guest return request error:', error);
+    return res.status(500).json({ success: false, message: 'Server Error' });
+  }
+};
+
 // Get order tracking information
 const getOrderTracking = async (req, res) => {
   try {
@@ -1191,6 +1267,7 @@ module.exports = {
   getGuestOrder,
   getGuestOrderTracking,
   cancelGuestOrder,
+  requestGuestReturn,
   manualUpiCapError
 };
 
