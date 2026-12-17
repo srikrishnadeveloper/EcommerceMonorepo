@@ -14,6 +14,7 @@ const {
   consumeOrderInventory,
   restoreConsumedOrderInventory,
   releaseOrderInventory,
+  ensureProcessingReservation,
 } = require('../utils/orderInventory');
 const {
   sendOrderStatusUpdateEmail,
@@ -556,6 +557,32 @@ const updatePaymentStatus = async (req, res) => {
       order.refundAmount = validatedRefundAmount;
     }
 
+    // Marking an unpaid order as paid must perform the same side effects as
+    // the verification flow — otherwise inventory is never reserved (stock
+    // silently inflates), paymentInfo diverges from paymentStatus so
+    // reconciliation reports lie, and the customer never hears anything.
+    let paymentConfirmedNow = false;
+    if (paymentStatus === 'paid' && oldPaymentStatus !== 'paid') {
+      try {
+        await ensureProcessingReservation(order);
+      } catch (inventoryError) {
+        return res.status(409).json({
+          success: false,
+          message: `Payment cannot be marked received because inventory is insufficient: ${inventoryError.message}`
+        });
+      }
+      if (order.paymentInfo) {
+        order.paymentInfo.status = 'completed';
+        order.paymentInfo.paidAt = order.paymentInfo.paidAt || new Date();
+        order.paymentInfo.verifiedAt = order.paymentInfo.verifiedAt || new Date();
+        order.paymentInfo.verifiedBy = order.paymentInfo.verifiedBy || req.admin?._id || req.admin?.id || null;
+      }
+      if (order.status === 'pending') {
+        order.status = 'processing';
+      }
+      paymentConfirmedNow = true;
+    }
+
     // Add timeline entry
     if (!order.timeline) order.timeline = [];
     order.timeline.push({
@@ -568,6 +595,21 @@ const updatePaymentStatus = async (req, res) => {
     });
 
     await order.save();
+
+    if (paymentConfirmedNow) {
+      try {
+        const { sendPaymentReceivedEmail } = require('../utils/orderEmails');
+        const populated = await Order.findById(order._id).populate('user', 'email name');
+        const recipient = populated?.user?.email
+          ? populated.user
+          : order.guestEmail
+            ? { email: order.guestEmail, name: order.guestName || order.shippingAddress?.fullName || 'Customer' }
+            : null;
+        if (recipient) await sendPaymentReceivedEmail(recipient, order);
+      } catch (emailError) {
+        console.error('Payment-received email failed:', emailError.message);
+      }
+    }
 
     res.json({
       success: true,

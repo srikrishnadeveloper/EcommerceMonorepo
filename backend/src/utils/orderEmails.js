@@ -538,6 +538,36 @@ const sendAdminNewOrderNotification = async (order) => {
   }
 };
 
+
+// Payment confirmation email — used when payment is marked received outside
+// the standard verification flow (e.g. admin confirms a phone-verified UPI
+// payment). Keeps the customer informed even when the quick path is used.
+const sendPaymentReceivedEmail = async (user, order) => {
+  const branding = await getSiteBranding();
+  const orderNumber = order._id.toString().slice(-8).toUpperCase();
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <div style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); padding: 30px 20px; text-align: center;">
+        <h1 style="color: white; margin: 0; font-size: 24px;">Payment Received</h1>
+      </div>
+      <div style="padding: 24px;">
+        <p style="color: #374151;">Hi ${escapeHtml(user.name || 'there')},</p>
+        <p style="color: #374151;">We've received the payment for your order <strong>#${orderNumber}</strong> (₹${(order.total || 0).toFixed(2)}) and it is now being processed.</p>
+        <p style="color: #374151;">You'll get another update when it ships.</p>
+      </div>
+      <div style="background: #f8f9fa; padding: 16px; text-align: center; border-top: 1px solid #e9ecef;">
+        <p style="margin: 0; color: #666; font-size: 12px;">© ${new Date().getFullYear()} ${branding.companyName}. All rights reserved.</p>
+      </div>
+    </div>
+  `;
+  return await sendEmail({
+    email: user.email,
+    subject: `Payment received — order #${orderNumber}`,
+    html,
+    message: `Payment received for order #${orderNumber}`
+  });
+};
+
 module.exports = {
   getSiteBranding,
   sendOrderConfirmationEmail,
@@ -546,5 +576,6 @@ module.exports = {
   sendOrderCancellationEmail,
   sendDeliveryConfirmationEmail,
   sendAdminNewOrderNotification,
-  sendReturnDecisionEmail
+  sendReturnDecisionEmail,
+  sendPaymentReceivedEmail
 };
