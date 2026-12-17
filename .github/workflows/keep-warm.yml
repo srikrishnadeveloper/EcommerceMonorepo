@@ -7,9 +7,11 @@ name: Keep backend warm
 
 on:
   schedule:
-    # Every 12 minutes. GitHub cron is best-effort (can be delayed or skipped
-    # under load), so the interval is deliberately shorter than Render's ~15
-    # minute idle timeout rather than exactly equal to it.
+    # Every 12 minutes — but MEASURED reality (2026-12-17): GitHub throttles
+    # sub-hourly cron on free accounts to near-zero firings (zero fires in 9h
+    # of observation). This workflow is a best-effort bonus only; the actual
+    # keep-warm guarantee comes from an external pinger hitting all four
+    # Render services every 10 minutes. Do not rely on this alone.
     - cron: '*/12 * * * *'
   workflow_dispatch:
 
