@@ -6,6 +6,12 @@ const staticConfig: any = siteConfig;
 import siteConfigService from '../services/siteConfigService';
 import { getImageUrl } from '../utils/imageUrl';
 
+// Vestibular safety: users who prefer reduced motion must not get GSAP
+// entrance/hover animations — CSS media queries cannot reach JS-driven tweens.
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 const HeroCarousel = () => {
   const [slides, setSlides] = useState<any[]>(staticConfig.hero?.slides || []);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -57,6 +63,17 @@ const HeroCarousel = () => {
 
   useEffect(() => {
     if (!gsapReady) return;
+    if (prefersReducedMotion()) {
+      // No motion: apply only the layout-critical final states instantly.
+      const gsap = gsapRef.current;
+      if (gsap) {
+        getVisibleSlides().forEach(({ index }) => {
+          const el = slidesRef.current[index];
+          if (el) gsap.set(el, { opacity: index === activeIndex ? 1 : 0.4 });
+        });
+      }
+      return;
+    }
     // Animate active slide content
     animateActiveSlide();
   }, [activeIndex, windowWidth, gsapReady]);
@@ -140,7 +157,7 @@ const HeroCarousel = () => {
   const prevSlide = () => {
     // Add a smooth transition animation before changing slides
     const gsap = gsapRef.current;
-    if (!gsap) {
+    if (!gsap || prefersReducedMotion()) {
       setActiveIndex((prev) => (prev === 0 ? slides.length - 1 : prev - 1));
       return;
     }
@@ -165,7 +182,7 @@ const HeroCarousel = () => {
   const nextSlide = () => {
     // Add a smooth transition animation before changing slides
     const gsap = gsapRef.current;
-    if (!gsap) {
+    if (!gsap || prefersReducedMotion()) {
       setActiveIndex((prev) => (prev === slides.length - 1 ? 0 : prev + 1));
       return;
     }
@@ -275,7 +292,7 @@ const HeroCarousel = () => {
         className="absolute left-2 sm:left-8 top-1/2 -translate-y-1/2 z-30 bg-white hover:bg-black text-black hover:text-white transition-all duration-300 rounded-full shadow-lg w-10 h-10 sm:w-14 sm:h-14 flex items-center justify-center group"
         onClick={(e) => {
           prevSlide();
-          gsap.to(e.currentTarget, { scale: 0.9, duration: 0.1, yoyo: true, repeat: 1 });
+          if (!prefersReducedMotion()) gsap.to(e.currentTarget, { scale: 0.9, duration: 0.1, yoyo: true, repeat: 1 });
         }}
         aria-label="Previous slide"
       >
@@ -404,7 +421,7 @@ const HeroCarousel = () => {
         className="absolute right-2 sm:right-8 top-1/2 -translate-y-1/2 z-30 bg-white hover:bg-black text-black hover:text-white transition-all duration-300 rounded-full shadow-lg w-10 h-10 sm:w-14 sm:h-14 flex items-center justify-center group"
         onClick={(e) => {
           nextSlide();
-          gsap.to(e.currentTarget, { scale: 0.9, duration: 0.1, yoyo: true, repeat: 1 });
+          if (!prefersReducedMotion()) gsap.to(e.currentTarget, { scale: 0.9, duration: 0.1, yoyo: true, repeat: 1 });
         }}
         aria-label="Next slide"
       >
