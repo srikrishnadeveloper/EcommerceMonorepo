@@ -39,11 +39,11 @@ services:
       - key: JWT_COOKIE_EXPIRES_IN
         value: "7"
       - key: FRONTEND_URL
-        value: https://nutrinuts-store.vercel.app
+        value: https://nutrinuts-store-tan.vercel.app
       - key: ADMIN_FRONTEND_URL
-        value: https://nutrinuts-admin.vercel.app
+        value: https://nutrinuts-admin-hub.vercel.app
       - key: STOREFRONT_URL
-        value: https://nutrinuts-store.vercel.app
+        value: https://nutrinuts-store-tan.vercel.app
       - key: ALLOWED_ORIGINS
         sync: false
       - key: SENDGRID_API_KEY
