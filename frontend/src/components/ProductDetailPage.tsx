@@ -11,7 +11,7 @@ import {
 import cartService from '../services/cartService';
 import ProductReviews from './ProductReviews';
 import wishlistService from '../services/wishlistService';
-import { getImageUrl } from '../utils/imageUrl';
+import { handleImageError, getImageUrl } from '../utils/imageUrl';
 
 interface ArrowIconProps {
   className?: string;
@@ -679,7 +679,7 @@ const ProductDetailPage: React.FC = () => {
                   }`}
                   aria-label={`Show image ${index + 1}`}
                 >
-                  <img
+                  <img onError={handleImageError}
                     src={image}
                     alt={`Product view ${index + 1}`}
                     className="w-full h-full max-w-full max-h-full object-cover"
@@ -699,7 +699,7 @@ const ProductDetailPage: React.FC = () => {
             {/* Main Image - Shows color-specific image if available */}
             <div className="flex-1 order-1 lg:order-2 relative">
               <div className="w-full aspect-square bg-gray-50 rounded-lg overflow-hidden shadow-md relative">
-                <img
+                <img onError={handleImageError}
                   ref={imageRef}
                   src={displayImage}
                   alt={currentProduct.name}
@@ -847,7 +847,7 @@ const ProductDetailPage: React.FC = () => {
                     <div className="bg-white rounded-2xl overflow-hidden border border-gray-100 hover:border-gray-200 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
                       {/* Image Container */}
                       <div className="aspect-square bg-gradient-to-br from-gray-50 to-gray-100 overflow-hidden relative">
-                        <img
+                        <img onError={handleImageError}
                           src={getImageUrl(product.images?.[0])}
                           alt={product.name}
                           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
@@ -974,7 +974,7 @@ const ProductDetailPage: React.FC = () => {
                       >
                         <div className="bg-white rounded-xl overflow-hidden border border-gray-100 hover:border-gray-200 hover:shadow-lg transition-all duration-300">
                           <div className="aspect-square bg-gradient-to-br from-gray-50 to-gray-100 overflow-hidden relative">
-                            <img
+                            <img onError={handleImageError}
                               src={getImageUrl(product.images?.[0])}
                               alt={product.name}
                               className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"

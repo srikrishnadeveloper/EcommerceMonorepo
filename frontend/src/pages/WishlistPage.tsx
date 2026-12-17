@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { getImageUrl } from '../utils/imageUrl';
+import { handleImageError, getImageUrl } from '../utils/imageUrl';
 import { Link } from 'react-router-dom';
 import wishlistService from '../services/wishlistService';
 import cartService from '../services/cartService';
@@ -50,7 +50,7 @@ const WishlistCard: React.FC<WishlistCardProps> = ({
       {/* Image */}
       <Link to={`/product/${pid}`} className="block bg-gray-50">
         <div className="w-full aspect-[4/5] overflow-hidden">
-          <img
+          <img onError={handleImageError}
             src={resolveImageSrc(activeImage)}
             alt={product.name}
             className="w-full h-full object-cover"

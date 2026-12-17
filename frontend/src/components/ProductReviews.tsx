@@ -72,6 +72,20 @@ const ProductReviews: React.FC<{ productId: string }> = ({ productId }) => {
     load(1);
   }, [load]);
 
+  // React Router reuses this component instance when only the product param
+  // changes — without a reset, the submission success banner (and any draft)
+  // from product A leaks onto product B's page, telling the customer a review
+  // they never wrote was submitted.
+  useEffect(() => {
+    setSubmitted(false);
+    setSubmitMessage(null);
+    setFormError(null);
+    setShowForm(false);
+    setTitle('');
+    setComment('');
+    setRating(5);
+  }, [productId]);
+
   useEffect(() => {
     if (!token) return;
     axios.get(`${API_BASE_URL}/reviews/can-review/${productId}`, { headers: authHeaders })

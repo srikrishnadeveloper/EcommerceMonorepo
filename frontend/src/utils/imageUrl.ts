@@ -43,4 +43,17 @@ export const hasValidImage = (imagePath: string | undefined | null): boolean => 
   return true;
 };
 
+
+/**
+ * onError handler for <img> tags: swaps a broken image (deleted file, 404,
+ * dead backend path) for the placeholder instead of the browser's broken-image
+ * icon. Guarded against looping if the placeholder itself is missing.
+ */
+export const handleImageError = (event: { currentTarget: HTMLImageElement }): void => {
+  const img = event.currentTarget;
+  if (img.dataset.fallbackApplied === '1') return;
+  img.dataset.fallbackApplied = '1';
+  img.src = PLACEHOLDER_IMAGE;
+};
+
 export default getImageUrl;

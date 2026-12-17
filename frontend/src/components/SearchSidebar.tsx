@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { handleImageError } from '../utils/imageUrl';
 import { Link, useNavigate } from 'react-router-dom';
 import { Product, Category } from '../types';
 import { searchProducts, getCategories, getHotDealProducts, getBestsellerProducts, getProducts } from '../services/dataService';
@@ -506,7 +507,7 @@ const SearchSidebar: React.FC<SearchSidebarProps> = ({ isOpen, onClose }) => {
                         <li key={pid} className="p-2">
                           <div className="flex items-center gap-2">
                             <Link to={`/product/${pid}`} className="w-10 h-10 rounded-md overflow-hidden bg-gray-100 flex-shrink-0" onClick={onClose}>
-                              <img src={getProductImage(p)} alt={p.name} className="w-full h-full object-cover" loading="lazy" />
+                              <img onError={handleImageError} src={getProductImage(p)} alt={p.name} className="w-full h-full object-cover" loading="lazy" />
                             </Link>
                             <div className="flex-1 min-w-0">
                               <Link to={`/product/${pid}`} className="block text-xs text-gray-900 truncate hover:underline" onClick={onClose} title={p.name}>
@@ -626,7 +627,7 @@ const SearchSidebar: React.FC<SearchSidebarProps> = ({ isOpen, onClose }) => {
                       <li key={pid} className="py-3">
                         <div className="flex items-center gap-3">
                           <Link to={`/product/${pid}`} className="w-14 h-14 flex-shrink-0 rounded-md overflow-hidden bg-gray-100" onClick={onClose}>
-                            <img src={getProductImage(p)} alt={p.name} className="w-full h-full object-cover" loading="lazy" />
+                            <img onError={handleImageError} src={getProductImage(p)} alt={p.name} className="w-full h-full object-cover" loading="lazy" />
                           </Link>
                           <div className="flex-1 min-w-0">
                             <Link to={`/product/${pid}`} className="block text-sm font-medium text-gray-900 truncate hover:underline" onClick={onClose}>
