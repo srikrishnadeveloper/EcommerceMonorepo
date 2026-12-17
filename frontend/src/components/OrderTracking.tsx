@@ -146,7 +146,7 @@ const OrderTracking: React.FC = () => {
   const totalUnits = trackingData.order.items.reduce((sum, item) => sum + (item.quantity || 0), 0);
 
   return (
-    <div className="min-h-screen bg-white py-4 sm:py-6 lg:py-10" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
+    <div className="nn-purchase-page min-h-screen py-4 sm:py-6 lg:py-10" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
       <div className="max-w-4xl lg:max-w-5xl mx-auto px-3 sm:px-4 lg:px-6">
         {/* Header */}
         <div className="border border-gray-200 rounded-sm lg:rounded-lg p-3 sm:p-4 lg:p-6 mb-3 sm:mb-4 lg:mb-6">

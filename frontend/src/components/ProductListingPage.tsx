@@ -736,9 +736,9 @@ const ProductListingPage: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen bg-white" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
+    <div className="nn-shop-page min-h-screen" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
       {/* Hero Section */}
-      <div className="text-center py-3 sm:py-4 lg:py-8 px-4">
+      <div className="nn-shop-hero text-center py-3 sm:py-4 lg:py-8 px-4">
         <h1 className="text-2xl sm:text-3xl lg:text-5xl font-bold text-black mb-1 lg:mb-2">{pageContent.title}</h1>
         <p className="text-sm sm:text-base lg:text-lg text-gray-600 max-w-2xl mx-auto">{pageContent.description}</p>
       </div>

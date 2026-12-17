@@ -182,3 +182,679 @@ html, body {
 .scrollbar-hide::-webkit-scrollbar {
   display: none;  /* Chrome, Safari, Opera */
 }
+
+/* NutriNuts harvest-ledger product purchase surface */
+.nn-product-page {
+  background:
+    radial-gradient(circle at 10% 8%, rgba(181, 106, 50, 0.12), transparent 24rem),
+    radial-gradient(circle at 88% 16%, rgba(23, 51, 38, 0.10), transparent 24rem),
+    linear-gradient(90deg, rgba(23, 51, 38, 0.028) 1px, transparent 1px),
+    linear-gradient(#f8f0e3, #f5ead8 52%, #f8f0e3);
+  background-size: auto, auto, 42px 42px, auto;
+  color: #17251d;
+}
+
+.nn-product-page .max-w-7xl > .flex,
+.nn-product-page .max-w-7xl > .lg\:grid {
+  align-items: start;
+}
+
+.nn-product-kicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #715033;
+}
+
+.nn-product-kicker span {
+  border: 1px solid rgba(23, 51, 38, 0.18);
+  border-radius: 999px;
+  padding: 0.42rem 0.62rem;
+  background: rgba(255, 252, 246, 0.66);
+}
+
+.nn-product-kicker span:first-child {
+  color: #f8f0e3;
+  background: #173326;
+  border-color: #173326;
+}
+
+.nn-product-title {
+  max-width: 12ch;
+  color: #17251d !important;
+  font-size: clamp(2.3rem, 5vw, 4.8rem) !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.065em;
+  line-height: 0.88 !important;
+}
+
+.nn-product-page .flex.items-center.gap-2 > span:first-child,
+.nn-product-page .flex.items-center.gap-2.lg\:gap-4 > span:first-child {
+  color: #173326;
+  font-size: clamp(1.7rem, 3vw, 2.5rem);
+  font-weight: 900;
+  letter-spacing: -0.045em;
+}
+
+.nn-product-page .bg-gray-100.text-gray-800 {
+  color: #573412 !important;
+  background: #e8b84b !important;
+  box-shadow: inset 0 0 0 1px rgba(87, 52, 18, 0.13);
+}
+
+.nn-purchase-ledger {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  overflow: hidden;
+  border: 1px solid rgba(23, 51, 38, 0.18);
+  border-radius: 1.2rem;
+  background: rgba(255, 252, 246, 0.7);
+  box-shadow: 0 18px 44px rgba(75, 48, 24, 0.10);
+}
+
+.nn-purchase-ledger > div {
+  min-width: 0;
+  padding: 0.9rem;
+  border-right: 1px dashed rgba(23, 51, 38, 0.18);
+}
+
+.nn-purchase-ledger > div:last-child {
+  border-right: 0;
+}
+
+.nn-purchase-ledger span,
+.nn-spec-ledger span {
+  display: block;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #806042;
+}
+
+.nn-purchase-ledger strong {
+  display: block;
+  margin-top: 0.35rem;
+  color: #173326;
+  font-size: 0.9rem;
+  line-height: 1.15;
+}
+
+.nn-purchase-ledger i {
+  display: block;
+  height: 0.35rem;
+  margin-top: 0.48rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(23, 51, 38, 0.12);
+}
+
+.nn-purchase-ledger i b {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7d9c59, #e0a52d);
+}
+
+.nn-product-page .border-t {
+  border-color: rgba(23, 51, 38, 0.16) !important;
+}
+
+.nn-product-page h3.text-black,
+.nn-product-page .font-medium.text-black {
+  color: #263a2f !important;
+}
+
+.nn-product-page button.border-black.bg-black,
+.nn-product-page button.bg-black {
+  border-color: #173326 !important;
+  background: #173326 !important;
+  color: #fff8ea !important;
+  box-shadow: 0 14px 28px rgba(23, 51, 38, 0.18);
+}
+
+.nn-product-page button.bg-black:hover {
+  background: #244b38 !important;
+}
+
+.nn-product-page button.bg-yellow-400 {
+  background: #d99b22 !important;
+  color: #201305 !important;
+  box-shadow: 0 14px 28px rgba(153, 95, 18, 0.18);
+}
+
+.nn-product-page button.bg-yellow-400:hover {
+  background: #e5ad35 !important;
+}
+
+.nn-product-page button.rounded-lg,
+.nn-product-page button.border {
+  border-radius: 0.8rem;
+}
+
+.nn-product-page .border-gray-300 {
+  border-color: rgba(23, 51, 38, 0.22) !important;
+}
+
+.nn-product-page .flex.lg\:flex-col button,
+.nn-product-page .flex-1.order-1 .aspect-square {
+  border-color: rgba(23, 51, 38, 0.18) !important;
+  background: #fffaf0 !important;
+}
+
+.nn-product-page .flex-1.order-1 .aspect-square {
+  border: 1px solid rgba(23, 51, 38, 0.17);
+  border-radius: 1.6rem !important;
+  box-shadow: 0 28px 70px rgba(75, 48, 24, 0.16) !important;
+}
+
+.nn-product-page .flex-1.order-1 .aspect-square::after {
+  content: 'harvest batch';
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  border-radius: 999px;
+  padding: 0.42rem 0.62rem;
+  color: #fff8ea;
+  background: rgba(23, 51, 38, 0.86);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.63rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.nn-product-page .flex.lg\:flex-col button {
+  border-radius: 0.95rem !important;
+  background: rgba(255, 250, 240, 0.72);
+}
+
+.nn-product-page .flex.lg\:flex-col button.border-black {
+  border-color: #173326 !important;
+  box-shadow: 0 8px 20px rgba(23, 51, 38, 0.14) !important;
+}
+
+.nn-product-page .grid.md\:grid-cols-3 > div,
+.nn-product-page .grid.lg\:grid-cols-4 .bg-white,
+.nn-product-page .lg:hidden .bg-white {
+  border-color: rgba(23, 51, 38, 0.16) !important;
+  background: rgba(255, 252, 246, 0.78) !important;
+  box-shadow: 0 14px 34px rgba(75, 48, 24, 0.07);
+}
+
+.nn-product-page .grid.md\:grid-cols-3 svg {
+  color: #8f5a27 !important;
+}
+
+.nn-spec-ledger {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  border: 1px solid rgba(23, 51, 38, 0.18);
+  border-radius: 1.25rem;
+  background: #173326;
+  color: #fff8ea;
+  box-shadow: 0 22px 52px rgba(23, 51, 38, 0.18);
+}
+
+.nn-spec-heading {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.95rem 1rem;
+  border-bottom: 1px dashed rgba(255, 248, 234, 0.24);
+}
+
+.nn-spec-heading span {
+  color: #d8bd82;
+}
+
+.nn-spec-heading strong {
+  font-size: 0.88rem;
+  letter-spacing: -0.01em;
+}
+
+.nn-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.nn-spec-grid > div {
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  border-right: 1px dashed rgba(255, 248, 234, 0.18);
+}
+
+.nn-spec-grid > div:last-child {
+  border-right: 0;
+}
+
+.nn-spec-grid strong {
+  display: block;
+  margin-top: 0.38rem;
+  font-size: 0.82rem;
+  line-height: 1.3;
+  color: #fff8ea;
+}
+
+.nn-product-page #details-section {
+  border-top: 0 !important;
+  border-radius: 1.25rem;
+  padding: 1.1rem;
+  background: rgba(255, 252, 246, 0.62);
+  box-shadow: inset 0 0 0 1px rgba(23, 51, 38, 0.12);
+}
+
+.nn-product-page #details-section h3 {
+  color: #173326;
+  letter-spacing: -0.025em;
+}
+
+.nn-product-page .text-gray-700,
+.nn-product-page .text-gray-600 {
+  color: #5c5548 !important;
+}
+
+.nn-product-page .sticky,
+.nn-product-page .fixed.bottom-0 {
+  background: rgba(255, 250, 240, 0.94) !important;
+  border-color: rgba(23, 51, 38, 0.18) !important;
+  backdrop-filter: blur(12px);
+}
+
+@media (max-width: 767px) {
+  .nn-product-title {
+    max-width: 11ch;
+    font-size: clamp(2.1rem, 12vw, 3.4rem) !important;
+  }
+
+  .nn-purchase-ledger,
+  .nn-spec-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nn-purchase-ledger > div,
+  .nn-spec-grid > div {
+    border-right: 0;
+    border-bottom: 1px dashed rgba(23, 51, 38, 0.16);
+  }
+
+  .nn-spec-grid > div {
+    border-bottom-color: rgba(255, 248, 234, 0.18);
+  }
+
+  .nn-purchase-ledger > div:last-child,
+  .nn-spec-grid > div:last-child {
+    border-bottom: 0;
+  }
+
+  .nn-spec-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nn-product-page * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+/* NutriNuts harvest-ledger purchase path */
+.nn-purchase-page {
+  background:
+    radial-gradient(circle at 8% 6%, rgba(181, 106, 50, 0.12), transparent 24rem),
+    radial-gradient(circle at 92% 10%, rgba(23, 51, 38, 0.09), transparent 24rem),
+    linear-gradient(90deg, rgba(23, 51, 38, 0.026) 1px, transparent 1px),
+    linear-gradient(#f8f0e3, #f6ecdc 58%, #f8f0e3) !important;
+  background-size: auto, auto, 42px 42px, auto;
+  color: #17251d;
+}
+
+.nn-purchase-hero {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(23, 51, 38, 0.16);
+  background:
+    linear-gradient(135deg, rgba(23, 51, 38, 0.96), rgba(35, 76, 54, 0.92)),
+    #173326 !important;
+  box-shadow: 0 18px 46px rgba(75, 48, 24, 0.13);
+}
+
+.nn-purchase-hero::before,
+.nn-purchase-hero::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 9rem;
+  opacity: 0.15;
+  background-image: radial-gradient(circle, #e8b84b 1.5px, transparent 1.5px);
+  background-size: 16px 16px;
+}
+
+.nn-purchase-hero::before { left: 0; }
+.nn-purchase-hero::after { right: 0; }
+
+.nn-purchase-hero h1 {
+  position: relative;
+  color: #fff8ea !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+}
+
+.nn-purchase-hero h1::after {
+  content: 'packing slip';
+  display: block;
+  margin-top: 0.35rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: #d8bd82;
+}
+
+.nn-checkout-form,
+.nn-order-slip,
+.nn-purchase-page .bg-white,
+.nn-order-history .bg-white {
+  border: 1px solid rgba(23, 51, 38, 0.16) !important;
+  background: rgba(255, 252, 246, 0.78) !important;
+  box-shadow: 0 16px 38px rgba(75, 48, 24, 0.08);
+}
+
+.nn-checkout-form,
+.nn-order-slip {
+  border-radius: 1.25rem;
+  padding: clamp(1rem, 2vw, 1.35rem);
+}
+
+.nn-checkout-form h2,
+.nn-order-slip h2,
+.nn-purchase-page h2,
+.nn-order-history h1 {
+  color: #173326 !important;
+  letter-spacing: -0.035em;
+}
+
+.nn-order-slip {
+  position: relative;
+  overflow: hidden;
+}
+
+.nn-order-slip::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 0.42rem;
+  background: linear-gradient(#7d9c59, #d99b22);
+}
+
+.nn-order-slip > div {
+  position: relative;
+}
+
+.nn-purchase-page input[type='text'],
+.nn-purchase-page input[type='tel'],
+.nn-purchase-page input[type='email'],
+.nn-purchase-page textarea,
+.nn-purchase-page select {
+  border-color: rgba(23, 51, 38, 0.22) !important;
+  background: rgba(255, 250, 240, 0.82) !important;
+  color: #17251d;
+}
+
+.nn-purchase-page input:focus,
+.nn-purchase-page textarea:focus,
+.nn-purchase-page select:focus {
+  border-color: #173326 !important;
+  box-shadow: 0 0 0 3px rgba(125, 156, 89, 0.18) !important;
+  outline: none;
+}
+
+.nn-purchase-page label,
+.nn-purchase-page .text-gray-700,
+.nn-purchase-page .text-gray-600,
+.nn-order-history .text-gray-500 {
+  color: #625743 !important;
+}
+
+.nn-purchase-page .text-black,
+.nn-purchase-page .text-gray-900,
+.nn-order-history .text-gray-900 {
+  color: #17251d !important;
+}
+
+.nn-purchase-page .border-gray-200,
+.nn-purchase-page .border-gray-300,
+.nn-order-history .border-gray-200 {
+  border-color: rgba(23, 51, 38, 0.16) !important;
+}
+
+.nn-purchase-page button.bg-black,
+.nn-purchase-page a.bg-black,
+.nn-order-history a.bg-gray-900 {
+  border-radius: 0.8rem;
+  background: #173326 !important;
+  color: #fff8ea !important;
+  box-shadow: 0 14px 28px rgba(23, 51, 38, 0.18);
+}
+
+.nn-purchase-page button.bg-black:hover,
+.nn-purchase-page a.bg-black:hover,
+.nn-order-history a.bg-gray-900:hover {
+  background: #244b38 !important;
+}
+
+.nn-order-slip .rounded-lg.overflow-hidden,
+.nn-purchase-page .rounded-lg.overflow-hidden {
+  border-color: rgba(23, 51, 38, 0.18) !important;
+  background: #fffaf0;
+}
+
+.nn-order-slip .border-t,
+.nn-purchase-page .border-t {
+  border-color: rgba(23, 51, 38, 0.16) !important;
+  border-style: dashed;
+}
+
+.nn-order-slip input[type='radio'],
+.nn-order-slip input[type='checkbox'] {
+  accent-color: #173326;
+}
+
+.nn-order-slip .bg-green-100 {
+  color: #173326 !important;
+  background: rgba(125, 156, 89, 0.22) !important;
+}
+
+.nn-purchase-page .bg-gray-50,
+.nn-purchase-page .bg-gray-100 {
+  background: rgba(255, 250, 240, 0.72) !important;
+}
+
+/* Cart line items and order proof cards */
+.nn-purchase-page .grid.grid-cols-1.lg\:grid-cols-3 .bg-white,
+.nn-purchase-page .lg\:col-span-2 .bg-white,
+.nn-order-history .border.rounded-xl {
+  border-radius: 1rem !important;
+}
+
+.nn-purchase-page .lg\:sticky .bg-white,
+.nn-purchase-page .max-w-2xl .bg-gray-50 {
+  border-radius: 1.2rem !important;
+}
+
+.nn-purchase-page .lg\:sticky .bg-white h2:first-child::before,
+.nn-purchase-page .max-w-2xl .bg-gray-50 h2:first-child::before {
+  content: 'verified order ledger';
+  display: block;
+  margin-bottom: 0.35rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #806042;
+}
+
+/* Tracking ledger */
+.nn-purchase-page .max-w-4xl > .border,
+.nn-purchase-page .max-w-4xl .border.rounded-sm,
+.nn-purchase-page .max-w-4xl .border.rounded-sm.lg\:rounded-lg {
+  border-radius: 1rem !important;
+  background: rgba(255, 252, 246, 0.78) !important;
+  box-shadow: 0 14px 34px rgba(75, 48, 24, 0.07);
+}
+
+.nn-purchase-page .max-w-4xl h1 {
+  color: #173326 !important;
+  letter-spacing: -0.04em;
+}
+
+.nn-purchase-page .max-w-4xl .bg-black {
+  background: #173326 !important;
+}
+
+.nn-purchase-page .max-w-4xl .bg-gray-200 {
+  background: rgba(23, 51, 38, 0.14) !important;
+}
+
+.nn-order-history {
+  border-radius: 1.25rem;
+  background: rgba(255, 252, 246, 0.5);
+}
+
+.nn-order-history h1 {
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.nn-order-history .rounded-full {
+  border: 1px solid rgba(23, 51, 38, 0.12);
+}
+
+@media (max-width: 767px) {
+  .nn-purchase-hero::before,
+  .nn-purchase-hero::after {
+    width: 3rem;
+  }
+
+  .nn-checkout-form,
+  .nn-order-slip {
+    padding: 0.9rem;
+    border-radius: 1rem;
+  }
+}
+
+.nn-purchase-page .nn-purchase-hero h1,
+.nn-purchase-page .nn-purchase-hero h1.text-black {
+  color: #fff8ea !important;
+}
+
+/* NutriNuts harvest catalogue */
+.nn-shop-page {
+  background:
+    radial-gradient(circle at 8% 4%, rgba(181, 106, 50, 0.11), transparent 25rem),
+    radial-gradient(circle at 92% 8%, rgba(23, 51, 38, 0.09), transparent 25rem),
+    linear-gradient(90deg, rgba(23, 51, 38, 0.025) 1px, transparent 1px),
+    linear-gradient(#f8f0e3, #f7edde 60%, #f8f0e3) !important;
+  background-size: auto, auto, 42px 42px, auto;
+  color: #17251d;
+}
+
+.nn-shop-hero h1 {
+  color: #173326 !important;
+  font-weight: 900 !important;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
+}
+
+.nn-shop-hero h1::before {
+  content: 'harvest catalogue';
+  display: block;
+  margin-bottom: 0.4rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.22em;
+  color: #806042;
+}
+
+.nn-shop-hero p {
+  color: #625743 !important;
+}
+
+.nn-shop-page .bg-white.rounded-2xl,
+.nn-shop-page .border.border-gray-200.rounded-lg {
+  border-color: rgba(23, 51, 38, 0.15) !important;
+  background: rgba(255, 252, 246, 0.78) !important;
+  box-shadow: 0 14px 34px rgba(75, 48, 24, 0.08);
+}
+
+.nn-shop-page .aspect-square.bg-gradient-to-br {
+  background: #fffaf0 !important;
+}
+
+.nn-shop-page h3,
+.nn-shop-page .text-black {
+  color: #17251d !important;
+}
+
+.nn-shop-page .text-gray-600,
+.nn-shop-page .text-gray-700,
+.nn-shop-page .text-gray-500 {
+  color: #625743 !important;
+}
+
+.nn-shop-page .border-gray-100,
+.nn-shop-page .border-gray-200,
+.nn-shop-page .border-gray-300,
+.nn-shop-page .border-b {
+  border-color: rgba(23, 51, 38, 0.15) !important;
+}
+
+.nn-shop-page .bg-gray-100,
+.nn-shop-page .bg-gray-50 {
+  background: rgba(255, 250, 240, 0.78) !important;
+}
+
+.nn-shop-page button.bg-black,
+.nn-shop-page .bg-black.text-white {
+  background: #173326 !important;
+  color: #fff8ea !important;
+  box-shadow: 0 10px 24px rgba(23, 51, 38, 0.16);
+}
+
+.nn-shop-page button.bg-black:hover,
+.nn-shop-page .bg-black.text-white:hover {
+  background: #244b38 !important;
+}
+
+.nn-shop-page input {
+  border-color: rgba(23, 51, 38, 0.2) !important;
+  background: rgba(255, 250, 240, 0.82) !important;
+}
+
+.nn-shop-page input:focus {
+  border-color: #173326 !important;
+  box-shadow: 0 0 0 3px rgba(125, 156, 89, 0.16) !important;
+  outline: none;
+}
+
+.nn-shop-page .from-red-500.to-pink-500 {
+  background: linear-gradient(135deg, #b56a32, #d99b22) !important;
+}
+
+.nn-shop-page .text-yellow-400 {
+  color: #d99b22 !important;
+}

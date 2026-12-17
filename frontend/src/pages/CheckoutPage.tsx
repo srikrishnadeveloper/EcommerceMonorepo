@@ -562,10 +562,10 @@ const CheckoutPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-white" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
+    <div className="nn-purchase-page nn-checkout-page min-h-screen" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
       {/* Page Header - Same style as ContactUs */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center flex items-center justify-center rounded-lg lg:rounded-xl xl:rounded-2xl" style={{
+        <div className="nn-purchase-hero text-center flex items-center justify-center rounded-lg lg:rounded-xl xl:rounded-2xl" style={{
           background: 'linear-gradient(90deg, rgba(255, 255, 255, 1) 0%, rgba(254, 240, 239, 1) 50%, rgba(243, 251, 251, 1) 76%, rgba(254, 255, 255, 1) 98%)',
           height: 'clamp(100px, 15vw, 194px)'
         }}>
@@ -585,7 +585,7 @@ const CheckoutPage: React.FC = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 lg:gap-8 xl:gap-12">
           {/* Left Column - Billing Details */}
-          <div className="space-y-3 sm:space-y-4 lg:space-y-5 xl:space-y-6">
+          <div className="nn-checkout-form space-y-3 sm:space-y-4 lg:space-y-5 xl:space-y-6">
             <div>
               <h2 className="text-base sm:text-lg lg:text-xl xl:text-2xl font-bold text-black mb-3 sm:mb-4 lg:mb-6">
                 Billing details
@@ -768,7 +768,7 @@ const CheckoutPage: React.FC = () => {
           </div>
 
           {/* Right Column - Order Summary */}
-          <div className="space-y-3 sm:space-y-4 lg:space-y-5 xl:space-y-6">
+          <div className="nn-order-slip space-y-3 sm:space-y-4 lg:space-y-5 xl:space-y-6">
             <div>
               <h2 className="text-base sm:text-lg lg:text-xl xl:text-2xl font-bold text-black mb-3 sm:mb-4 lg:mb-6">
                 Your order

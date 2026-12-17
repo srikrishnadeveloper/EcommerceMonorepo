@@ -253,6 +253,11 @@ const ProductDetailPage: React.FC = () => {
     : selectedAvailableQuantity !== null && selectedAvailableQuantity < quantity && currentProduct.allowBackorder !== true
       ? `Only ${selectedAvailableQuantity} available`
       : '';
+  const trackedStockTotal = Number((inventoryVariant ? inventoryVariant.stockQuantity : currentProduct?.stockQuantity) || 0);
+  const inventoryPercent = selectedAvailableQuantity !== null && trackedStockTotal > 0
+    ? Math.max(4, Math.min(100, Math.round((selectedAvailableQuantity / trackedStockTotal) * 100)))
+    : null;
+  const specificationEntries = Object.entries(currentProduct?.specifications || {}).slice(0, 4);
 
   // Check if device is desktop
   useEffect(() => {
@@ -498,14 +503,18 @@ const ProductDetailPage: React.FC = () => {
     : 0;
 
   return (
-    <div className={`min-h-screen bg-white ${relatedProducts.length > 0 ? 'pb-20' : 'pb-12 sm:pb-6'}`} style={{ fontFamily: "'Albert Sans', sans-serif" }}>
+    <div className={`nn-product-page min-h-screen ${relatedProducts.length > 0 ? 'pb-20' : 'pb-12 sm:pb-6'}`} style={{ fontFamily: "'Albert Sans', sans-serif" }}>
       {/* Main Product Section */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 sm:py-5 lg:py-10 xl:py-12">
         <div className="flex flex-col-reverse lg:grid lg:grid-cols-2 lg:gap-12 xl:gap-16">
           {/* Right Column (moves below images on mobile) - Product Information */}
           <div className="space-y-4 sm:space-y-5 lg:space-y-6 pt-4 lg:pt-0">
             {/* Product Title */}
-            <h1 className="text-lg sm:text-xl lg:text-2xl xl:text-3xl font-medium text-black leading-tight" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
+            <div className="nn-product-kicker">
+              <span>{currentProduct.category}</span>
+              <span>small-batch packing ledger</span>
+            </div>
+            <h1 className="nn-product-title text-lg sm:text-xl lg:text-2xl xl:text-3xl font-medium text-black leading-tight" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
               {currentProduct.name}
             </h1>
 
@@ -521,6 +530,22 @@ const ProductDetailPage: React.FC = () => {
                 <span className="text-sm sm:text-base lg:text-lg text-gray-600 line-through" style={{ fontFamily: "'Albert Sans', sans-serif" }}>₹{displayOriginalPrice}</span>
               )}
             </div>
+            <div className="nn-purchase-ledger" aria-label="Product proof and inventory">
+              <div>
+                <span>verified rating</span>
+                <strong>{currentProduct.rating.toFixed(1)} / 5 · {currentProduct.reviews} reviews</strong>
+              </div>
+              <div>
+                <span>available inventory</span>
+                <strong>{selectedAvailableQuantity === null ? 'live availability' : `${selectedAvailableQuantity} packs`}</strong>
+                {inventoryPercent !== null && <i><b style={{ width: `${inventoryPercent}%` }} /></i>}
+              </div>
+              <div>
+                <span>selected pack</span>
+                <strong>{selectedSize?.name || 'standard pack'}</strong>
+              </div>
+            </div>
+
             {/* Color Selector - Always visible */}
             {hasColors && (
               <div className="space-y-2 lg:space-y-3 border-t pt-3 lg:pt-5">
@@ -755,6 +780,23 @@ const ProductDetailPage: React.FC = () => {
               <p className="text-xs lg:text-sm text-gray-600" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Encrypted payment and protected order data</p>
             </div>
           </div>
+
+          {specificationEntries.length > 0 && (
+            <div className="nn-spec-ledger" aria-label="Product specifications">
+              <div className="nn-spec-heading">
+                <span>packing specification</span>
+                <strong>batch facts before checkout</strong>
+              </div>
+              <div className="nn-spec-grid">
+                {specificationEntries.map(([key, value]) => (
+                  <div key={key}>
+                    <span>{key}</span>
+                    <strong>{value}</strong>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
           {/* Description Section */}

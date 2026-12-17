@@ -49,6 +49,10 @@ graph TB
 
 ## ✨ Key Features
 
+### Harvest-ledger purchase experience
+
+The customer purchase path now uses a subject-specific visual system instead of a generic white storefront template: a warm parchment catalogue, deep-green packing-slip surfaces, roasted-amber pricing accents, inventory/rating proof strips, batch-specification ledgers, dashed order totals, and responsive mobile checkout cards. The redesign covers the shop grid, product detail, cart, checkout, payment confirmation, order history, and order tracking while preserving the existing cart, coupon, payment, inventory, and guest-order workflows.
+
 <table>
 <tr>
 <td width="50%">

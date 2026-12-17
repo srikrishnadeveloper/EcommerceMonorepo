@@ -93,11 +93,11 @@ const CartPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-white" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
+    <div className="nn-purchase-page min-h-screen" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
       {/* Gradient Banner (reuse from ContactUs) */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div
-          className="text-center flex items-center justify-center h-24 md:h-32 lg:h-[160px] xl:h-[194px] rounded-lg md:rounded-xl lg:rounded-2xl"
+          className="nn-purchase-hero text-center flex items-center justify-center h-24 md:h-32 lg:h-[160px] xl:h-[194px] rounded-lg md:rounded-xl lg:rounded-2xl"
           style={{
             background:
               'linear-gradient(90deg, rgba(255, 255, 255, 1) 0%, rgba(254, 240, 239, 1) 50%, rgba(243, 251, 251, 1) 76%, rgba(254, 255, 255, 1) 98%)'
