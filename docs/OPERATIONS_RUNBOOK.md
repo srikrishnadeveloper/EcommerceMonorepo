@@ -48,6 +48,7 @@ refund manually if needed).
 | Image reconciliation | At boot, refreshes Mongo image copies from the repo's optimized files |
 | Image compression migration | At boot, recompresses oversized stored PNG/JPEGs to webp in the background |
 | Rate limiting | Login 10/h per IP, orders/payment limited — all keyed correctly per shopper even behind the Vercel proxy |
+| Back-in-stock emails | One-shot restock notifications fire automatically on release/restore/admin-restock. **Limitation: signups are product-level** — a shopper waiting on the 250g pack may be notified when the 1kg pack restocks if inventory is variant-split. Treat counts as demand signal, not exact variant demand. |
 
 ## Things that will silently break if env vars are missing
 
