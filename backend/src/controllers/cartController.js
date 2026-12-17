@@ -112,6 +112,7 @@ const addToCart = async (req, res) => {
       [
         {
           $set: {
+            cartUpdatedAt: '$$NOW',
             cart: {
               $cond: [
                 {
@@ -220,7 +221,7 @@ const updateCartItem = async (req, res) => {
     const itemObjectId = new mongoose.Types.ObjectId(itemId);
     const updateRes = await User.updateOne(
       { _id: req.user.id },
-      { $set: { 'cart.$[elem].quantity': quantity } },
+      { $set: { 'cart.$[elem].quantity': quantity, cartUpdatedAt: new Date() } },
       { arrayFilters: [{ 'elem._id': itemObjectId }] }
     );
 
@@ -288,7 +289,7 @@ const removeFromCart = async (req, res) => {
 
     const pullRes = await User.updateOne(
       { _id: req.user.id },
-      { $pull: { cart: { _id: itemObjectId } } }
+      { $pull: { cart: { _id: itemObjectId } }, $set: { cartUpdatedAt: new Date() } }
     );
 
     if (pullRes.modifiedCount === 0) {
@@ -346,7 +347,7 @@ const clearCart = async (req, res) => {
   try {
     await User.updateOne(
       { _id: req.user.id },
-      { $set: { cart: [] } }
+      { $set: { cart: [], cartUpdatedAt: new Date() } }
     );
 
     res.status(200).json({

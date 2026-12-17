@@ -112,6 +112,10 @@ const userSchema = new mongoose.Schema({
       default: ''
     }
   }],
+  cartUpdatedAt: {
+    type: Date,
+    default: null
+  },
   wishlist: [{
     type: mongoose.Schema.ObjectId,
     ref: 'Product'

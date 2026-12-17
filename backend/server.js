@@ -357,6 +357,7 @@ const connectDatabase = async () => {
       await mongoose.connect(dbUri);
       console.log(`DB connection successful! (${describeDatabase(dbUri)})`);
       startInventoryReservationSweeper();
+      require('./src/utils/abandonedCartRecovery').startAbandonedCartSweeper();
       require('./src/controllers/wikiExportController').startDailyWikiExportScheduler();
       return;
     } catch (err) {
