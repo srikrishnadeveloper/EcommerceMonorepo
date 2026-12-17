@@ -63,6 +63,11 @@ const normalizeOrigin = (value) => {
 const productionOrigins = [
   process.env.FRONTEND_URL,
   process.env.ADMIN_FRONTEND_URL,
+  // Current canonical frontends — without these hardcoded, the hardened
+  // allowlist would CORS-block the live admin panel the moment it deploys
+  // (the old wide-open backend masks this today by reflecting every origin).
+  'https://nutrinuts-store-tan.vercel.app',
+  'https://nutrinuts-admin-hub.vercel.app',
   'https://frontend-three-eta-33.vercel.app',
   'https://adminfrontend-pi-rosy.vercel.app'
 ];
