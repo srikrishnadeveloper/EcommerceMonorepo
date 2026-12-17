@@ -12,6 +12,7 @@ import cartService from '../services/cartService';
 import ProductReviews from './ProductReviews';
 import wishlistService from '../services/wishlistService';
 import { handleImageError, getImageUrl } from '../utils/imageUrl';
+import { displayCategory } from '../utils/displayCategory';
 
 interface ArrowIconProps {
   className?: string;
@@ -558,7 +559,7 @@ const ProductDetailPage: React.FC = () => {
           <div className="space-y-4 sm:space-y-5 lg:space-y-6 pt-4 lg:pt-0">
             {/* Product Title */}
             <div className="nn-product-kicker">
-              <span>{currentProduct.category}</span>
+              {displayCategory(currentProduct.category) && <span>{displayCategory(currentProduct.category)}</span>}
               <span>small-batch packing ledger</span>
             </div>
             <h1 className="nn-product-title text-lg sm:text-xl lg:text-2xl xl:text-3xl font-medium text-black leading-tight" style={{ fontFamily: "'Albert Sans', sans-serif" }}>

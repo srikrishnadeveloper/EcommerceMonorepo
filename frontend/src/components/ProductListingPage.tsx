@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { handleImageError, getImageUrl } from '../utils/imageUrl';
+import { displayCategory } from '../utils/displayCategory';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Product, Color, SiteConfig, Category } from '../types';
 // CENTRALIZED DATA SERVICE - Single source for all product data
@@ -462,7 +463,7 @@ const ProductListingPage: React.FC = () => {
               <h3 className="text-base sm:text-lg lg:text-xl font-medium text-black mb-1 sm:mb-2 group-hover:text-gray-700 transition-colors line-clamp-2">
                 {product.name}
               </h3>
-              <p className="text-xs sm:text-sm lg:text-base text-gray-600 mb-2">Category: {product.category}</p>
+              {displayCategory(product.category) && <p className="text-xs sm:text-sm lg:text-base text-gray-600 mb-2">Category: {displayCategory(product.category)}</p>}
             </div>
             
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-4">
