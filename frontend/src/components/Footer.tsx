@@ -42,7 +42,7 @@ const Footer = () => {
   const footerData = configData.footer || {
     copyright: `© ${new Date().getFullYear()} NutriNuts. All Rights Reserved.`,
     getDirectionText: 'Get Direction',
-    getDirectionLink: '#',
+    getDirectionLink: '',
     newsletter: {
       title: 'Join Our Newsletter',
       description: 'Get exclusive deals and updates straight to your inbox.',
@@ -50,10 +50,12 @@ const Footer = () => {
       buttonText: 'Subscribe'
     },
     socialMedia: {
-      youtube: { url: '#', enabled: true },
-      facebook: { url: '#', enabled: true },
-      instagram: { url: '#', enabled: true },
-      telegram: { url: '#', enabled: true }
+      // Empty urls mean unconfigured — the render gate hides them entirely
+      // rather than faking a social presence with dead '#' links.
+      youtube: { url: '', enabled: true },
+      facebook: { url: '', enabled: true },
+      instagram: { url: '', enabled: true },
+      telegram: { url: '', enabled: true }
     },
     sections: [
       {
