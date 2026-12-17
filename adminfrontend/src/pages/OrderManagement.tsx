@@ -67,6 +67,10 @@ interface Order {
     adminResponse?: string;
     respondedAt?: string;
   };
+  paymentReconciliation?: {
+    required: boolean;
+    reason?: string;
+  };
 }
 
 interface OrderSummary {
@@ -744,6 +748,14 @@ const OrderManagement: React.FC = () => {
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getPaymentStatusColor(order.paymentStatus || 'unpaid')}`}>
                         <span className="capitalize">{order.paymentStatus || 'unpaid'}</span>
                       </span>
+                      {order.paymentReconciliation?.required && (
+                        <span
+                          className="mt-1 flex w-fit items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-300"
+                          title={`Payment was captured but inventory could not be fulfilled automatically${order.paymentReconciliation.reason ? ` — ${order.paymentReconciliation.reason}` : ''}. Fulfil manually or refund.`}
+                        >
+                          needs reconciliation
+                        </span>
+                      )}
                     </td>
                     <td className="py-4 px-4">
                       <span className="text-sm text-muted-foreground">{order.createdAt ? formatDate(order.createdAt) : 'N/A'}</span>
