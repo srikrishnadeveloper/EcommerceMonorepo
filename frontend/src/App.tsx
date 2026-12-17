@@ -7,6 +7,7 @@ import Navbar from './components/Navbar.tsx'
 import HeroCarousel from './components/HeroCarousel.tsx'
 const ServiceFeaturesSection = React.lazy(() => import('./components/ServiceFeaturesSection.tsx'));
 const HotDealsSection = React.lazy(() => import('./components/HotDealsSection.tsx'));
+const BestsellersSection = React.lazy(() => import('./components/BestsellersSection.tsx'));
 const TwoBoxSection = React.lazy(() => import('./components/TwoBoxSection.tsx'));
 const TestimonialSection = React.lazy(() => import('./components/TestimonialSection.tsx'));
 import Footer from './components/Footer.tsx'
@@ -56,6 +57,7 @@ const HomePage: React.FC = () => (
     <React.Suspense fallback={null}>
       <ServiceFeaturesSection />
       <HotDealsSection />
+      <BestsellersSection />
       <TwoBoxSection />
       <TestimonialSection />
     </React.Suspense>
