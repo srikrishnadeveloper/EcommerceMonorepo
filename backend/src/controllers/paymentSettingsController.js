@@ -311,6 +311,7 @@ const getPendingVerifications = async (req, res) => {
 // @route   POST /api/payment-settings/verify-payment
 // @access  Private/Admin
 const verifyUPIPayment = async (req, res) => {
+  let claimOwned = false;
   try {
     const { orderId, verified, notes } = req.body;
     
@@ -343,11 +344,35 @@ const verifyUPIPayment = async (req, res) => {
         message: 'This order is not pending verification'
       });
     }
+
+    // Atomically claim the verification. Without this, two concurrent
+    // verifies (double-click, two admins) both pass the status check before
+    // either saves, and inventory gets reserved TWICE for the same order.
+    // The loser of this atomic transition sees null and bails out.
+    const claimed = await Order.findOneAndUpdate(
+      { _id: orderId, status: { $ne: 'cancelled' }, 'paymentInfo.status': 'pending_verification' },
+      { $set: { 'paymentInfo.status': 'verifying' } },
+      { new: true }
+    ).populate('user', 'name email');
+    if (!claimed) {
+      return res.status(409).json({
+        success: false,
+        message: 'This order was just verified or rejected by another request — refresh to see the current state'
+      });
+    }
+    claimOwned = true;
+    order.paymentInfo.status = claimed.paymentInfo.status;
     
     if (verified) {
       try {
         await ensureProcessingReservation(order);
       } catch (inventoryError) {
+        // Release the claim — the admin must be able to retry after restocking.
+        await Order.updateOne(
+          { _id: orderId, 'paymentInfo.status': 'verifying' },
+          { $set: { 'paymentInfo.status': 'pending_verification' } }
+        ).catch(() => {});
+        claimOwned = false;
         return res.status(409).json({
           success: false,
           message: `Payment cannot be verified because inventory is insufficient: ${inventoryError.message}`
@@ -531,6 +556,19 @@ const verifyUPIPayment = async (req, res) => {
     }
   } catch (error) {
     console.error('Verify UPI payment error:', error);
+    if (claimOwned) {
+      // Something failed after the atomic claim but before the final save —
+      // never leave the order stranded in the transient 'verifying' state.
+      try {
+        const { orderId } = req.body || {};
+        if (orderId) await Order.updateOne(
+          { _id: orderId, 'paymentInfo.status': 'verifying' },
+          { $set: { 'paymentInfo.status': 'pending_verification' } }
+        );
+      } catch (releaseError) {
+        console.error('Failed to release verification claim:', releaseError.message);
+      }
+    }
     res.status(500).json({
       success: false,
       message: 'Server Error'

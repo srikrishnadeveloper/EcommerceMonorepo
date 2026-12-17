@@ -16,7 +16,7 @@ const sweepStart = src.indexOf('releaseStaleOrderReservations');
 const body = src.slice(sweepStart, sweepStart + 4000);
 
 test('the sweeper excludes orders awaiting UPI verification', () => {
-  assert.match(body, /'paymentInfo\.status':\s*\{ \$ne: 'pending_verification' \}/, 'submitted-UPI orders are never auto-cancelled');
+  assert.match(body, /\$nin: \['pending_verification', 'verifying'\]/, 'submitted-UPI and mid-verification orders are never auto-cancelled');
 });
 
 test('the exclusion sits inside the sweep query, before the OR clause', () => {

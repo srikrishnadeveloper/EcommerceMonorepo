@@ -224,7 +224,9 @@ async function releaseStaleOrderReservations() {
     // customer has already paid real money and a human verification taking
     // hours is the NORMAL case — the verify endpoint rejects cancelled
     // orders, so sweeping here strands paid money with no refund path.
-    'paymentInfo.status': { $ne: 'pending_verification' },
+    // 'verifying' is the transient atomic-claim state during admin
+    // verification — sweeping mid-claim would race the verification save.
+    'paymentInfo.status': { $nin: ['pending_verification', 'verifying'] },
     $or: [
       { inventoryReservedAt: { $lt: cutoff } },
       { inventoryReservedAt: { $exists: false }, createdAt: { $lt: cutoff } },
