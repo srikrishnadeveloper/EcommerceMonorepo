@@ -358,6 +358,9 @@ const connectDatabase = async () => {
       console.log(`DB connection successful! (${describeDatabase(dbUri)})`);
       startInventoryReservationSweeper();
       require('./src/utils/abandonedCartRecovery').startAbandonedCartSweeper();
+      // Slug backfill is idempotent and collision-safe — running it at startup
+      // removes the manual migration step entirely.
+      require('./scripts/backfill-product-slugs').backfillProductSlugs().catch((e) => console.error('slug backfill error:', e.message));
       require('./src/controllers/wikiExportController').startDailyWikiExportScheduler();
       return;
     } catch (err) {
