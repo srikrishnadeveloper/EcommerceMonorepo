@@ -253,6 +253,10 @@ const WishlistPage: React.FC = () => {
             </Link>
           </div>
         ) : (
+          <>
+          <p className="text-xs lg:text-sm text-gray-500 mb-3 lg:mb-4 -mt-1">
+            We'll email you once if something here drops in price — remove an item to stop alerts for it.
+          </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 lg:gap-6 xl:gap-8">
             {wishlist.map((product) => (
               <WishlistCard
@@ -266,6 +270,7 @@ const WishlistPage: React.FC = () => {
               />
             ))}
           </div>
+          </>
         )}
       </div>
     </div>
