@@ -1,4 +1,5 @@
 const { orderRecipient } = require('../utils/orderRecipient');
+const { notifyOwner } = require('../utils/ownerNotify');
 const Order = require('../models/Order');
 const { sendEmail } = require('../utils/email');
 const Razorpay = require('razorpay');
@@ -64,6 +65,21 @@ const reserveForProcessingOrRespond = async (res, order) => {
   }
 };
 
+// Reconciliation states mean money was captured that cannot cleanly fulfill —
+// the worst class of surprise for a store owner. They were recorded in the
+// database but invisible unless someone happened to open the admin panel.
+const notifyOwnerOfReconciliation = (order, what) => {
+  try {
+    const label = order.orderNumber || order._id.toString().slice(-8);
+    notifyOwner({
+      subject: `Payment needs review — order #${label} (₹${(order.total || 0).toFixed(2)})`,
+      message: `${what} Order #${label} now requires a refund or manual fulfillment decision in the admin panel.`,
+    });
+  } catch (e) {
+    console.error('reconciliation owner notification failed:', e.message);
+  }
+};
+
 const recordPaymentInventoryConflict = async (order, razorpayPaymentId, razorpayOrderId, inventoryError) => {
   order.paymentStatus = 'paid';
   order.paymentInfo = {
@@ -89,6 +105,7 @@ const recordPaymentInventoryConflict = async (order, razorpayPaymentId, razorpay
     performedBy: 'System'
   });
   await order.save();
+  notifyOwnerOfReconciliation(order, `Payment was captured but inventory could not be reserved (${inventoryError.message}).`);
 };
 
 const completeRazorpayPayment = async (order, razorpayPaymentId, razorpayOrderId) => {
@@ -129,6 +146,7 @@ const completeRazorpayPayment = async (order, razorpayPaymentId, razorpayOrderId
       performedBy: 'System'
     });
     await order.save();
+    notifyOwnerOfReconciliation(order, 'Payment was captured after the order had already been cancelled.');
     return { cancelledConflict: true };
   }
 
