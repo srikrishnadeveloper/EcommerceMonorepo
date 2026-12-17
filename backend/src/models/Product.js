@@ -415,6 +415,48 @@ productSchema.methods.restock = async function(quantity) {
   return true;
 };
 
+// Instance method to restock variant inventory atomically — approved returns
+// put units back into sellable stock (consumed at fulfillment) without
+// touching reservations.
+productSchema.methods.restockVariantInventory = async function(variantId, quantity) {
+  if (!this.hasVariants) return this.restock(quantity);
+  if (!Number.isInteger(quantity) || quantity < 1) throw new Error('Quantity must be a positive integer');
+
+  const variantObjectId = typeof variantId === 'string' ? new mongoose.Types.ObjectId(variantId) : variantId;
+  const variant = this.variants.id(variantObjectId);
+  if (!variant) throw new Error('Variant not found');
+
+  const updated = await this.constructor.findOneAndUpdate({ _id: this._id, hasVariants: true }, [
+    {
+      $set: {
+        variants: {
+          $map: {
+            input: '$variants',
+            as: 'variant',
+            in: {
+              $cond: [
+                { $eq: ['$$variant._id', variantObjectId] },
+                {
+                  $mergeObjects: [
+                    '$$variant',
+                    {
+                      stockQuantity: { $add: [{ $ifNull: ['$$variant.stockQuantity', 0] }, quantity] },
+                    },
+                  ],
+                },
+                '$$variant',
+              ],
+            },
+          },
+        },
+      },
+    },
+  ], { returnDocument: 'after', updatePipeline: true });
+
+  if (!updated) throw new Error('Product not found');
+  return true;
+};
+
 // Instance method to find variant by size and color
 productSchema.methods.findVariant = function(size, colorName) {
   if (!this.hasVariants || !this.variants || this.variants.length === 0) {

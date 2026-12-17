@@ -1347,6 +1347,37 @@ const respondToReturn = async (req, res) => {
     order.returnRequest.adminResponse = adminResponse || '';
     order.returnRequest.respondedAt = new Date();
 
+    // Approved returns put units back into sellable stock. Fulfillment consumed
+    // them (stock and reservation both decremented) and nothing ever added them
+    // back — before this, every approved return silently shrank the merchant's
+    // inventory forever. 'approved' is the only positive terminal transition the
+    // API exposes, so restock happens here; the restocked flag makes the
+    // operation idempotent even if the status is flipped back and forth.
+    if (status === 'approved' && !order.returnRequest.restocked) {
+      for (const item of order.items) {
+        try {
+          const product = await Product.findById(item.product);
+          if (!product || !product.trackInventory) continue;
+          if (product.hasVariants) {
+            const { findMatchingVariant } = require('../utils/orderPricing');
+            const variant = findMatchingVariant(product, item.selectedSize, item.selectedColor);
+            if (variant) {
+              await product.restockVariantInventory(variant._id, item.quantity);
+            } else {
+              await product.restock(item.quantity);
+            }
+          } else {
+            await product.restock(item.quantity);
+          }
+        } catch (restockError) {
+          // A deleted product or malformed item must not block the return
+          // decision itself — log and continue with the remaining items.
+          console.error(`Return restock failed for item ${item.product}:`, restockError.message);
+        }
+      }
+      order.returnRequest.restocked = true;
+    }
+
     // Add to timeline
     order.timeline.push({
       action: `return_${status}`,

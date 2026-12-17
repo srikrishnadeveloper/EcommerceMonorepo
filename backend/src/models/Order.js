@@ -325,7 +325,13 @@ const orderSchema = new mongoose.Schema(
         default: 'pending'
       },
       adminResponse: String,
-      respondedAt: Date
+      respondedAt: Date,
+      // Set once the approved return's units have been put back into sellable
+      // stock — guards against double-restocking if the status is flipped.
+      restocked: {
+        type: Boolean,
+        default: false
+      }
     },
   },
   { timestamps: true }
