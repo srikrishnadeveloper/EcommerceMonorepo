@@ -7,6 +7,7 @@ const { escapeHtml } = require('../utils/htmlEscape');
 const escapeRegExp = require('../utils/escapeRegExp');
 const { releaseRedemptionForOrder } = require('../utils/coupons');
 const { shippingForSubtotal } = require('../utils/orderPricing');
+const { OWNER_TZ, ownerLocalDaysAgo } = require('../utils/localDate');
 const {
   reserveOrderInventory,
   consumeOrderInventory,
@@ -804,7 +805,7 @@ const getOrderAnalytics = async (req, res) => {
         { $match: { createdAt: { $gte: last7StartDate } } },
         {
           $group: {
-            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: OWNER_TZ } },
             orders: { $sum: 1 },
             revenue: totalAmount,
           },
@@ -824,9 +825,10 @@ const getOrderAnalytics = async (req, res) => {
 
     const dailyTrends = [];
     for (let i = 6; i >= 0; i--) {
-      const date = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
-      const dayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-      const key = dayStart.toISOString().split('T')[0];
+      // Keys are owner-local calendar days, matching the aggregation's
+      // timezone-aware grouping — UTC keys would put the first 5.5 IST
+      // morning hours into yesterday's bar.
+      const key = ownerLocalDaysAgo(now, i);
       dailyTrends.push({
         date: key,
         orders: trendByDate[key]?.orders || 0,

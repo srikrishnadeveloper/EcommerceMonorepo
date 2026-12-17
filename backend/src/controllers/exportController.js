@@ -1,4 +1,5 @@
 const Order = require('../models/Order');
+const { OWNER_TZ } = require('../utils/localDate');
 const Product = require('../models/Product');
 const User = require('../models/User');
 
@@ -296,7 +297,7 @@ exports.exportSalesReport = async (req, res) => {
       {
         $group: {
           _id: {
-            $dateToString: { format: dateFormat, date: '$createdAt' }
+            $dateToString: { format: dateFormat, date: '$createdAt', timezone: OWNER_TZ }
           },
           totalOrders: { $sum: 1 },
           totalRevenue: { $sum: '$total' },

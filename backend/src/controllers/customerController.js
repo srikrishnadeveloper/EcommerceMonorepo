@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { OWNER_TZ } = require('../utils/localDate');
 const User = require('../models/User');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
@@ -405,7 +406,7 @@ const getCustomerAnalytics = async (req, res) => {
       { $match: { _id: { $gte: last30DaysOid } } },
       {
         $group: {
-          _id: { $dateToString: { format: '%Y-%m-%d', date: { $toDate: '$_id' } } },
+          _id: { $dateToString: { format: '%Y-%m-%d', date: { $toDate: '$_id' }, timezone: OWNER_TZ } },
           count: { $sum: 1 }
         }
       },

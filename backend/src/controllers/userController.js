@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { OWNER_TZ, ownerLocalDaysAgo } = require('../utils/localDate');
 const User = require('../models/User');
 const Product = require('../models/Product');
 
@@ -29,7 +30,7 @@ const getStatsOverview = async (req, res) => {
       // Signups by day for last 14 days (using _id timestamp)
       User.aggregate([
         { $match: { _id: { $gte: oidFrom } } },
-        { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: { $toDate: '$_id' } } }, count: { $sum: 1 } } },
+        { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: { $toDate: '$_id' }, timezone: OWNER_TZ } }, count: { $sum: 1 } } },
         { $sort: { _id: 1 } }
       ]),
 
@@ -80,8 +81,7 @@ const getStatsOverview = async (req, res) => {
     const seriesMap = new Map(signupTrend.map(d => [d._id, d.count]));
     const last14 = [];
     for (let i = 13; i >= 0; i--) {
-      const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
-      const key = d.toISOString().slice(0,10);
+      const key = ownerLocalDaysAgo(now, i);
       last14.push({ date: key, count: seriesMap.get(key) || 0 });
     }
 

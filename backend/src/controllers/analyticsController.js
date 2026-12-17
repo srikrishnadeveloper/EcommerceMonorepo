@@ -1,4 +1,5 @@
 const AnalyticsService = require('../services/analyticsService');
+const { OWNER_TZ } = require('../utils/localDate');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
 const User = require('../models/User');
@@ -171,7 +172,8 @@ const getOrderAnalytics = async (req, res) => {
             date: {
               $dateToString: {
                 format: '%Y-%m-%d',
-                date: '$createdAt'
+                date: '$createdAt',
+                timezone: OWNER_TZ
               }
             },
             status: '$status'
@@ -295,7 +297,8 @@ const getCustomerAnalytics = async (req, res) => {
           _id: {
             $dateToString: {
               format: '%Y-%m-%d',
-              date: '$createdAt'
+              date: '$createdAt',
+              timezone: OWNER_TZ
             }
           },
           newCustomers: { $sum: 1 }
