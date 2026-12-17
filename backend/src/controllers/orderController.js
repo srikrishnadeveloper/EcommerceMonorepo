@@ -632,8 +632,14 @@ const requestReturn = async (req, res) => {
       });
     }
 
-    // Check if within 30 days of delivery
-    const deliveredDate = order.shippingInfo?.actualDelivery || order.updatedAt;
+    // Check if within 30 days of delivery. updatedAt is NOT acceptable as the
+    // primary fallback: it bumps on every admin note, status touch and timeline
+    // push, so any order that keeps being modified has a perpetually renewing
+    // return window. Prefer the recorded delivery timestamp, then the delivered
+    // timeline entry (status transitions always write one), then updatedAt only
+    // as a last resort for legacy orders with neither.
+    const deliveredEntry = (order.timeline || []).find((entry) => entry.newValue === 'delivered' || entry.action === 'delivered');
+    const deliveredDate = order.shippingInfo?.actualDelivery || deliveredEntry?.performedAt || order.updatedAt;
     const daysSinceDelivery = Math.floor((Date.now() - new Date(deliveredDate)) / (1000 * 60 * 60 * 24));
 
     if (daysSinceDelivery > 30) {
