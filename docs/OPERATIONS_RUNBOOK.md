@@ -50,6 +50,7 @@ refund manually if needed).
 | Rate limiting | Login 10/h per IP, orders/payment limited — all keyed correctly per shopper even behind the Vercel proxy |
 | Back-in-stock emails | One-shot restock notifications fire automatically on release/restore/admin-restock. **Limitation: signups are product-level** — a shopper waiting on the 250g pack may be notified when the 1kg pack restocks if inventory is variant-split. Treat counts as demand signal, not exact variant demand. |
 | Price-drop emails | Lowering a price in admin emails verified wishlisters automatically — **30-day cooldown per shopper per product**, so price corrections can't spam. Shoppers stop alerts by removing the item from their wishlist. |
+| Self-service cancellation | Shoppers cancel unpaid pending orders themselves from the tracking page — guests use their email-link token, no support email needed. Paid orders are NOT self-cancellable (refunds stay manual). Both paths email a confirmation. |
 
 ## Things that will silently break if env vars are missing
 
