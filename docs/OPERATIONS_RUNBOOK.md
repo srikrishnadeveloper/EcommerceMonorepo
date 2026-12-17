@@ -1,0 +1,73 @@
+# NutriNuts Operations Runbook
+
+How to run the store day-to-day. Written 2026-12-17 from a full read of the
+backend — these are the behaviors the code actually implements, not intentions.
+
+## The money loop
+
+### Manual UPI orders (the normal path)
+1. Customer places order → inventory is **reserved** immediately (stockQuantity
+   untouched, reservedQuantity up) and you get an **owner notification email**.
+2. Customer pays your UPI and submits the transaction id → order flips to
+   `pending_verification`. **The auto-cancel sweeper never touches these** —
+   a verified payment waiting on you is safe forever.
+3. You verify in the admin panel (Orders → the row → verify): payment captured,
+   inventory consumed, order goes `processing`, customer is emailed.
+4. **Manual UPI is capped at ₹2,000 per order server-side** — bigger orders
+   must use Razorpay or COD. This is deliberate fraud containment.
+
+### If the customer never pays
+After the reservation window (default 2 h) the sweeper cancels the order,
+releases the stock, and — since 2026-12-17 — **emails the customer** that
+nothing was charged and how to re-order.
+
+### Razorpay orders
+Verified by HMAC signature server-side, amount cross-checked against the
+order. The checkout payment-initiation is idempotent — a double-clicked pay
+button cannot create two payments. If a payment completes while an order is
+being cancelled, the cancellation loses the race atomically (money wins, you
+refund manually if needed).
+
+## Weekly checklist
+
+- **Orders needing reconciliation**: rows in admin Orders with the red badge —
+  money captured but the order couldn't be fulfilled. These need a manual
+  refund or manual fulfillment; nothing automatic will fix them.
+- **Reviews awaiting moderation**: unverified-purchase reviews never publish
+  directly (anti-abuse gate, since 2026-12-17) — they wait in the moderation
+  queue. Verified-purchase reviews publish instantly.
+- **Return requests**: you get an owner email per request; the customer gets
+  emailed when you approve/reject. Approving a return **restocks inventory**
+  automatically. The return window does not renew when an order is edited.
+
+## Automation you never need to trigger
+
+| System | What it does |
+|---|---|
+| Inventory sweeper | Cancels unpaid orders after the reservation window; never touches `pending_verification` |
+| Image reconciliation | At boot, refreshes Mongo image copies from the repo's optimized files |
+| Image compression migration | At boot, recompresses oversized stored PNG/JPEGs to webp in the background |
+| Rate limiting | Login 10/h per IP, orders/payment limited — all keyed correctly per shopper even behind the Vercel proxy |
+
+## Things that will silently break if env vars are missing
+
+The server now prints `STARTUP WARNING` lines in the Render boot log naming
+exactly which integration is dead — check there first when something is off:
+
+- `SENDGRID_API_KEY` missing → **every email silently no-ops** (order
+  confirmations, owner notifications, cancellations). The store looks fine
+  but nobody hears anything.
+- Razorpay keys missing → online payments disappear, manual UPI/COD only.
+- `STOREFRONT_URL` wrong → sitemap and customer email links point at the
+  backend domain. Must be `https://nutrinuts-store-tan.vercel.app`.
+
+## Emergency facts
+
+- **Never un-suspend the old `ecommerce-monorepo-kzb8` service** — it is
+  abandoned. The live backend is `backend-ghv0`.
+- CORS is locked to the two real frontends (store + admin) in current code.
+  If the storefront suddenly can't reach the API after a redeploy, the cause
+  is almost certainly a missing origin in `server.js` productionOrigins —
+  not a customer problem.
+- Mongo images are served by filename; never rename a file in `images/` —
+  the name is the database key.
