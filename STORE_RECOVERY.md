@@ -2,8 +2,13 @@
 
 **Status as of 2026-12-17: the store is UP.** Production topology:
 
-- Storefront: `nutrinuts-store.vercel.app` (Vercel)
-- Admin panel: `nutrinuts-admin.vercel.app` (Vercel)
+- Storefront: `nutrinuts-store-tan.vercel.app` (Vercel, team account)
+- Admin panel: `nutrinuts-admin-hub.vercel.app` (Vercel, team account)
+
+WARNING: the bare domains `nutrinuts-store.vercel.app` / `nutrinuts-admin.vercel.app`
+are frozen pre-team deployments on the owner's personal Vercel account — they serve
+weeks-old code and must never be treated as production. If they ever look "more current"
+than the team domains, the team deployment is the one that is behind, not vice versa.
 - Backend: **`backend-ghv0.onrender.com`** (Render) — the live service
 - Database: MongoDB Atlas (unaffected by Render issues)
 
