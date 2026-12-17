@@ -197,7 +197,13 @@ const WishlistPage: React.FC = () => {
   const handleAddToCart = async (productId: string) => {
     try {
       if (cartIds.has(String(productId))) return;
-      await cartService.addToCart(productId, 1);
+      // The color picker above each card was decorative before this: the
+      // selection never reached addToCart, so variant products went into the
+      // cart colorless regardless of what the shopper picked.
+      const product = wishlist.find((p) => getPid(p) === String(productId));
+      const colorIndex = selectedById[String(productId)] ?? 0;
+      const selectedColor = product?.colors?.[colorIndex]?.name || '';
+      await cartService.addToCart(productId, 1, selectedColor);
     } catch (err: any) {
       setError(err?.message || 'Failed to add to cart');
     }
