@@ -858,6 +858,13 @@ const CheckoutPage: React.FC = () => {
                 <span className="text-base sm:text-lg lg:text-xl font-bold text-black">{formatPrice(estimatedTotal)}</span>
               </div>
 
+              {/* Delivery expectation — unanswered timing questions are a
+                  documented checkout-abandonment driver. Matches the window
+                  the confirmation email states. */}
+              <p className="text-xs sm:text-sm text-gray-500 -mt-1 pb-1">
+                Expected delivery within <span className="font-medium text-gray-700">5–7 business days</span> of dispatch.
+              </p>
+
               {/* Payment Methods */}
               <div className="space-y-3 mt-6">
                 {paymentMode === 'razorpay' ? (
