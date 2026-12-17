@@ -1,5 +1,9 @@
 # 🛒 E-commerce Project Tasks
 
+> **⚠️ STALE — historical snapshot, do not use for project state.**
+> This task table dates from the initial buildout (pre-launch): items marked ⬜/🔄 like admin auth, SMTP, and INR migration are long since DONE. The file is kept for history only. Current state: `continuous-improvement-log.md` in the JOS repo tracks shipped work; `backend/.env.example` documents configuration; the deploy pipeline is `.github/workflows/deploy.yml`. (Banner added 2026-12-17.)
+
+
 ## Architecture Overview
 
 ```
