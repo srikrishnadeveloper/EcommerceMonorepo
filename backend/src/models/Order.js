@@ -210,7 +210,19 @@ const orderSchema = new mongoose.Schema(
       reason: String,
       processedAt: Date,
       refundMethod: String,
-      refundReference: String
+      refundReference: String,
+      // Cumulative across ALL refunds for this order — partial refunds leave
+      // the order paid, so without this a second partial refund has nothing
+      // to validate against and the total refunded can silently exceed the
+      // order total while each individual refund overwrites the last one's
+      // record.
+      totalRefundedAmount: {
+        type: Number,
+        default: 0,
+        min: 0
+      },
+      gatewayRefundId: String,
+      partial: Boolean
     },
     // Set when money was accepted by the payment gateway but inventory could
     // not be reserved. This keeps operations from losing rare payment/inventory

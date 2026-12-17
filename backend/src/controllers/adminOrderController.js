@@ -1143,6 +1143,19 @@ const processRefund = async (req, res) => {
       });
     }
 
+    // Partial refunds leave the order paid, so this endpoint can be called
+    // repeatedly. Without a cumulative check each call validated only itself:
+    // two 60% refunds both passed, the second OVERWROTE the first's record,
+    // and 120% of the order total went out. Seed from the legacy single-shot
+    // amount for orders refunded before cumulative tracking existed.
+    const alreadyRefunded = order.refundInfo?.totalRefundedAmount || order.refundInfo?.amount || 0;
+    if (alreadyRefunded + refundAmount > order.total) {
+      return res.status(400).json({
+        success: false,
+        message: `Refund would exceed the order total — ₹${alreadyRefunded.toFixed(2)} of ₹${order.total.toFixed(2)} already refunded`
+      });
+    }
+
     // Razorpay refunds must succeed at the gateway before local state changes.
     // Manual payment methods are still recorded as externally processed refunds.
     let refundReference;
@@ -1161,13 +1174,15 @@ const processRefund = async (req, res) => {
       refundReference = 'MANUAL_REF_' + Date.now() + '_' + Math.random().toString(36).slice(2, 11).toUpperCase();
     }
 
-    const isFullRefund = refundAmount >= order.total;
+    const totalAfterThis = alreadyRefunded + refundAmount;
+    const isFullRefund = totalAfterThis >= order.total - 0.001;
 
     // Update order with refund info. Partial refunds do not make the whole
     // order look refunded; they remain paid with refund metadata attached.
     if (isFullRefund) order.paymentStatus = 'refunded';
     order.refundInfo = {
       amount: refundAmount,
+      totalRefundedAmount: totalAfterThis,
       reason: reason || 'Refund processed by admin',
       processedAt: new Date(),
       refundMethod,
