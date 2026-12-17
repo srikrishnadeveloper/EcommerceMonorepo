@@ -1,0 +1,68 @@
+name: Database backup
+
+# Atlas M0 has no automated backups — this is the store's only disaster-
+# recovery path. Exports the critical collections, encrypts them with the
+# BACKUP_ENCRYPTION_KEY secret (openssl AES-256), and stores the artifact
+# with 30-day retention. Artifacts in a private repo are access-controlled,
+# and the encryption means even a repo-access mistake doesn't expose
+# customer data.
+#
+# REQUIRED SECRETS (Settings → Secrets → Actions):
+#   BACKUP_DATABASE_URI      — the production MongoDB connection string
+#   BACKUP_ENCRYPTION_KEY    — any long random passphrase
+# Without them the workflow skips cleanly (it must never block CI signal).
+
+on:
+  schedule:
+    - cron: '30 18 * * *'  # midnight IST, before the typical order-window lull
+  workflow_dispatch:
+
+permissions:
+  actions: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    if: ${{ vars.BACKUP_ENABLED != 'false' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install backend dependencies
+        working-directory: ./backend
+        run: npm ci --omit=dev --silent
+
+      - name: Export collections
+        working-directory: ./backend
+        env:
+          DATABASE: ${{ secrets.BACKUP_DATABASE_URI }}
+        run: |
+          if [ -z "$DATABASE" ]; then
+            echo "BACKUP_DATABASE_URI secret not set — skipping backup (add it in repo secrets to enable)"
+            exit 0
+          fi
+          node scripts/backup-mongo.js /tmp/mongo-backup
+
+      - name: Encrypt and package
+        env:
+          BACKUP_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          if [ -z "$BACKUP_KEY" ] || [ ! -d /tmp/mongo-backup ]; then
+            echo "no key or no export — skipping"
+            exit 0
+          fi
+          cd /tmp/mongo-backup
+          tar czf - . | openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -pass pass:"$BACKUP_KEY" -out /tmp/backup-$(date +%Y%m%d).tar.gz.enc
+          ls -la /tmp/backup-*.enc
+
+      - name: Store encrypted backup
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mongo-backup-${{ github.run_number }}
+          path: /tmp/backup-*.enc
+          retention-days: 30
+          if-no-files-found: ignore

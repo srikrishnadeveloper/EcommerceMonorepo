@@ -3,6 +3,21 @@
 How to run the store day-to-day. Written 2026-12-17 from a full read of the
 backend — these are the behaviors the code actually implements, not intentions.
 
+
+## Disaster-recovery backups
+
+Atlas M0 (free tier) has **no automated backups** — without this pipeline one bad write loses every order. `.github/workflows/backup.yml` exports the critical collections nightly (midnight IST), encrypts them with AES-256, and stores them as a 30-day artifact. Passwords and access-token hashes are scrubbed at export time.
+
+**To enable (one-time):** repo Settings → Secrets → Actions:
+- `BACKUP_DATABASE_URI` — the production MongoDB connection string (same one Render uses)
+- `BACKUP_ENCRYPTION_KEY` — any long random passphrase; store it somewhere safe offline too
+
+**To restore:** download the latest artifact (Actions → Database backup → pick a run), then:
+```
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass pass:"<key>" -in backup-YYYYMMDD.tar.gz.enc | tar xzf -
+```
+Each `<collection>.json` is a plain array you can inspect or reinsert with `mongoimport` / a script. Verify `manifest.json` collection counts look sane before trusting a backup.
+
 ## The money loop
 
 ### Manual UPI orders (the normal path)
