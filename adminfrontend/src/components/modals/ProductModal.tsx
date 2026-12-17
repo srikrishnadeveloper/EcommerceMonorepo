@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { getImageUrl } from '../../utils/imageUrl';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
@@ -691,7 +692,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                                     title="Drag to reorder • Click to remove"
                                   >
                                     <img
-                                      src={`${getImageBase()}${imgPath}`}
+                                      src={getImageUrl(imgPath)}
                                       alt={`${color.name} image ${imgIdx + 1}`}
                                       className="w-full aspect-square object-cover"
                                     />
@@ -722,7 +723,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                                     title="Click to select"
                                   >
                                     <img
-                                      src={`${getImageBase()}${img}`}
+                                      src={getImageUrl(img)}
                                       alt={`Available image ${imgIdx + 1}`}
                                       className="w-full aspect-square object-cover"
                                     />

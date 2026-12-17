@@ -1,15 +1,12 @@
-import { getImageBase } from '../../services/api';
 import React from 'react';
+import { getImageUrl } from '../../utils/imageUrl';
 import { X } from 'lucide-react';
 import type { Product, Category } from '../../types';
 
 
 
 
-const resolveImg = (p?: string) => {
-  if (!p) return `${getImageBase()}/images/placeholder.svg`;
-  return p.startsWith('http') ? p : `${getImageBase()}${p}`;
-};
+
 
 const CategoryDetailsView: React.FC<{
   category: Category;
@@ -68,7 +65,7 @@ const CategoryDetailsView: React.FC<{
               >
                 <div className="flex items-center space-x-3">
                   <img
-                    src={resolveImg(product.images?.[0])}
+                    src={getImageUrl(product.images?.[0])}
                     alt={product.name}
                     className="w-16 h-16 object-cover rounded-sm"
                   />

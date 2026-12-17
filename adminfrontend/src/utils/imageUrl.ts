@@ -33,8 +33,12 @@ export const getImageUrl = (imagePath: string | undefined | null, fallback: stri
     return imagePath;
   }
   
-  // Prepend the backend base URL for relative paths
-  return `${IMAGE_BASE_URL}${imagePath.startsWith('/') ? '' : '/'}${imagePath}`;
+  // Relative paths must resolve under the backend's /images/ surface — the
+  // backend serves ONLY /images/:filename, so a bare filename or root-anchored
+  // path 404s. Same reconciliation as the storefront (production bug class).
+  if (imagePath.startsWith('/images/')) return `${IMAGE_BASE_URL}${imagePath}`;
+  if (imagePath.startsWith('/')) return `${IMAGE_BASE_URL}/images${imagePath}`;
+  return `${IMAGE_BASE_URL}/images/${imagePath}`;
 };
 
 /**

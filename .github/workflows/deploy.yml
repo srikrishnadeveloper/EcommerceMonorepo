@@ -129,6 +129,10 @@ jobs:
         working-directory: ./adminfrontend
         run: npx tsc -p tsconfig.app.json --noEmit
 
+      - name: Test Admin
+        working-directory: ./adminfrontend
+        run: npm test
+
       - name: Build Admin
         working-directory: ./adminfrontend
         run: npm run build

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { getImageUrl } from '../../utils/imageUrl';
 import { Button } from '../ui/button';
-import { authFetch, getImageBase } from '../../services/api';
+import { authFetch } from '../../services/api';
 import { 
   X, 
   Calendar, 
@@ -265,7 +266,7 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
                           <div key={index} className="flex items-center space-x-3 p-3 bg-muted/30 rounded-lg">
                             {item.product?.images && item.product.images[0] && (
                               <img
-                                src={`${getImageBase()}/images/${item.product.images[0]}`}
+                                src={getImageUrl(item.product.images[0])}
                                 alt={item.product.name}
                                 className="w-12 h-12 object-cover rounded"
                               />
@@ -295,7 +296,7 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
                           <div key={product._id} className="flex items-center space-x-3 p-3 bg-muted/30 rounded-lg">
                             {product.images && product.images[0] && (
                               <img
-                                src={`${getImageBase()}/images/${product.images[0]}`}
+                                src={getImageUrl(product.images[0])}
                                 alt={product.name}
                                 className="w-12 h-12 object-cover rounded"
                               />
