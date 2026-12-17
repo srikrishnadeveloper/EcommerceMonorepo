@@ -24,6 +24,21 @@ const {
 } = require('../utils/orderEmails');
 const { notifyOwner } = require('../utils/ownerNotify');
 
+// A cancelled paid order means the customer is owed money — the single most
+// time-sensitive alert a store owner can get. Shared by the single-update and
+// bulk paths so neither can silently create a refund obligation.
+const notifyOwnerOfRefundDue = (order) => {
+  try {
+    const label = order.orderNumber || order._id.toString().slice(-8);
+    notifyOwner({
+      subject: `Refund due — order #${label} (₹${(order.total || 0).toFixed(2)})`,
+      message: `Order #${label} was just cancelled after payment. A refund of up to ₹${(order.total || 0).toFixed(2)} is owed to the customer. Process it from the order detail panel.`,
+    });
+  } catch (e) {
+    console.error('refund-due owner notification failed:', e.message);
+  }
+};
+
 const VALID_STATUS_TRANSITIONS = {
   pending: ['processing', 'shipped', 'cancelled'],
   processing: ['shipped', 'delivered', 'cancelled'],
@@ -421,14 +436,7 @@ const updateOrderStatus = async (req, res) => {
     // most time-sensitive alert a store owner can get. Without this, refunds
     // were only discoverable by chance in the admin panel.
     if (status === 'cancelled' && order.cancellation?.refundStatus === 'pending') {
-      try {
-        notifyOwner({
-          subject: `Refund due — order #${order.orderNumber || order._id.toString().slice(-8)} (₹${(order.total || 0).toFixed(2)})`,
-          message: `Order #${order.orderNumber || order._id.toString().slice(-8)} was just cancelled after payment. A refund of up to ₹${(order.total || 0).toFixed(2)} is owed to the customer. Process it from the order detail panel.`,
-        });
-      } catch (e) {
-        console.error('refund-due owner notification failed:', e.message);
-      }
+      notifyOwnerOfRefundDue(order);
     }
 
     // Send email notification to customer
@@ -711,12 +719,19 @@ const bulkUpdateStatus = async (req, res) => {
             order.inventoryUpdated = false;
             order.inventoryReserved = false;
           }
+          // The single-update path released the coupon redemption so the
+          // customer can reuse it; bulk cancellations skipped it and locked
+          // the coupon forever.
+          await releaseRedemptionForOrder(order);
           order.cancellation = {
             reason: notes || 'Cancelled by admin',
             cancelledAt: new Date(),
             cancelledBy: 'Admin',
             refundStatus: order.paymentStatus === 'paid' ? 'pending' : 'not_applicable'
           };
+          if (order.cancellation.refundStatus === 'pending') {
+            notifyOwnerOfRefundDue(order);
+          }
         }
 
         if (status === 'delivered') {
