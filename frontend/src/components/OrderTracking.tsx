@@ -205,7 +205,7 @@ const OrderTracking: React.FC = () => {
 
         {/* Payment status banner — the confusion point: a UPI payer awaiting
             verification must never read the order as simply "unpaid". */}
-        {trackingData.order.paymentMethod && (
+        {trackingData.order.paymentMethod && trackingData.order.status !== 'cancelled' && (
           <div className={`border rounded-sm lg:rounded-lg p-3 sm:p-4 lg:p-5 mb-3 sm:mb-4 lg:mb-6 flex items-start gap-3 ${
             trackingData.order.paymentStatus === 'paid'
               ? 'border-green-200 bg-green-50'
@@ -243,7 +243,7 @@ const OrderTracking: React.FC = () => {
         {/* Self-service cancellation — only for unpaid pending orders. Both
             the registered-user and guest endpoints enforce the same rule
             atomically server-side; this button is visibility, not security. */}
-        {trackingData.order.status === 'pending' && trackingData.order.paymentStatus !== 'paid' && cancelState !== 'cancelled' && (
+        {trackingData.order.status === 'pending' && trackingData.order.paymentStatus !== 'paid' && !trackingData.order.paymentSubmitted && cancelState !== 'cancelled' && (
           <div className="border border-gray-200 rounded-sm lg:rounded-lg p-3 sm:p-4 lg:p-5 mb-3 sm:mb-4 lg:mb-6">
             {cancelState === 'confirming' || cancelState === 'cancelling' ? (
               <div>

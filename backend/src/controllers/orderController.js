@@ -393,6 +393,16 @@ const getOrderById = async (req, res) => {
   }
 };
 
+
+// Payment states in which self-service cancellation must not fire: the
+// customer has either paid, claims to have paid (UPI reference awaiting store
+// verification), or has a razorpay capture in flight. Cancelling in any of
+// these states strands money or destroys the verification trail — the exact
+// contradictory cancelled+pending_verification state the sweep protection
+// already guards against. Everything else (initiated, pending_cod, failed)
+// remains cancellable: abandoning an unpaid order is legitimate.
+const CANCEL_BLOCKING_PAYMENT_STATES = ['authorized', 'pending_verification', 'paid_inventory_review', 'paid_cancelled_review', 'completed'];
+
 // Update order status (user can cancel pending orders)
 const cancelMyOrder = async (req, res) => {
   try {
@@ -403,7 +413,16 @@ const cancelMyOrder = async (req, res) => {
     // order atomically instead; if the update matches nothing, either the
     // order doesn't exist or it already left 'pending'.
     const order = await Order.findOneAndUpdate(
-      { _id: req.params.id, user: req.user.id, status: 'pending', paymentStatus: { $ne: 'paid' } },
+      {
+        _id: req.params.id,
+        user: req.user.id,
+        status: 'pending',
+        paymentStatus: { $ne: 'paid' },
+        $or: [
+          { 'paymentInfo.status': { $exists: false } },
+          { 'paymentInfo.status': { $nin: CANCEL_BLOCKING_PAYMENT_STATES } },
+        ],
+      },
       { $set: { status: 'cancelled' } },
       { new: true }
     );
@@ -412,7 +431,7 @@ const cancelMyOrder = async (req, res) => {
       if (!existing) {
         return res.status(404).json({ success: false, message: 'Order not found' });
       }
-      return res.status(400).json({ success: false, message: 'Only pending orders can be cancelled' });
+      return res.status(400).json({ success: false, message: 'This order can no longer be cancelled — it is already being processed or a payment is being verified' });
     }
     if (order.inventoryReserved && !order.inventoryUpdated) {
       await releaseOrderInventory(order);
@@ -453,12 +472,20 @@ const cancelGuestOrder = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
     const order = await Order.findOneAndUpdate(
-      { _id: id, status: 'pending', paymentStatus: { $ne: 'paid' } },
+      {
+        _id: id,
+        status: 'pending',
+        paymentStatus: { $ne: 'paid' },
+        $or: [
+          { 'paymentInfo.status': { $exists: false } },
+          { 'paymentInfo.status': { $nin: CANCEL_BLOCKING_PAYMENT_STATES } },
+        ],
+      },
       { $set: { status: 'cancelled' } },
       { new: true }
     );
     if (!order) {
-      return res.status(400).json({ success: false, message: 'Only unpaid pending orders can be cancelled' });
+      return res.status(400).json({ success: false, message: 'This order can no longer be cancelled — a payment is being verified or it is already being processed' });
     }
     if (order.inventoryReserved && !order.inventoryUpdated) {
       await releaseOrderInventory(order);
