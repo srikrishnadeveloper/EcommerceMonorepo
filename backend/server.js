@@ -131,6 +131,19 @@ app.use(cors((req, resCallback) => {
 app.use('/api/payments/razorpay/webhook', express.raw({ type: 'application/json', limit: process.env.JSON_BODY_LIMIT || '1mb' }));
 app.use(compression());
 app.use(express.json({ limit: process.env.JSON_BODY_LIMIT || '1mb' }));
+// Malformed JSON must be a 400, not a 500: body-parser throws a SyntaxError
+// with type 'entity.parse.failed', and without this handler it falls into the
+// generic error middleware as 'Something went very wrong!' — noise in the
+// logs and a wrong signal to the client.
+app.use((err, req, res, next) => {
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({ success: false, message: 'Malformed JSON body' });
+  }
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({ success: false, message: 'Request body too large' });
+  }
+  next(err);
+});
 app.use(mongoSanitize);
 
 // Apply general API rate limiting, but keep admin login and stats paths unblocked.
