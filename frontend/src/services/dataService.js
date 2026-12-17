@@ -8,22 +8,53 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 const API_ROOT_URL = API_BASE_URL.replace(/\/api\/?$/, '');
 
-// Generic API request function with error handling
+// Generic API request function with error handling.
+//
+// Cold-start resilience: the production backend sleeps on Render's free tier
+// and takes up to a minute to wake. A single-shot fetch means the first
+// visitor of the day sees empty sections with no recovery. GET requests are
+// idempotent, so they retry through the wake window with capped backoff;
+// mutations never retry (a retried POST could double-create).
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const RETRYABLE_STATUSES = new Set([502, 503, 504, 429]);
+const RETRY_DELAYS_MS = [2000, 5000, 10000, 15000, 20000]; // ~52s of wake window
+
 const apiRequest = async (endpoint, options = {}) => {
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-    ...options,
-  });
+  const method = (options.method || 'GET').toUpperCase();
+  const canRetry = method === 'GET' && !options.noRetry;
+  const attempts = canRetry ? RETRY_DELAYS_MS.length + 1 : 1;
 
-  if (!response.ok) {
-    throw new Error(`API Error: ${response.status} ${response.statusText}`);
+  let lastError;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (attempt > 0) await sleep(RETRY_DELAYS_MS[attempt - 1]);
+    try {
+      const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+        headers: {
+          'Content-Type': 'application/json',
+          ...options.headers,
+        },
+        ...options,
+      });
+
+      if (!response.ok) {
+        if (canRetry && RETRYABLE_STATUSES.has(response.status) && attempt < attempts - 1) {
+          lastError = new Error(`API Error: ${response.status} ${response.statusText}`);
+          continue;
+        }
+        throw new Error(`API Error: ${response.status} ${response.statusText}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      // Network-level failures (connection reset during spin-up, DNS flap)
+      // are retryable for GETs; HTTP errors rethrown above are not, except
+      // via the status-path continue.
+      lastError = error;
+      const isHttpError = error instanceof Error && error.message.startsWith('API Error:');
+      if (!canRetry || isHttpError || attempt >= attempts - 1) throw error;
+    }
   }
-
-  const data = await response.json();
-  return data;
+  throw lastError;
 };
 
 // =============================================================================
