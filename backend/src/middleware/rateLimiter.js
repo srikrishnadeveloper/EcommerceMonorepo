@@ -1,4 +1,24 @@
-const { rateLimit } = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
+
+// Behind the Vercel same-origin proxy (vercel.json rewrites) every request
+// arrives from Vercel's egress IPs, so a naive req.ip buckets ALL shoppers into
+// a handful of shared rate-limit identities — login, checkout and contact would
+// 429 globally once real traffic arrives, and the per-IP brute-force caps become
+// one shared cap. Vercel writes the original client IP into
+// x-vercel-forwarded-for (its edge overrides client spoofing). We honor that
+// header only when the x-forwarded-for chain shows the request really travelled
+// through a proxy hop (length >= 2); direct-to-Render traffic keeps standard
+// behavior so a direct attacker cannot rotate identities by spoofing the vercel
+// header on its own.
+const resolveClientIp = (req) => {
+  const xff = String(req.headers['x-forwarded-for'] || '')
+    .split(',').map((part) => part.trim()).filter(Boolean);
+  const vercelClient = String(req.headers['x-vercel-forwarded-for'] || '').split(',')[0].trim();
+  if (vercelClient && xff.length >= 2) return vercelClient;
+  return req.ip;
+};
+
+const proxiedKeyGenerator = (req) => ipKeyGenerator(resolveClientIp(req));
 
 /**
  * Rate Limiting Middleware
@@ -28,6 +48,7 @@ const apiLimiter = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: proxiedKeyGenerator,
   // Reads dominate storefront traffic: a single page view fires half a dozen
   // GETs, and mobile carriers put thousands of shoppers behind one NAT IP, so
   // a flat per-IP cap either blocks real customers or is useless. Reads do not
@@ -46,6 +67,7 @@ const authLimiter = rateLimit({
   },
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: proxiedKeyGenerator,
   skipSuccessfulRequests: true // Don't count successful requests
 });
 
@@ -58,7 +80,8 @@ const passwordResetLimiter = rateLimit({
     message: 'Too many password reset attempts, please try again after an hour'
   },
   standardHeaders: true,
-  legacyHeaders: false
+  legacyHeaders: false,
+  keyGenerator: proxiedKeyGenerator
 });
 
 
@@ -72,7 +95,8 @@ const otpLimiter = rateLimit({
     message: 'Too many OTP requests, please try again after an hour'
   },
   standardHeaders: true,
-  legacyHeaders: false
+  legacyHeaders: false,
+  keyGenerator: proxiedKeyGenerator
 });
 
 
@@ -85,7 +109,8 @@ const contactLimiter = rateLimit({
     message: 'Too many contact inquiries, please try again later'
   },
   standardHeaders: true,
-  legacyHeaders: false
+  legacyHeaders: false,
+  keyGenerator: proxiedKeyGenerator
 });
 
 // Limiter for order creation
@@ -99,7 +124,8 @@ const guestRecoveryLimiter = rateLimit({
     message: 'Too many recovery attempts, please try again later'
   },
   standardHeaders: true,
-  legacyHeaders: false
+  legacyHeaders: false,
+  keyGenerator: proxiedKeyGenerator
 });
 
 const orderLimiter = rateLimit({
@@ -110,7 +136,8 @@ const orderLimiter = rateLimit({
     message: 'Too many orders placed, please try again later'
   },
   standardHeaders: true,
-  legacyHeaders: false
+  legacyHeaders: false,
+  keyGenerator: proxiedKeyGenerator
 });
 
 
@@ -124,7 +151,8 @@ const paymentLimiter = rateLimit({
     message: 'Too many payment requests, please try again later'
   },
   standardHeaders: true,
-  legacyHeaders: false
+  legacyHeaders: false,
+  keyGenerator: proxiedKeyGenerator
 });
 
 // Limiter for reviews
@@ -136,7 +164,8 @@ const reviewLimiter = rateLimit({
     message: 'Too many reviews submitted, please try again later'
   },
   standardHeaders: true,
-  legacyHeaders: false
+  legacyHeaders: false,
+  keyGenerator: proxiedKeyGenerator
 });
 
 // Limiter for search/heavy queries
@@ -148,7 +177,8 @@ const searchLimiter = rateLimit({
     message: 'Too many search requests, please slow down'
   },
   standardHeaders: true,
-  legacyHeaders: false
+  legacyHeaders: false,
+  keyGenerator: proxiedKeyGenerator
 });
 
 // Create account limiter (stricter)
@@ -160,10 +190,12 @@ const createAccountLimiter = rateLimit({
     message: 'Too many accounts created from this IP, please try again after an hour'
   },
   standardHeaders: true,
-  legacyHeaders: false
+  legacyHeaders: false,
+  keyGenerator: proxiedKeyGenerator
 });
 
 module.exports = {
+  resolveClientIp,
   apiLimiter,
   authLimiter,
   passwordResetLimiter,
