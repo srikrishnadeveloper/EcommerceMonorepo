@@ -287,7 +287,9 @@ app.all('*', (req, res, next) => {
 
 app.use(globalErrorHandler);
 
-const configuredDB = process.env.DATABASE || process.env.MONGODB_URI;
+// Precedence must match src/config/database.js (MONGODB_URI first) — a mismatch
+// would probe one URI at startup and connect to another.
+const configuredDB = process.env.MONGODB_URI || process.env.DATABASE;
 const defaultLocalDB = 'mongodb://localhost:27017/ecommerce';
 
 // Try configured DB first, then fall back to default local MongoDB for easier setup on new machines.
