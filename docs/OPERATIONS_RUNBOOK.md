@@ -4,6 +4,14 @@ How to run the store day-to-day. Written 2026-12-17 from a full read of the
 backend — these are the behaviors the code actually implements, not intentions.
 
 
+## Vercel deploy quota — how it actually works here
+
+The Vercel team is on the free Hobby-class plan: **100 deployments per rolling 24h across ALL projects**. Slots free continuously (2-4/hour) and are consumed in seconds by whichever build is in flight. Consequences baked into the setup:
+
+- Both `nutrinuts-store` and `nutrinuts-admin-hub` have a **path-filtered ignore-build command** (project settings): backend-only pushes no longer burn frontend deploy slots. Store builds only when `frontend/` changes, admin only when `adminfrontend/` changes. Do not remove these — they are the difference between deploys flowing and the account freezing daily.
+- Failed/blocked deploys never retry by themselves. To redeploy the store to latest main, create a deployment from any READY base with `withLatestCommit` (Vercel API) the moment quota allows.
+- The `Deploy Admin to Vercel` step in deploy.yml is a **no-op** (VERCEL_TOKEN is not configured) — all Vercel deploys come from git integration. If you ever set VERCEL_TOKEN, first delete or fix that step or it doubles quota burn.
+
 ## Disaster-recovery backups
 
 Atlas M0 (free tier) has **no automated backups** — without this pipeline one bad write loses every order. `.github/workflows/backup.yml` exports the critical collections nightly (midnight IST), encrypts them with AES-256, and stores them as a 30-day artifact. Passwords and access-token hashes are scrubbed at export time.
