@@ -178,6 +178,23 @@ const OrderConfirmationPage: React.FC = () => {
             </div>
           </div>
 
+          {/* Manual-UPI expectation setting — after submitting the payment
+              reference the customer has no idea what happens next. Uncertainty
+              on a money path generates support messages and duplicate payments. */}
+          {order.paymentInfo?.method === 'manual_upi' && order.paymentStatus !== 'paid' && (
+            <div className="mt-6 lg:mt-8 rounded-lg lg:rounded-xl border border-blue-200 bg-blue-50 px-4 lg:px-5 py-3 lg:py-4 text-left">
+              <p className="text-blue-900 text-sm lg:text-base font-medium">
+                What happens next
+              </p>
+              <p className="text-blue-800 text-sm lg:text-base mt-1">
+                We verify your payment against our UPI statement, usually within a
+                few hours during the day. You will receive a confirmation email as
+                soon as it is verified, and your order then moves straight into
+                packing. You can follow every step from your tracking link below.
+              </p>
+            </div>
+          )}
+
           {/* Guest tracking guidance — for a guest, the tokenized link and the
               email are the ONLY ways back to this order. Say so explicitly at
               the one moment they are guaranteed to see it. */}
