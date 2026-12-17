@@ -5,14 +5,18 @@
  */
 
 const GITHUB_API = 'https://api.github.com';
+const { ownerLocalDateString } = require('./localDate');
 
 function yamlQuote(value) {
   return `"${String(value).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
 
 function dayKey(date) {
+  // Owner-local dating: the digest chronicles the owner's business days
+  // (IST), and UTC keys would label late-evening IST trading under the
+  // wrong date in the wiki.
   const d = new Date(date);
-  return Number.isNaN(d.getTime()) ? new Date().toISOString().slice(0, 10) : d.toISOString().slice(0, 10);
+  return Number.isNaN(d.getTime()) ? ownerLocalDateString(new Date()) : ownerLocalDateString(d);
 }
 
 function wikiPathForDate(dateIso) {

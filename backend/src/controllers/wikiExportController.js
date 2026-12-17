@@ -5,13 +5,15 @@ const {
   writeWikiMarkdownToGitHub,
   wikiPathForDate,
 } = require('../utils/wikiExport');
+const { ownerLocalDateString, ownerLocalDaysAgo, ownerLocalDayRangeUtc } = require('../utils/localDate');
 
 function dateRangeFor(dateParam) {
-  const base = dateParam ? new Date(dateParam) : new Date();
-  if (dateParam && Number.isNaN(base.getTime())) return null;
-  const start = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth(), base.getUTCDate()));
-  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
-  return { start, end };
+  // The business day is the owner's IST calendar day, not the UTC day: a
+  // UTC-midnight window counts the first 5.5 IST morning hours into the
+  // previous day's digest and splits late-evening trading across two days.
+  const dateStr = dateParam || ownerLocalDateString(new Date());
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr))) return null;
+  return ownerLocalDayRangeUtc(dateStr);
 }
 
 async function gatherDailyStats(start, end) {
@@ -99,12 +101,14 @@ let lastExportedDate = null;
 async function runScheduledWikiExport() {
   if (!process.env.JOS_WIKI_GITHUB_TOKEN || !process.env.JOS_WIKI_REPO) return;
   try {
-    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
-    const dateIso = yesterday.toISOString().slice(0, 10);
+    const dateIso = ownerLocalDaysAgo(new Date(), 1);
     if (lastExportedDate === dateIso) return;
 
-    // Only export once the day has fully ended everywhere (after 01:00 UTC).
-    if (new Date().getUTCHours() < 1) return;
+    // Only export once the owner's day has fully ended — after 00:30 IST,
+    // which is 19:00 UTC the previous day (the scheduler ticks hourly, so a
+    // simple UTC-hour gate suffices: before 19:00 UTC the IST date hasn't
+    // even rolled, and the dateIso check handles the rest).
+    if (new Date().getUTCHours() < 19) return;
 
     const range = dateRangeFor(dateIso);
     const stats = await gatherDailyStats(range.start, range.end);

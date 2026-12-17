@@ -20,4 +20,13 @@ function ownerLocalDaysAgo(now, days) {
   return ownerLocalDateString(new Date(now.getTime() - days * 24 * 60 * 60 * 1000));
 }
 
-module.exports = { OWNER_TZ, OWNER_OFFSET_MINUTES, ownerLocalDateString, ownerLocalDaysAgo };
+// UTC instant range [start, end) covering one owner-local calendar day
+// (YYYY-MM-DD). IST midnight is 18:30 UTC the previous day.
+function ownerLocalDayRangeUtc(dateStr) {
+  const [y, m, d] = String(dateStr).split('-').map(Number);
+  if (!y || !m || !d) return null;
+  const startMs = Date.UTC(y, m - 1, d) - OWNER_OFFSET_MINUTES * 60000;
+  return { start: new Date(startMs), end: new Date(startMs + 24 * 60 * 60 * 1000) };
+}
+
+module.exports = { OWNER_TZ, OWNER_OFFSET_MINUTES, ownerLocalDateString, ownerLocalDaysAgo, ownerLocalDayRangeUtc };
