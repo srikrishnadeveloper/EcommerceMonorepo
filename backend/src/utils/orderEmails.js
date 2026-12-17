@@ -506,8 +506,8 @@ const sendAdminNewOrderNotification = async (order) => {
       <td style="padding: 6px 8px; border-bottom: 1px solid #eee; font-size: 14px; text-align: right;">\u20B9${(item.itemTotal || item.price * item.quantity).toFixed(2)}</td>
     </tr>`
   ).join('');
-  const customerName = order.user?.name || order.guestInfo?.name || 'Guest';
-  const customerEmail = order.user?.email || order.guestInfo?.email || '';
+  const customerName = order.user?.name || order.guestName || order.guestInfo?.name || 'Guest';
+  const customerEmail = order.user?.email || order.guestEmail || order.guestInfo?.email || '';
   try {
     // Everything inside the try, template construction included: a malformed
     // order shape must degrade to a log line, never break the caller.
