@@ -14,6 +14,7 @@ const UPIPaymentPage: React.FC = () => {
     merchantName: string;
     instructions: string;
   } | null>(null);
+  const [reservationMinutes, setReservationMinutes] = useState(120);
   const [transactionId, setTransactionId] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -38,6 +39,9 @@ const UPIPaymentPage: React.FC = () => {
       
       if (data.success && data.data.paymentMode === 'manual_upi') {
         setUpiSettings(data.data.upiSettings);
+        if (typeof data.data.inventoryReservationMinutes === 'number' && data.data.inventoryReservationMinutes > 0) {
+          setReservationMinutes(data.data.inventoryReservationMinutes);
+        }
       } else {
         setError('UPI payment is not available at the moment');
       }
@@ -284,6 +288,21 @@ const UPIPaymentPage: React.FC = () => {
                 <p className="text-white text-2xl sm:text-3xl font-bold">
                   ₹{Number(order?.total || 0).toFixed(2)}
                 </p>
+              </div>
+
+              {/* Payment deadline — unpaid orders are auto-cancelled after the
+                  2-hour inventory reservation window (ORDER_INVENTORY_RESERVATION_MINUTES,
+                  default 120). Shoppers who don't know this pay late, lose their
+                  money to a cancelled order, and email support angry. The window comes
+                  from the payment-settings API so the copy can never drift stale. */}
+              <div className="mx-4 sm:mx-6 mt-4 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 flex items-start gap-3">
+                <svg className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <div>
+                  <p className="text-sm font-medium text-amber-800">Pay within {reservationMinutes % 60 === 0 ? `${reservationMinutes / 60} hour${reservationMinutes === 60 ? '' : 's'}` : `${reservationMinutes} minutes`} of placing your order</p>
+                  <p className="text-xs sm:text-sm text-amber-700 mt-0.5">Unpaid orders are automatically cancelled after {reservationMinutes % 60 === 0 ? `${reservationMinutes / 60} hour${reservationMinutes === 60 ? '' : 's'}` : `${reservationMinutes} minutes`} and the items are released back to stock. If you pay after cancellation, contact the store with your transaction ID for a refund.</p>
+                </div>
               </div>
 
               {!loading && upiSettings && !upiSettings.upiId && !upiSettings.qrCodeImage && (

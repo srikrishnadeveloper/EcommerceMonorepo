@@ -17,6 +17,10 @@ const getPaymentMode = async (req, res) => {
       success: true,
       data: {
         paymentMode: settings.paymentMode,
+        // The UPI payment page displays the payment deadline to shoppers —
+        // serving the configured value keeps that copy honest if the owner
+        // retunes the reservation window, instead of drifting stale.
+        inventoryReservationMinutes: parseInt(process.env.ORDER_INVENTORY_RESERVATION_MINUTES || '120', 10),
         upiSettings: settings.paymentMode === 'manual_upi' ? {
           qrCodeImage: settings.upiSettings.qrCodeImage,
           upiId: settings.upiSettings.upiId,
