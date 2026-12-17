@@ -440,7 +440,7 @@ const ProductListingPage: React.FC = () => {
 
     if (viewMode === 'list') {
       return (
-  <Link to={`/product/${(product._id || product.id)}`} className="flex flex-col sm:flex-row gap-3 sm:gap-4 lg:gap-6 p-3 sm:p-4 lg:p-6 border border-gray-200 rounded-lg hover:shadow-md transition-shadow group block">
+  <Link to={`/product/${product.slug || product._id || product.id}`} className="flex flex-col sm:flex-row gap-3 sm:gap-4 lg:gap-6 p-3 sm:p-4 lg:p-6 border border-gray-200 rounded-lg hover:shadow-md transition-shadow group block">
           <div className="w-full sm:w-20 md:w-24 lg:w-32 h-48 sm:h-20 md:h-24 lg:h-32 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
             <img onError={handleImageError} loading="lazy"
               src={getImageUrl(product.images?.[0])}
@@ -534,7 +534,7 @@ const ProductListingPage: React.FC = () => {
 
     // Grid view (default) - Using "You May Also Like" card style
     return (
-      <Link to={`/product/${(product._id || product.id)}`} className="group block">
+      <Link to={`/product/${product.slug || product._id || product.id}`} className="group block">
         <div className="bg-white rounded-2xl overflow-hidden border border-gray-100 hover:border-gray-200 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
           {/* Image Container */}
           <div className="aspect-square bg-gradient-to-br from-gray-50 to-gray-100 overflow-hidden relative">

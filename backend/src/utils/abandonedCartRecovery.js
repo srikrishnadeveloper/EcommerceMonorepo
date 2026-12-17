@@ -28,7 +28,6 @@ const abandonedCartReminderSchema = new mongoose.Schema({
   user: { type: mongoose.Schema.ObjectId, ref: 'User', required: true, unique: true },
   lastSentAt: { type: Date, required: true },
 }, { timestamps: true });
-abandonedCartReminderSchema.index({ user: 1 });
 const AbandonedCartReminder = mongoose.models.AbandonedCartReminder
   || mongoose.model('AbandonedCartReminder', abandonedCartReminderSchema);
 

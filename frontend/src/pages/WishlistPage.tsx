@@ -48,7 +48,7 @@ const WishlistCard: React.FC<WishlistCardProps> = ({
   return (
     <div className="group rounded-lg lg:rounded-xl border border-gray-200 bg-white overflow-hidden hover:shadow-md transition-shadow">
       {/* Image */}
-      <Link to={`/product/${pid}`} className="block bg-gray-50">
+      <Link to={`/product/${(product as any).slug || pid}`} className="block bg-gray-50">
         <div className="w-full aspect-[4/5] overflow-hidden relative">
           <img onError={handleImageError}
             src={resolveImageSrc(activeImage)}
@@ -66,7 +66,7 @@ const WishlistCard: React.FC<WishlistCardProps> = ({
 
       {/* Content */}
       <div className="p-3 lg:p-4">
-        <Link to={`/product/${pid}`} className="block">
+        <Link to={`/product/${(product as any).slug || pid}`} className="block">
           <h3 className="text-sm sm:text-base lg:text-lg text-gray-900 hover:underline line-clamp-2">{product.name}</h3>
         </Link>
         <div className="mt-1.5 lg:mt-2 flex items-center gap-2 text-sm lg:text-base">

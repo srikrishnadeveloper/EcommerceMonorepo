@@ -936,7 +936,7 @@ const ProductDetailPage: React.FC = () => {
                 {relatedProducts.slice(0, 8).map((product) => (
                   <Link 
                     key={(product._id || product.id)}
-                    to={`/product/${(product._id || product.id)}`}
+                    to={`/product/${product.slug || product._id || product.id}`}
                     className="group block"
                   >
                     <div className="bg-white rounded-2xl overflow-hidden border border-gray-100 hover:border-gray-200 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
@@ -1064,7 +1064,7 @@ const ProductDetailPage: React.FC = () => {
                       className="w-1/2 flex-shrink-0 px-1.5"
                     >
                       <Link 
-                        to={`/product/${(product._id || product.id)}`}
+                        to={`/product/${product.slug || product._id || product.id}`}
                         className="group block"
                       >
                         <div className="bg-white rounded-xl overflow-hidden border border-gray-100 hover:border-gray-200 hover:shadow-lg transition-all duration-300">

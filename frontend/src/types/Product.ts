@@ -34,6 +34,7 @@ export interface Product {
   // MongoDB document id; backend may return both `_id` and `id` as strings
   _id?: string;
   id?: string;
+  slug?: string;
   name: string;
   price: number;
   originalPrice?: number;

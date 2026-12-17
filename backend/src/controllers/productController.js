@@ -284,7 +284,13 @@ const getProductById = async (req, res) => {
     const { admin = 'false' } = req.query;
     const adminView = admin === 'true' && !!req.admin;
 
-    const product = await Product.findById(req.params.id);
+    // Slug-or-id resolution: storefront links use SEO slugs, but existing
+    // bookmarks, the admin panel, and the sitemap transition period all carry
+    // raw ids — both must resolve forever.
+    const idOrSlug = req.params.id;
+    const product = /^[0-9a-fA-F]{24}$/.test(idOrSlug)
+      ? await Product.findById(idOrSlug)
+      : await Product.findOne({ slug: idOrSlug });
 
     if (!product) {
       return res.status(404).json({

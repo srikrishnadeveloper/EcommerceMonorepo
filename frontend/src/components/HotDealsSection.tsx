@@ -104,7 +104,7 @@ const DealCard: React.FC<DealCardProps> = ({ deal, onColorSelect, onCloseDeal })
   const activeImage = (deal.images && deal.images[selectedColorIndex]) ? deal.images[selectedColorIndex] : (deal.images?.[0]);
 
   // Card-level navigation handler (click/keyboard)
-  const goToProduct = () => navigate(`/product/${getPid(deal)}`);
+  const goToProduct = () => navigate(`/product/${(deal as any).slug || getPid(deal)}`);
   const onKeyActivate: React.KeyboardEventHandler<HTMLDivElement> = (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();

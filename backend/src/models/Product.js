@@ -9,6 +9,12 @@ const productSchema = new Schema({
     required: true,
     trim: true
   },
+  slug: {
+    type: String,
+    trim: true,
+    lowercase: true,
+    index: true
+  },
   price: {
     type: Number,
     required: true,
@@ -210,6 +216,31 @@ productSchema.index({ bestseller: 1 }); // Bestseller filtering
 productSchema.index({ hotDeal: 1 }); // Hot Deal filtering
 productSchema.index({ featured: 1 }); // Featured filtering
 productSchema.index({ inStock: 1 }); // Stock filtering
+
+// SEO-friendly URL slugs. Generated once at creation and deliberately NOT
+// regenerated on rename — a slug is a URL contract: renaming must never
+// break links that search engines or customers already hold. Collisions
+// (two products with the same name) get a short uniqueness suffix.
+function slugifyProductName(name) {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+}
+
+productSchema.pre('save', async function() {
+  if (this.slug || !this.name) return;
+  const base = slugifyProductName(this.name) || 'product';
+  let candidate = base;
+  const Model = this.constructor;
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const clash = await Model.findOne({ slug: candidate, _id: { $ne: this._id } }).lean();
+    if (!clash) { this.slug = candidate; return; }
+    candidate = `${base}-${Math.random().toString(36).slice(2, 7)}`;
+  }
+  this.slug = `${base}-${this._id.toString().slice(-6)}`;
+});
 
 // Virtual for calculating discount percentage
 productSchema.virtual('discountPercentage').get(function() {

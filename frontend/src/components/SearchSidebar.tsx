@@ -506,11 +506,11 @@ const SearchSidebar: React.FC<SearchSidebarProps> = ({ isOpen, onClose }) => {
                       return (
                         <li key={pid} className="p-2">
                           <div className="flex items-center gap-2">
-                            <Link to={`/product/${pid}`} className="w-10 h-10 rounded-md overflow-hidden bg-gray-100 flex-shrink-0" onClick={onClose}>
+                            <Link to={`/product/${(p as any).slug || pid}`} className="w-10 h-10 rounded-md overflow-hidden bg-gray-100 flex-shrink-0" onClick={onClose}>
                               <img onError={handleImageError} src={getProductImage(p)} alt={p.name} className="w-full h-full object-cover" loading="lazy" />
                             </Link>
                             <div className="flex-1 min-w-0">
-                              <Link to={`/product/${pid}`} className="block text-xs text-gray-900 truncate hover:underline" onClick={onClose} title={p.name}>
+                              <Link to={`/product/${(p as any).slug || pid}`} className="block text-xs text-gray-900 truncate hover:underline" onClick={onClose} title={p.name}>
                                 {p.name}
                               </Link>
                               <div className="text-xs text-gray-600">₹{p.price}</div>
@@ -626,11 +626,11 @@ const SearchSidebar: React.FC<SearchSidebarProps> = ({ isOpen, onClose }) => {
                     return (
                       <li key={pid} className="py-3">
                         <div className="flex items-center gap-3">
-                          <Link to={`/product/${pid}`} className="w-14 h-14 flex-shrink-0 rounded-md overflow-hidden bg-gray-100" onClick={onClose}>
+                          <Link to={`/product/${(p as any).slug || pid}`} className="w-14 h-14 flex-shrink-0 rounded-md overflow-hidden bg-gray-100" onClick={onClose}>
                             <img onError={handleImageError} src={getProductImage(p)} alt={p.name} className="w-full h-full object-cover" loading="lazy" />
                           </Link>
                           <div className="flex-1 min-w-0">
-                            <Link to={`/product/${pid}`} className="block text-sm font-medium text-gray-900 truncate hover:underline" onClick={onClose}>
+                            <Link to={`/product/${(p as any).slug || pid}`} className="block text-sm font-medium text-gray-900 truncate hover:underline" onClick={onClose}>
                               {p.name}
                             </Link>
                             <div className="text-xs text-gray-600">₹{p.price}</div>

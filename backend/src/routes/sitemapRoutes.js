@@ -39,7 +39,7 @@ async function buildSitemap(origin) {
   }
   for (const product of products) {
     const lastmod = product.updatedAt ? new Date(product.updatedAt).toISOString().slice(0, 10) : null;
-    urls.push(`  <url><loc>${xmlEscape(origin)}/product/${product._id}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}<changefreq>weekly</changefreq><priority>0.7</priority></url>`);
+    urls.push(`  <url><loc>${xmlEscape(origin)}/product/${product.slug || product._id}</loc>${lastmod ? `<lastmod>${lastmod}</lastmod>` : ''}<changefreq>weekly</changefreq><priority>0.7</priority></url>`);
   }
 
   return `<?xml version="1.0" encoding="UTF-8"?>

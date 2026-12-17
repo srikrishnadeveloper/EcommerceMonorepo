@@ -550,7 +550,7 @@ test('storefront sitemap is generated dynamically with cache and active-category
   const fs = require('node:fs');
   const path = require('node:path');
   const source = fs.readFileSync(path.resolve(__dirname, '../src/routes/sitemapRoutes.js'), 'utf8');
-  assert.match(source, /\/product\/\$\{product\._id\}/);
+  assert.match(source, /\/product\/\$\{product\.slug \|\| product\._id\}/);
   assert.match(source, /status: 'active'/);
   assert.match(source, /CACHE_TTL_MS/);
   const serverSource = fs.readFileSync(path.resolve(__dirname, '../server.js'), 'utf8');
