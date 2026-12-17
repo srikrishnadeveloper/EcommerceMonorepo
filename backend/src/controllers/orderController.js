@@ -53,6 +53,18 @@ const POSTAL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9\s\-]{2,9}$/;
 // views and payment emails. Values mirror the Order schema enum; 'upi' is the
 // storefront's label for the manual-UPI flow.
 const PAYMENT_METHODS = ['card', 'upi', 'net_banking', 'wallet', 'cod', 'razorpay', 'manual_upi'];
+// Manual UPI is owner-verified: large unpaid manual-UPI orders are a fraud vector,
+// so the checkout UI caps them at Rs 2,000. That cap was client-side only — anyone
+// could POST a Rs 50,000 manual-UPI order straight to the API. Enforced here too.
+const MANUAL_UPI_MAX_TOTAL = 2000;
+const manualUpiCapError = (paymentMethod, total) => {
+  const info = paymentInfoForMethod(paymentMethod);
+  if (info && info.method === 'manual_upi' && total > MANUAL_UPI_MAX_TOTAL) {
+    return `Manual UPI payment is available only for orders up to Rs ${MANUAL_UPI_MAX_TOTAL}. Choose another payment method for this order.`;
+  }
+  return null;
+};
+
 const paymentInfoForMethod = (paymentMethod) => {
   if (typeof paymentMethod !== 'string') return undefined;
   const normalized = paymentMethod.trim().toLowerCase();
@@ -779,6 +791,12 @@ const createUserOrderFromItems = async (req, res) => {
     const shipping = shippingForSubtotal(discountedSubtotal);
     const total = roundMoney(discountedSubtotal + shipping);
 
+    const capError = manualUpiCapError(paymentMethod, total);
+    if (capError) {
+      await releaseCouponRedemption(couponResult.redemption);
+      return res.status(400).json({ success: false, message: capError });
+    }
+
     let order;
     try {
       order = await createOrderWithInventory({
@@ -893,6 +911,12 @@ const createGuestOrder = async (req, res) => {
     const discountedSubtotal = roundMoney(subtotal - discount);
     const shipping = shippingForSubtotal(discountedSubtotal);
     const total = roundMoney(discountedSubtotal + shipping);
+
+    const capError = manualUpiCapError(paymentMethod, total);
+    if (capError) {
+      await releaseCouponRedemption(couponResult.redemption);
+      return res.status(400).json({ success: false, message: capError });
+    }
 
     const guestAccessToken = generateGuestAccessToken();
     let order;
@@ -1085,7 +1109,8 @@ module.exports = {
   recoverGuestOrderAccess,
   createUserOrderFromItems,
   getGuestOrder,
-  getGuestOrderTracking
+  getGuestOrderTracking,
+  manualUpiCapError
 };
 
 

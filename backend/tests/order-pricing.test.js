@@ -64,3 +64,13 @@ test('cart and admin order totals use the shared shipping rule', () => {
   assert.doesNotMatch(cart, /subtotal\s*>\s*50\s*\?\s*0\s*:\s*10/);
   assert.doesNotMatch(adminOrders, /subtotal\s*>\s*50\s*\?\s*0\s*:\s*10/);
 });
+
+test('manualUpiCapError blocks manual UPI above the cap and allows it at or below', () => {
+  const { manualUpiCapError } = require('../src/controllers/orderController');
+  assert.ok(manualUpiCapError('upi', 2000.01));
+  assert.ok(manualUpiCapError('manual_upi', 5000));
+  assert.equal(manualUpiCapError('upi', 2000), null);
+  assert.equal(manualUpiCapError('manual_upi', 1999), null);
+  assert.equal(manualUpiCapError('cod', 99999), null);
+  assert.equal(manualUpiCapError(undefined, 99999), null);
+});
