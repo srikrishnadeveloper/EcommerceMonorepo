@@ -8,6 +8,7 @@ const escapeRegExp = require('../utils/escapeRegExp');
 const { releaseRedemptionForOrder } = require('../utils/coupons');
 const { shippingForSubtotal } = require('../utils/orderPricing');
 const { OWNER_TZ, ownerLocalDaysAgo } = require('../utils/localDate');
+const { orderRecipient } = require('../utils/orderRecipient');
 const {
   reserveOrderInventory,
   consumeOrderInventory,
@@ -996,10 +997,17 @@ const updateShippingInfo = async (req, res) => {
 
     await order.save();
 
-    // Send shipping notification if tracking number was added and order is shipped
-    if (shippingInfo.trackingNumber && order.status === 'shipped' && order.user?.email) {
+    // Send shipping notification if tracking number was added and order is shipped.
+    // Guest orders have no linked user — fall back to checkout-captured details,
+    // same as the status-transition path above.
+    const shippingRecipient = order.user?.email
+      ? order.user
+      : order.guestEmail
+        ? { email: order.guestEmail, name: order.guestName || order.shippingAddress?.fullName || 'Customer' }
+        : null;
+    if (shippingInfo.trackingNumber && order.status === 'shipped' && shippingRecipient) {
       try {
-        await sendShippingNotificationEmail(order.user, order);
+        await sendShippingNotificationEmail(shippingRecipient, order);
       } catch (emailError) {
         console.error('Shipping notification email failed:', emailError);
       }
@@ -1232,17 +1240,19 @@ const processRefund = async (req, res) => {
 
     await order.save();
 
-    // Send refund notification email
-    if (order.user?.email) {
+    // Send refund notification email — guest orders included: a refund is
+    // the one email a customer waiting on money must never miss.
+    const refundRecipient = orderRecipient(order);
+    if (refundRecipient) {
       try {
         const { sendEmail } = require('../utils/email');
         await sendEmail({
-          email: order.user.email,
+          email: refundRecipient.email,
           subject: `Refund Processed - Order #${order._id.toString().slice(-8)}`,
           html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
               <h2 style="color: #28a745;">Refund Processed</h2>
-              <p>Hi ${escapeHtml(order.user.name)},</p>
+              <p>Hi ${escapeHtml(refundRecipient.name || 'there')},</p>
               <p>Your refund has been successfully processed.</p>
               <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
                 <h3>Refund Details</h3>

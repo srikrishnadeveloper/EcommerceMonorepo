@@ -1,3 +1,4 @@
+const { orderRecipient } = require('../utils/orderRecipient');
 const Order = require('../models/Order');
 const { sendEmail } = require('../utils/email');
 const Razorpay = require('razorpay');
@@ -159,15 +160,16 @@ const completeRazorpayPayment = async (order, razorpayPaymentId, razorpayOrderId
 
   await order.save();
 
-  if (order.user?.email) {
+  const paymentRecipient = orderRecipient(order);
+  if (paymentRecipient) {
     try {
       await sendEmail({
-        email: order.user.email,
+        email: paymentRecipient.email,
         subject: `Payment Confirmed - Order #${order._id.toString().slice(-8)}`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <h2 style="color: #28a745;">Payment Successful!</h2>
-            <p>Hi ${escapeHtml(order.user.name || 'there')},</p>
+            <p>Hi ${escapeHtml(paymentRecipient.name || 'there')},</p>
             <p>Your payment has been successfully processed.</p>
             <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
               <h3>Payment Details</h3>
@@ -419,15 +421,16 @@ const processPayment = async (req, res) => {
     await order.save();
 
     // Send payment confirmation email
-    if (order.user?.email) {
+    const payRecipient = orderRecipient(order);
+    if (payRecipient) {
       try {
         await sendEmail({
-          email: order.user.email,
+          email: payRecipient.email,
           subject: `Payment Confirmed - Order #${order._id.toString().slice(-8)}`,
           html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
               <h2 style="color: #28a745;">Payment Successful!</h2>
-              <p>Hi ${escapeHtml(order.user.name)},</p>
+              <p>Hi ${escapeHtml(payRecipient.name || 'there')},</p>
               <p>Your payment has been successfully processed.</p>
               <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
                 <h3>Payment Details</h3>
