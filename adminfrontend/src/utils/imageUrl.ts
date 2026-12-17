@@ -8,8 +8,19 @@ const apiBase = (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API
 
 export const IMAGE_BASE_URL = apiBase;
 
-// Placeholder image path
-export const PLACEHOLDER_IMAGE = IMAGE_BASE_URL + '/images/placeholder.svg';
+// Placeholder image path — deliberately base-relative: it is resolved through
+// the same logic as everything else, so it can never double-prefix the base.
+export const PLACEHOLDER_IMAGE = '/images/placeholder.svg';
+
+// Relative paths must resolve under the backend's /images/ surface — the
+// backend serves ONLY /images/:filename, so a bare filename or root-anchored
+// path 404s. Same reconciliation as the storefront (production bug class).
+const resolveImagePath = (p: string): string => {
+  if (p.startsWith('http://') || p.startsWith('https://') || p.startsWith('data:')) return p;
+  if (p.startsWith('/images/')) return `${IMAGE_BASE_URL}${p}`;
+  if (p.startsWith('/')) return `${IMAGE_BASE_URL}/images${p}`;
+  return `${IMAGE_BASE_URL}/images/${p}`;
+};
 
 /**
  * Helper to get full image URL from a relative path
@@ -18,27 +29,14 @@ export const PLACEHOLDER_IMAGE = IMAGE_BASE_URL + '/images/placeholder.svg';
  * @returns Full URL to the image
  */
 export const getImageUrl = (imagePath: string | undefined | null, fallback: string = PLACEHOLDER_IMAGE): string => {
-  // If no path provided, return fallback
+  // If no path provided, resolve the fallback itself — the pre-fix code
+  // re-prefixed IMAGE_BASE_URL onto a fallback that already contained it,
+  // producing base+base+/images/placeholder.svg whenever VITE_API_BASE_URL
+  // was set (i.e. in the production build env).
   if (!imagePath || imagePath.trim() === '') {
-    return `${IMAGE_BASE_URL}${fallback}`;
+    return resolveImagePath(fallback);
   }
-  
-  // If already a full URL (http:// or https://), return as-is
-  if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
-    return imagePath;
-  }
-  
-  // If it's a data URL, return as-is
-  if (imagePath.startsWith('data:')) {
-    return imagePath;
-  }
-  
-  // Relative paths must resolve under the backend's /images/ surface — the
-  // backend serves ONLY /images/:filename, so a bare filename or root-anchored
-  // path 404s. Same reconciliation as the storefront (production bug class).
-  if (imagePath.startsWith('/images/')) return `${IMAGE_BASE_URL}${imagePath}`;
-  if (imagePath.startsWith('/')) return `${IMAGE_BASE_URL}/images${imagePath}`;
-  return `${IMAGE_BASE_URL}/images/${imagePath}`;
+  return resolveImagePath(imagePath);
 };
 
 /**

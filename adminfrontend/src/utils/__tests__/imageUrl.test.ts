@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import { getImageUrl, IMAGE_BASE_URL } from '../imageUrl';
 
 // Regression tests for the admin-panel variant of the production 404 bug
@@ -34,5 +34,24 @@ describe('getImageUrl (admin)', () => {
     expect(getImageUrl('')).toContain('/images/placeholder.svg');
     expect(getImageUrl(null as any)).toContain('/images/placeholder.svg');
     expect(getImageUrl(undefined)).toContain('/images/placeholder.svg');
+  });
+
+  it('never double-prefixes the base when VITE_API_BASE_URL is set', async () => {
+    // Regression: the pre-fix fallback path re-prefixed IMAGE_BASE_URL onto
+    // PLACEHOLDER_IMAGE, which already contained it — producing
+    // "https://backendhttps://backend/images/placeholder.svg" in production.
+    vi.resetModules();
+    vi.stubEnv('VITE_API_BASE_URL', 'https://backend.example.com/api');
+    const mod = await import('../imageUrl');
+    const resolved = mod.getImageUrl('');
+    expect(resolved).toBe('https://backend.example.com/images/placeholder.svg');
+    const occurrences = resolved.split('https://backend.example.com').length - 1;
+    expect(occurrences).toBe(1);
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it('resolves custom relative fallbacks through the same logic', () => {
+    expect(getImageUrl('', '/custom.png')).toBe(`${IMAGE_BASE_URL}/images/custom.png`);
   });
 });

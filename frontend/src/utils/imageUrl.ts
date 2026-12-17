@@ -14,28 +14,22 @@ export const PLACEHOLDER_IMAGE = '/images/placeholder.svg';
  * @param fallback - Optional fallback image path (defaults to placeholder)
  * @returns Full URL to the image
  */
+// Ensure /images/ prefix for all relative paths — the backend serves ONLY
+// /images/:filename, so a bare filename or root-anchored path 404s.
+const resolveImagePath = (p: string): string => {
+  if (p.startsWith('http://') || p.startsWith('https://') || p.startsWith('data:')) return p;
+  if (p.startsWith('/images/')) return `${IMAGE_BASE_URL}${p}`;
+  if (p.startsWith('/')) return `${IMAGE_BASE_URL}/images${p}`;
+  return `${IMAGE_BASE_URL}/images/${p}`;
+};
+
 export const getImageUrl = (imagePath: string | undefined | null, fallback: string = PLACEHOLDER_IMAGE): string => {
-  // If no path provided, return fallback
+  // Resolve the fallback itself too — a bare-filename custom fallback
+  // previously concatenated without a slash (base + 'custom.png').
   if (!imagePath || imagePath.trim() === '') {
-    return `${IMAGE_BASE_URL}${fallback}`;
+    return resolveImagePath(fallback);
   }
-  
-  // If already a full URL (http:// or https://), return as-is
-  if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
-    return imagePath;
-  }
-  
-  // If it's a data URL, return as-is
-  if (imagePath.startsWith('data:')) {
-    return imagePath;
-  }
-  
-  // Ensure /images/ prefix for all relative paths
-  if (imagePath.startsWith('/images/')) return `${IMAGE_BASE_URL}${imagePath}`;
-  // Has a leading slash but no /images/ prefix (e.g. /IMAGE_11.png -> /images/IMAGE_11.png)
-  if (imagePath.startsWith('/')) return `${IMAGE_BASE_URL}/images${imagePath}`;
-  // Bare filename (e.g. IMAGE_11.png -> /images/IMAGE_11.png)
-  return `${IMAGE_BASE_URL}/images/${imagePath}`;
+  return resolveImagePath(imagePath);
 };
 
 /**
