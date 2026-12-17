@@ -15,6 +15,7 @@ const {
 } = require('../utils/orderInventory');
 const {
   sendOrderStatusUpdateEmail,
+  sendReturnDecisionEmail,
   sendShippingNotificationEmail,
   sendOrderCancellationEmail,
   sendDeliveryConfirmationEmail
@@ -1357,7 +1358,7 @@ const respondToReturn = async (req, res) => {
       });
     }
 
-    const order = await Order.findById(orderId);
+    const order = await Order.findById(orderId).populate('user', 'name email');
 
     if (!order) {
       return res.status(404).json({
@@ -1417,6 +1418,23 @@ const respondToReturn = async (req, res) => {
     });
 
     await order.save();
+
+    // Tell the customer — a person waiting on a return decision must not have
+    // to keep re-checking the tracking page. Awaited but failure-proofed the
+    // same way the status-update emails are: mail trouble never fails the
+    // admin's decision.
+    const recipient = order.user?.email
+      ? order.user
+      : order.guestEmail
+        ? { email: order.guestEmail, name: order.guestName || order.shippingAddress?.fullName || 'Customer' }
+        : null;
+    if (recipient) {
+      try {
+        await sendReturnDecisionEmail(recipient, order, status, adminResponse);
+      } catch (emailError) {
+        console.error('Return decision email failed:', emailError.message);
+      }
+    }
 
     return res.status(200).json({
       success: true,

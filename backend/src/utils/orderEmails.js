@@ -447,6 +447,46 @@ const sendDeliveryConfirmationEmail = async (user, order) => {
   });
 };
 
+// Customer-facing return decision notice. Without it the only way a customer
+// learned their return was approved or rejected was re-checking the tracking
+// page — a customer waiting on money is exactly the one who must not be left
+// guessing. Failures are swallowed by callers (email errors must never fail
+// the admin's decision), matching every other notification path.
+const sendReturnDecisionEmail = async (user, order, status, adminResponse) => {
+  const branding = await getSiteBranding();
+  const orderNumber = order._id.toString().slice(-8);
+  const approved = status === 'approved';
+  const itemList = (order.items || []).map((item) => `${escapeHtml(item.name)} × ${item.quantity}`).join(', ');
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <div style="background: linear-gradient(135deg, ${branding.primaryColor} 0%, #764ba2 100%); color: white; padding: 30px 20px; text-align: center;">
+        <h1 style="margin: 0; font-size: 28px; font-weight: 300;">${branding.companyName}</h1>
+        <p style="margin: 10px 0 0 0; font-size: 16px; opacity: 0.9;">Return ${approved ? 'Approved' : 'Update'}</p>
+      </div>
+      <div style="padding: 30px 20px;">
+        <h2 style="color: #333;">Your return request has been ${approved ? 'approved' : 'reviewed'}</h2>
+        <p>Hi ${escapeHtml(user.name || 'there')},</p>
+        ${approved
+          ? '<p>Good news — your return request has been <strong>approved</strong>. Your items have been logged back and any applicable refund will follow your original payment method.</p>'
+          : '<p>Your return request has been reviewed and unfortunately could not be approved. If you believe this is a mistake, just reply to this email or reach us through the contact page.</p>'}
+        <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
+          <h3 style="margin-top: 0;">Order #${orderNumber}</h3>
+          <p style="margin: 6px 0;"><strong>Items:</strong> ${itemList || 'your items'}</p>
+          <p style="margin: 6px 0;"><strong>Decision:</strong> ${approved ? 'Approved' : 'Not approved'}</p>
+          ${adminResponse ? `<p style="margin: 6px 0;"><strong>Note from our team:</strong> ${escapeHtml(String(adminResponse).slice(0, 500))}</p>` : ''}
+        </div>
+        <p style="color: #666; font-size: 14px;">Thank you for shopping with ${branding.companyName}.</p>
+      </div>
+    </div>
+  `;
+  await sendEmail({
+    email: user.email,
+    subject: `Return ${approved ? 'approved' : 'update'} — order #${orderNumber}`,
+    html,
+    message: `Your return request for order #${orderNumber} has been ${status}`
+  });
+};
+
 // Operational alert for the owner. Without this the only way to discover a
 // new order was polling the admin panel — fulfillment latency depended on how
 // often someone happened to look. Recipient is ADMIN_NOTIFICATION_EMAIL, or
@@ -505,5 +545,6 @@ module.exports = {
   sendShippingNotificationEmail,
   sendOrderCancellationEmail,
   sendDeliveryConfirmationEmail,
-  sendAdminNewOrderNotification
+  sendAdminNewOrderNotification,
+  sendReturnDecisionEmail
 };
