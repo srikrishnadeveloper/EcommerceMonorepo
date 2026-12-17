@@ -875,3 +875,22 @@ html, body {
     width: 100%;
   }
 }
+
+/* Skip-to-content: visually hidden until keyboard focus — keyboard users
+   otherwise tab through the entire navigation on every page load. */
+.skip-to-content {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: #000;
+  color: #fff;
+  padding: 0.75rem 1.25rem;
+  font-size: 0.95rem;
+  text-decoration: none;
+  border-radius: 0 0 6px 0;
+}
+.skip-to-content:focus {
+  left: 0;
+  outline: 2px solid #fff;
+}

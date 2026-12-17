@@ -98,7 +98,9 @@ const App: React.FC = () => {
       <RouteSeo />
       <div className="min-h-screen bg-white">
         <AnnouncementBar />
+        <a href="#main-content" className="skip-to-content">Skip to main content</a>
         <Navbar />
+        <main id="main-content">
         <React.Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center text-gray-500">Loading…</div>}>
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -131,6 +133,7 @@ const App: React.FC = () => {
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         </React.Suspense>
+        </main>
         <Footer />
         <WhatsAppSupportButton />
       </div>
