@@ -46,6 +46,7 @@ async function probe(method, path, { expect = [200], body = null, headers = {} }
   // endpoint existing at all is what this proves (a 404 would mean the
   // route wiring broke).
   await probe('POST', '/api/back-in-stock', { expect: [400], body: { productId: '000000000000000000000001', email: 'not-an-email' } });
+  await probe('POST', '/api/orders/guest/000000000000000000000001/cancel', { expect: [400, 404], body: {} });
   // 404 means no About Us content written yet — the storefront renders
   // DEFAULT_ABOUT_US in that case, same as unwritten siteconfig keys.
   await probe('GET', '/api/aboutus', { expect: [200, 404] });
