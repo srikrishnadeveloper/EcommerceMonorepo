@@ -278,6 +278,7 @@ app.use('/api/export', exportRoutes);
 app.use('/api/payment-settings', paymentSettingsRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/back-in-stock', backInStockLimiter, require('./src/routes/backInStockRoutes'));
+app.use('/api/newsletter', backInStockLimiter, require('./src/routes/newsletterRoutes')); // same abuse shape as back-in-stock: public email capture
 app.use('/api/aboutus', aboutUsRoutes);
 const { publicRouter: couponPublicRoutes, adminRouter: couponAdminRoutes } = require('./src/routes/couponRoutes');
 app.use('/api/coupons', contactLimiter, couponPublicRoutes);

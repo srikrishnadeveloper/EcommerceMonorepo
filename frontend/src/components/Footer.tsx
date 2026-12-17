@@ -86,20 +86,36 @@ const Footer = () => {
     setSubscribeSuccess(false);
     setSubscribeMessage('');
     
-    // Simulate API call with a small delay to feel realistic
-    await new Promise(resolve => setTimeout(resolve, 1200));
-    
-    // Show success message
-    setIsSubscribing(false);
-    setSubscribeSuccess(true);
-    setSubscribeMessage('Thank you for subscribing! Check your inbox for exclusive deals.');
-    setEmail('');
-    
-    // Clear success message after 5 seconds
+    // Real subscription — the old handler faked success with a timer while
+    // the email went nowhere. Failure now says so honestly.
+    try {
+      const base = import.meta.env.VITE_API_BASE_URL || '/api';
+      const response = await fetch(`${base}/newsletter`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.ok && data.success) {
+        setSubscribeSuccess(true);
+        setSubscribeMessage(data.message || 'Thank you for subscribing!');
+        setEmail('');
+      } else {
+        setSubscribeSuccess(false);
+        setSubscribeMessage(data.message || 'Subscription failed — please try again in a moment.');
+      }
+    } catch (_) {
+      setSubscribeSuccess(false);
+      setSubscribeMessage('Could not reach the server — please try again in a moment.');
+    } finally {
+      setIsSubscribing(false);
+    }
+
+    // Clear the message after a few seconds either way
     setTimeout(() => {
       setSubscribeSuccess(false);
       setSubscribeMessage('');
-    }, 5000);
+    }, 6000);
   };
 
   // While config loads render nothing — the footer is below the fold, and a
@@ -132,6 +148,42 @@ const Footer = () => {
   return (
     <footer className="bg-white border-t border-gray-100 py-6 sm:py-8 md:py-10 lg:py-12 xl:py-16 px-3 sm:px-4 md:px-6 lg:px-8 xl:px-12" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
       <div className="max-w-[1600px] mx-auto">
+        {/* Newsletter signup — real subscriptions wired to /api/newsletter.
+            The form previously existed only as dead handler code with no UI,
+            and the handler itself faked success with a timer. */}
+        <div className="mb-8 sm:mb-10 md:mb-12 rounded-lg border border-gray-200 bg-gray-50 px-4 sm:px-6 py-5 sm:py-6">
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+            <div>
+              <p className="text-black font-semibold text-base sm:text-lg">{footerData.newsletter?.title || 'Join Our Newsletter'}</p>
+              <p className="text-gray-600 text-sm mt-1">{footerData.newsletter?.description || 'Get exclusive deals and updates straight to your inbox.'}</p>
+            </div>
+            <form onSubmit={handleSubscribe} className="flex w-full md:w-auto gap-2">
+              <label htmlFor="footer-newsletter-email" className="sr-only">Email address</label>
+              <input
+                id="footer-newsletter-email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder={footerData.newsletter?.placeholder || 'Enter your email'}
+                className="flex-1 md:w-64 rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-black focus:outline-none"
+              />
+              <button
+                type="submit"
+                disabled={isSubscribing}
+                className="rounded-md bg-black px-4 py-2 text-sm text-white hover:bg-gray-800 disabled:opacity-50 transition-colors"
+              >
+                {isSubscribing ? 'Subscribing…' : (footerData.newsletter?.buttonText || 'Subscribe')}
+              </button>
+            </form>
+          </div>
+          {subscribeMessage ? (
+            <p className={`mt-3 text-sm ${subscribeSuccess ? 'text-green-700' : 'text-red-600'}`} role="status">
+              {subscribeMessage}
+            </p>
+          ) : null}
+        </div>
+
         {/* Top Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 md:gap-8 lg:gap-8 xl:gap-12 mb-6 sm:mb-8 md:mb-10">
           {/* First Column - Logo and Social Media */}
