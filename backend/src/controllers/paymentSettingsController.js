@@ -348,10 +348,23 @@ const verifyUPIPayment = async (req, res) => {
     // Atomically claim the verification. Without this, two concurrent
     // verifies (double-click, two admins) both pass the status check before
     // either saves, and inventory gets reserved TWICE for the same order.
-    // The loser of this atomic transition sees null and bails out.
+    // The claim lives in a dedicated field rather than paymentInfo.status:
+    // 'verifying' is not in the schema enum, so a crash mid-claim would leave
+    // the document impossible to save through validation ever again. Claims
+    // older than 5 minutes are stealable — a crashed verification must not
+    // lock the order forever.
     const claimed = await Order.findOneAndUpdate(
-      { _id: orderId, status: { $ne: 'cancelled' }, 'paymentInfo.status': 'pending_verification' },
-      { $set: { 'paymentInfo.status': 'verifying' } },
+      {
+        _id: orderId,
+        status: { $ne: 'cancelled' },
+        'paymentInfo.status': 'pending_verification',
+        $or: [
+          { paymentVerificationClaim: { $exists: false } },
+          { paymentVerificationClaim: null },
+          { paymentVerificationClaim: { $lt: new Date(Date.now() - 5 * 60 * 1000) } },
+        ],
+      },
+      { $set: { paymentVerificationClaim: new Date() } },
       { new: true }
     ).populate('user', 'name email');
     if (!claimed) {
@@ -361,7 +374,6 @@ const verifyUPIPayment = async (req, res) => {
       });
     }
     claimOwned = true;
-    order.paymentInfo.status = claimed.paymentInfo.status;
     
     if (verified) {
       try {
@@ -369,8 +381,8 @@ const verifyUPIPayment = async (req, res) => {
       } catch (inventoryError) {
         // Release the claim — the admin must be able to retry after restocking.
         await Order.updateOne(
-          { _id: orderId, 'paymentInfo.status': 'verifying' },
-          { $set: { 'paymentInfo.status': 'pending_verification' } }
+          { _id: orderId },
+          { $unset: { paymentVerificationClaim: 1 } }
         ).catch(() => {});
         claimOwned = false;
         return res.status(409).json({
@@ -398,6 +410,9 @@ const verifyUPIPayment = async (req, res) => {
       });
       
       await order.save();
+      // Release the atomic verification claim — assigning undefined on the
+      // loaded doc does not unset it in mongoose, so do it explicitly.
+      Order.updateOne({ _id: orderId }, { $unset: { paymentVerificationClaim: 1 } }).catch(() => {});
       
       // Send confirmation email to customer
       try {
@@ -514,6 +529,7 @@ const verifyUPIPayment = async (req, res) => {
       });
       
       await order.save();
+      Order.updateOne({ _id: orderId }, { $unset: { paymentVerificationClaim: 1 } }).catch(() => {});
       
       // Send rejection email to customer
       try {
@@ -562,8 +578,8 @@ const verifyUPIPayment = async (req, res) => {
       try {
         const { orderId } = req.body || {};
         if (orderId) await Order.updateOne(
-          { _id: orderId, 'paymentInfo.status': 'verifying' },
-          { $set: { 'paymentInfo.status': 'pending_verification' } }
+          { _id: orderId },
+          { $unset: { paymentVerificationClaim: 1 } }
         );
       } catch (releaseError) {
         console.error('Failed to release verification claim:', releaseError.message);

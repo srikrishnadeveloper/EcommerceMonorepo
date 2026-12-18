@@ -304,6 +304,10 @@ const orderSchema = new mongoose.Schema(
       newValue: mongoose.Schema.Types.Mixed
     }],
     // Cancellation details
+    paymentVerificationClaim: {
+      type: Date,
+      required: false,
+    },
     cancellation: {
       reason: String,
       cancelledAt: Date,

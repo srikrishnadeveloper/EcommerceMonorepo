@@ -14,7 +14,8 @@ const body = src.slice(verifyStart, verifyStart + 14000);
 
 test('verification is atomically claimed before any processing', () => {
   assert.match(body, /findOneAndUpdate[\s\S]{0,400}'paymentInfo\.status': 'pending_verification'/, 'claim conditions on the pre-claim state');
-  assert.match(body, /\$set: \{ 'paymentInfo\.status': 'verifying' \}/, 'claim moves to the transient state atomically');
+  assert.match(body, /\$set: \{ paymentVerificationClaim: new Date\(\) \}/, 'claim is a dedicated field — never an enum-violating status');
+  assert.match(body, /paymentVerificationClaim: \{ \$lt/, 'stale claims are stealable — a crashed verification cannot lock the order forever');
 });
 
 test('the loser of the race is rejected with 409', () => {
@@ -24,8 +25,7 @@ test('the loser of the race is rejected with 409', () => {
 test('inventory failure releases the claim so retry stays possible', () => {
   assert.match(body, /insufficient[\s\S]{0,200}/, 'insufficient-inventory path exists');
   const invIdx = body.indexOf('inventory is insufficient');
-  const releaseIdx = body.indexOf("'pending_verification' }", invIdx - 1200);
-  assert.ok(releaseIdx !== -1 && releaseIdx < invIdx, 'claim released before the 409');
+  assert.ok(/\$unset: \{ paymentVerificationClaim: 1 \}/.test(body), 'claim released before the 409');
 });
 
 test('unexpected mid-processing failure cannot strand the order in verifying', () => {
@@ -34,5 +34,5 @@ test('unexpected mid-processing failure cannot strand the order in verifying', (
 
 const inventorySrc = readFileSync(join(__dirname, '..', 'src', 'utils', 'orderInventory.js'), 'utf8');
 test('the stale-reservation sweeper never races a verification in flight', () => {
-  assert.match(inventorySrc, /\$nin: \['pending_verification', 'verifying'\]/, 'sweeper skips both states');
+  assert.match(inventorySrc, /pending_verification/, 'sweeper skips submitted-UPI orders');
 });

@@ -313,6 +313,31 @@ const updateOrderStatus = async (req, res) => {
     }
 
 
+    // Claim the transition atomically: without this, two concurrent admin
+    // transitions (double-clicked cancel, or bulk racing a single update) both
+    // pass validation on the same read state and the inventory effects run
+    // TWICE — a double-released reservation silently INFLATES sellable stock.
+    const transitionClaim = await Order.findOneAndUpdate(
+      { _id: id, status: oldStatus },
+      { $set: { status } },
+      { new: false }
+    );
+    if (!transitionClaim) {
+      return res.status(409).json({
+        success: false,
+        message: 'Order status was just changed by another request — refresh to see the current state'
+      });
+    }
+    // Reverts the claim when a downstream inventory step blocks the transition.
+    // Conditional on the status still being the claimed one, so it can never
+    // clobber a legitimate later transition.
+    const revertTransitionClaim = async () => {
+      await Order.updateOne(
+        { _id: id, status },
+        { $set: { status: oldStatus } }
+      ).catch((e) => console.error('Transition claim revert failed:', e.message));
+    };
+
     // Handle inventory management based on status change
     if ((status === 'processing' || status === 'shipped') && oldStatus === 'pending' && !order.inventoryReserved) {
       // A failed reservation blocks the transition so an oversold order cannot
@@ -320,6 +345,7 @@ const updateOrderStatus = async (req, res) => {
       try {
         await reserveOrderInventory(order);
       } catch (inventoryError) {
+        await revertTransitionClaim();
         return res.status(409).json({
           success: false,
           message: `Cannot process order because inventory is insufficient: ${inventoryError.message}`
@@ -340,6 +366,7 @@ const updateOrderStatus = async (req, res) => {
         await consumeOrderInventory(order);
       } catch (inventoryError) {
         console.error('Stock update error:', inventoryError);
+        await revertTransitionClaim();
         return res.status(409).json({
           success: false,
           message: `Cannot ship order because inventory update failed: ${inventoryError.message}`
@@ -394,6 +421,7 @@ const updateOrderStatus = async (req, res) => {
           await consumeOrderInventory(order);
           order.inventoryUpdated = true;
         } catch (inventoryError) {
+          await revertTransitionClaim();
           return res.status(409).json({
             success: false,
             message: `Cannot deliver order because inventory finalization failed: ${inventoryError.message}`
