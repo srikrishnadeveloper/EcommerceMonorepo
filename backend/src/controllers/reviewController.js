@@ -22,11 +22,21 @@ const getProductReviews = async (req, res) => {
     const { productId } = req.params;
     const { page = 1, limit = 10, sort = 'recent', rating } = req.query;
 
+    // Slug-or-id resolution — mirrors the product controller: storefront
+    // product pages live at slug URLs, so the reviews endpoint receives the
+    // slug, not the ObjectId. Without this every product page's reviews
+    // section silently failed with 400 (found in end-to-end storefront
+    // verification 2026-12-19).
+    let resolvedProductId = productId;
     if (!mongoose.Types.ObjectId.isValid(productId)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid product ID'
-      });
+      const bySlug = await Product.findOne({ slug: productId }).select('_id').lean();
+      if (!bySlug) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid product ID'
+        });
+      }
+      resolvedProductId = bySlug._id.toString();
     }
 
     if (rating !== undefined && !/^[1-5]$/.test(String(rating))) {
@@ -35,7 +45,7 @@ const getProductReviews = async (req, res) => {
     const pageNumber = parsePositivePage(page);
     const pageSize = parseBoundedLimit(limit, 10, 50);
 
-    const filter = { product: productId, status: 'approved' };
+    const filter = { product: resolvedProductId, status: 'approved' };
     if (rating) filter.rating = Number.parseInt(rating, 10);
 
     let sortOptions = {};
@@ -66,7 +76,7 @@ const getProductReviews = async (req, res) => {
 
     // Calculate rating distribution
     const ratingDistribution = await Review.aggregate([
-      { $match: { product: new mongoose.Types.ObjectId(productId), status: 'approved' } },
+      { $match: { product: new mongoose.Types.ObjectId(resolvedProductId), status: 'approved' } },
       { $group: { _id: '$rating', count: { $sum: 1 } } },
       { $sort: { _id: -1 } }
     ]);
