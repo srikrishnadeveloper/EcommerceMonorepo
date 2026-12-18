@@ -29,6 +29,9 @@ interface Order {
     name: string;
     email: string;
   } | null;
+  guestName?: string;
+  guestEmail?: string;
+  guestPhone?: string;
   items: Array<{
     product?: {
       _id: string;
@@ -525,11 +528,11 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                       <p className="text-sm text-muted-foreground">Name</p>
-                      <p className="text-foreground font-medium">{order.user?.name || 'Unknown Customer'}</p>
+                      <p className="text-foreground font-medium">{order.user?.name || order.guestName || 'Unknown Customer'}</p>
                     </div>
                     <div>
                       <p className="text-sm text-muted-foreground">Email</p>
-                      <p className="text-foreground font-medium">{order.user?.email || 'No email'}</p>
+                      <p className="text-foreground font-medium">{order.user?.email || order.guestEmail || 'No email'}</p>
                     </div>
                   </div>
                 </div>
@@ -622,7 +625,6 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             )}
 
             {/* Notes tab hidden - as per user request */}
-            // eslint-disable-next-line no-constant-binary-expression -- notes tab intentionally hidden per user request
             {false && activeTab === 'notes' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">

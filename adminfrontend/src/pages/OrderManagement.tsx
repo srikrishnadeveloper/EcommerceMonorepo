@@ -34,6 +34,9 @@ interface Order {
     name: string;
     email: string;
   } | null;
+  guestName?: string;
+  guestEmail?: string;
+  guestPhone?: string;
   items: Array<{
     product?: {
       _id: string;
@@ -298,8 +301,8 @@ const OrderManagement: React.FC = () => {
       ordersToExport.forEach(order => {
         const row = [
           `"#${order._id.slice(-8).toUpperCase()}"`,
-          `"${order.user?.name || 'Unknown'}"`,
-          `"${order.user?.email || 'N/A'}"`,
+          `"${order.user?.name || order.guestName || 'Unknown'}"`,
+          `"${order.user?.email || order.guestEmail || 'N/A'}"`,
           order.items?.length || 0,
           order.subtotal?.toFixed(2) || '0.00',
           order.shipping?.toFixed(2) || '0.00',
@@ -726,8 +729,8 @@ const OrderManagement: React.FC = () => {
                     </td>
                     <td className="py-4 px-4">
                       <div>
-                        <p className="font-medium text-foreground">{order.user?.name || 'Unknown Customer'}</p>
-                        <p className="text-sm text-muted-foreground">{order.user?.email || 'No email'}</p>
+                        <p className="font-medium text-foreground">{order.user?.name || order.guestName || 'Unknown Customer'}</p>
+                        <p className="text-sm text-muted-foreground">{order.user?.email || order.guestEmail || 'No email'}</p>
                       </div>
                     </td>
                     <td className="py-4 px-4">

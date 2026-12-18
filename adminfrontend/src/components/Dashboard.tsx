@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { productsAPI, categoriesAPI, ensureApiBase, authFetch } from '../services/api';
 import { getImageUrl } from '../utils/imageUrl';
 import { Button } from './ui/button';
-import toast, { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 import { 
   Package, 
   Plus,
@@ -879,7 +879,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         </div>
       )}
 
-      <Toaster position="bottom-right" />
+
     </div>
   );
 };

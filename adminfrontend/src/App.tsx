@@ -92,7 +92,7 @@ const App: React.FC = () => {
       ) : (
         <LoginPage onLoginSuccess={handleLoginSuccess} />
       )}
-      <Toaster position="bottom-right" />
+      <Toaster position="bottom-right" toastOptions={{ duration: 3000 }} />
     </div>
   );
 };
