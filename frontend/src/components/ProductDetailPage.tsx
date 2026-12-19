@@ -1020,7 +1020,7 @@ const ProductDetailPage: React.FC = () => {
                             ₹{product.price}
                           </span>
                           {product.originalPrice && product.price < product.originalPrice && (
-                            <span className="text-sm text-gray-400 line-through">
+                            <span className="text-sm text-gray-500 line-through">
                               ₹{product.originalPrice}
                             </span>
                           )}
@@ -1055,7 +1055,7 @@ const ProductDetailPage: React.FC = () => {
                               />
                             ))}
                             {product.colors.length > 4 && (
-                              <span className="text-xs text-gray-400 ml-1">+{product.colors.length - 4}</span>
+                              <span className="text-xs text-gray-500 ml-1">+{product.colors.length - 4}</span>
                             )}
                           </div>
                         )}
@@ -1102,7 +1102,7 @@ const ProductDetailPage: React.FC = () => {
                             <div className="flex items-center gap-1.5">
                               <span className="text-sm font-bold text-black">₹{product.price}</span>
                               {product.originalPrice && product.price < product.originalPrice && (
-                                <span className="text-xs text-gray-400 line-through">₹{product.originalPrice}</span>
+                                <span className="text-xs text-gray-500 line-through">₹{product.originalPrice}</span>
                               )}
                             </div>
                           </div>

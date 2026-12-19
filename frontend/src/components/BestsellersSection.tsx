@@ -75,7 +75,7 @@ const BestsellersSection: React.FC = () => {
                 <div className="mt-1.5 flex items-baseline gap-2">
                   <span className="text-base font-semibold text-gray-900">₹{Number(product.price).toFixed(2)}</span>
                   {(product as any).originalPrice > product.price && (
-                    <span className="text-xs text-gray-400 line-through">₹{Number((product as any).originalPrice).toFixed(2)}</span>
+                    <span className="text-xs text-gray-500 line-through">₹{Number((product as any).originalPrice).toFixed(2)}</span>
                   )}
                 </div>
               </div>

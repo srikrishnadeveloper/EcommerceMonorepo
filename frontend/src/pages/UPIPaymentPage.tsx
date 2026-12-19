@@ -417,7 +417,7 @@ const UPIPaymentPage: React.FC = () => {
                 <div className="space-y-2 sm:space-y-3 mb-3 sm:mb-4">
                   {order?.items?.map((item: any, index: number) => (
                     <div key={index} className="flex justify-between text-xs sm:text-sm gap-2">
-                      <span className="text-gray-600 truncate flex-1">{item.name} <span className="text-gray-400">×{item.quantity}</span></span>
+                      <span className="text-gray-600 truncate flex-1">{item.name} <span className="text-gray-500">×{item.quantity}</span></span>
                       <span className="text-gray-900 flex-shrink-0">{formatPrice(item.itemTotal)}</span>
                     </div>
                   ))}
@@ -447,9 +447,9 @@ const UPIPaymentPage: React.FC = () => {
                     setError('');
                   }}
                   placeholder="e.g. 412345678901"
-                  className="w-full h-10 sm:h-12 px-3 sm:px-4 border border-gray-200 rounded-lg sm:rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent font-mono text-xs sm:text-sm placeholder:text-gray-400"
+                  className="w-full h-10 sm:h-12 px-3 sm:px-4 border border-gray-200 rounded-lg sm:rounded-xl focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent font-mono text-xs sm:text-sm placeholder:text-gray-500"
                 />
-                <p className="text-[10px] sm:text-xs text-gray-400 mt-2">
+                <p className="text-[10px] sm:text-xs text-gray-500 mt-2">
                   Find this in your UPI app → Transaction History → Details
                 </p>
 
@@ -458,7 +458,7 @@ const UPIPaymentPage: React.FC = () => {
                   disabled={submitting || !transactionId.trim()}
                   className={`w-full h-10 sm:h-12 mt-4 rounded-lg sm:rounded-xl font-medium text-sm sm:text-base transition-all flex items-center justify-center gap-2 ${
                     submitting || !transactionId.trim()
-                      ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                      ? 'bg-gray-100 text-gray-500 cursor-not-allowed'
                       : 'bg-gray-900 text-white hover:bg-gray-800'
                   }`}
                 >

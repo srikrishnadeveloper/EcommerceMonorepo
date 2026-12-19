@@ -306,7 +306,7 @@ const ProductListingPage: React.FC = () => {
         <div className="w-8 h-8 border-2 border-gray-200 border-t-black rounded-full animate-spin" />
         <p className="text-sm text-gray-600">Loading the collection…</p>
         {slowLoad && (
-          <p className="text-xs text-gray-400 max-w-xs">
+          <p className="text-xs text-gray-500 max-w-xs">
             The store server is waking up — this can take up to a minute on first visit. Thanks for waiting.
           </p>
         )}
@@ -603,7 +603,7 @@ const ProductListingPage: React.FC = () => {
                 ₹{product.price}
               </span>
               {product.originalPrice && product.price < product.originalPrice && (
-                <span className="text-sm text-gray-400 line-through">
+                <span className="text-sm text-gray-500 line-through">
                   ₹{product.originalPrice}
                 </span>
               )}
@@ -638,7 +638,7 @@ const ProductListingPage: React.FC = () => {
                   />
                 ))}
                 {product.colors.length > 4 && (
-                  <span className="text-xs text-gray-400 ml-1">+{product.colors.length - 4}</span>
+                  <span className="text-xs text-gray-500 ml-1">+{product.colors.length - 4}</span>
                 )}
               </div>
             )}

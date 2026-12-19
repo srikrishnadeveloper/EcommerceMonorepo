@@ -131,7 +131,7 @@ const NotFoundPage: React.FC = () => {
         </div>
 
         {/* Report Issue Link */}
-        <p className="mt-8 text-sm text-gray-400">
+        <p className="mt-8 text-sm text-gray-500">
           Think this is a mistake?{' '}
           <Link to="/contact" className="text-gray-600 hover:text-black underline">
             Let us know

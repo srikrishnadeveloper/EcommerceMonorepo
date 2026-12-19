@@ -213,7 +213,7 @@ const PoliciesPage: React.FC = () => {
           <p className="text-gray-600 leading-relaxed text-base lg:text-lg">
             {currentPolicy.introduction}
           </p>
-          <p className="text-sm lg:text-base text-gray-400 mt-3">
+          <p className="text-sm lg:text-base text-gray-500 mt-3">
             Last updated: {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
           </p>
         </div>

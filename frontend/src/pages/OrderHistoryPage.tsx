@@ -117,7 +117,7 @@ const OrderHistoryPage: React.FC = () => {
       {error && <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-600 text-sm">{error}</div>}
 
       {loading ? (
-        <div className="text-center py-16 text-gray-400">Loading your orders…</div>
+        <div className="text-center py-16 text-gray-500">Loading your orders…</div>
       ) : orders.length === 0 ? (
         <div className="text-center py-16">
           <p className="text-gray-500 mb-6">You haven't placed any orders yet.</p>

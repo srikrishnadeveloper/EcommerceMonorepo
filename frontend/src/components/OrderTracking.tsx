@@ -402,7 +402,7 @@ const OrderTracking: React.FC = () => {
                   <div className={`w-6 h-6 sm:w-7 sm:h-7 lg:w-9 lg:h-9 rounded-full flex items-center justify-center ${
                     step.completed 
                       ? 'bg-black text-white' 
-                      : 'bg-gray-200 text-gray-400'
+                      : 'bg-gray-200 text-gray-500'
                   }`}>
                     {step.completed ? (
                       <svg className="w-3.5 h-3.5 sm:w-4 sm:h-4 lg:w-5 lg:h-5" fill="currentColor" viewBox="0 0 20 20">
@@ -423,7 +423,7 @@ const OrderTracking: React.FC = () => {
                   <h3 className="text-sm sm:text-base lg:text-lg font-medium text-black">{step.title}</h3>
                   <p className="text-xs sm:text-sm lg:text-base text-gray-600 mt-0.5">{step.description}</p>
                   {step.date && (
-                    <p className="text-xs text-gray-400 mt-1">{formatDate(step.date)}</p>
+                    <p className="text-xs text-gray-500 mt-1">{formatDate(step.date)}</p>
                   )}
                   
                   {step.trackingNumber && (
@@ -482,7 +482,7 @@ const OrderTracking: React.FC = () => {
                         ₹{(item.itemTotal ?? item.price * item.quantity).toFixed(2)}
                       </p>
                       {item.quantity > 1 && (
-                        <p className="text-xs lg:text-sm text-gray-400">
+                        <p className="text-xs lg:text-sm text-gray-500">
                           ₹{item.price.toFixed(2)} each
                         </p>
                       )}

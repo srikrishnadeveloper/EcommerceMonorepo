@@ -132,7 +132,7 @@ const ProductReviews: React.FC<{ productId: string }> = ({ productId }) => {
   if (loading && !data) {
     return (
       <div className="mt-10 border-t border-gray-200 pt-8">
-        <p className="text-sm text-gray-400">Loading reviews…</p>
+        <p className="text-sm text-gray-500">Loading reviews…</p>
       </div>
     );
   }
@@ -141,7 +141,7 @@ const ProductReviews: React.FC<{ productId: string }> = ({ productId }) => {
     <div className="mt-10 border-t border-gray-200 pt-8">
       <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
         <h2 className="text-lg font-semibold text-black" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
-          Customer Reviews {total > 0 && <span className="text-gray-400 font-normal">({total})</span>}
+          Customer Reviews {total > 0 && <span className="text-gray-500 font-normal">({total})</span>}
         </h2>
         <div className="flex items-center gap-2">
           {total > 0 && (
@@ -250,7 +250,7 @@ const ProductReviews: React.FC<{ productId: string }> = ({ productId }) => {
                   {review.title && <span className="text-sm font-medium text-black">{review.title}</span>}
                 </div>
                 <p className="text-sm text-gray-700 mb-2 whitespace-pre-wrap">{review.comment}</p>
-                <div className="flex items-center gap-3 text-xs text-gray-400">
+                <div className="flex items-center gap-3 text-xs text-gray-500">
                   <span>{review.user?.name || 'Customer'}</span>
                   {review.isVerifiedPurchase && (
                     <span className="text-green-600 font-medium">Verified purchase</span>
