@@ -38,7 +38,10 @@ function buildBusinessDigestMarkdown(stats) {
     `# NutriNuts Business Digest — ${date}`,
     '',
     `On ${date}, the store recorded ${stats.orders} ${stats.orders === 1 ? 'order' : 'orders'} `
-      + `totalling ₹${stats.revenue.toFixed(2)} in revenue`
+      + `totalling ₹${stats.revenue.toFixed(2)} in order value`
+      + (typeof stats.collectedRevenue === 'number' && stats.collectedRevenue !== stats.revenue
+        ? ` (₹${stats.collectedRevenue.toFixed(2)} collected, the rest pending payment verification)`
+        : '')
       + (stats.newCustomers ? `, with ${stats.newCustomers} new customer ${stats.newCustomers === 1 ? 'signup' : 'signups'}` : '')
       + '.',
     '',
@@ -49,7 +52,12 @@ function buildBusinessDigestMarkdown(stats) {
     '| Metric | Value |',
     '|--------|-------|',
     `| Orders | ${stats.orders} |`,
-    `| Revenue | ₹${stats.revenue.toFixed(2)} |`,
+    `| Order value | ₹${stats.revenue.toFixed(2)} |`,
+    // Never fall back to order value here: an unknown collection figure must
+    // render as unknown, not as silently-assumed fully-collected revenue.
+    (typeof stats.collectedRevenue === 'number'
+      ? `| Collected revenue | ₹${stats.collectedRevenue.toFixed(2)} |`
+      : '| Collected revenue | unknown (pre-split export) |'),
     `| Average order value | ₹${stats.averageOrderValue.toFixed(2)} |`,
     `| New customers | ${stats.newCustomers} |`,
     `| Cancelled orders | ${stats.cancelled} |`,

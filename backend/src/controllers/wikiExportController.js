@@ -19,12 +19,18 @@ function dateRangeFor(dateParam) {
 async function gatherDailyStats(start, end) {
   const createdWindow = { createdAt: { $gte: start, $lt: end } };
   const [orders, newCustomers] = await Promise.all([
-    Order.find(createdWindow).select('total status couponCode items').lean(),
+    Order.find(createdWindow).select('total status paymentStatus couponCode items').lean(),
     User.countDocuments(createdWindow),
   ]);
 
   const revenueOrders = orders.filter((order) => order.status !== 'cancelled');
   const revenue = revenueOrders.reduce((sum, order) => sum + (order.total || 0), 0);
+  // Honest accounting: order value is not collected money. Manual-UPI orders
+  // sit unpaid until the owner verifies the transfer, so the digest must not
+  // let the wiki brain remember order volume as cash in hand.
+  const collectedRevenue = revenueOrders
+    .filter((order) => order.paymentStatus === 'paid')
+    .reduce((sum, order) => sum + (order.total || 0), 0);
   const statusBreakdown = {};
   for (const order of orders) {
     statusBreakdown[order.status] = (statusBreakdown[order.status] || 0) + 1;
@@ -46,6 +52,7 @@ async function gatherDailyStats(start, end) {
     orders: orders.length,
     cancelled: statusBreakdown.cancelled || 0,
     revenue,
+    collectedRevenue,
     averageOrderValue: revenueOrders.length ? revenue / revenueOrders.length : 0,
     newCustomers,
     couponRedemptions: orders.filter((order) => order.couponCode).length,
