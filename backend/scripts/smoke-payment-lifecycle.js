@@ -39,14 +39,19 @@ const SHIPPING = {
   phone: '9999999999',
 };
 
-async function createGuestUpiOrder(productId) {
+// shapeTag varies the order shape per order: the checkout idempotency guard
+// (2026-12-19) keys on payer+items+address, so two intentionally-separate
+// identical orders within the guard window are indistinguishable from a
+// double-submit and the second is refused with 409 — correct behavior the
+// smoke must not trip over. Red in CI 2026-12-19 before this variance.
+async function createGuestUpiOrder(productId, shapeTag = '') {
   const create = await request('/api/orders/guest', {
     method: 'POST',
     body: JSON.stringify({
       items: [{ productId: productId.toString(), quantity: 1 }],
       customerEmail: 'lifecycle@example.com',
       customerName: 'CI Lifecycle',
-      shippingAddress: SHIPPING,
+      shippingAddress: { ...SHIPPING, addressLine1: `1 Test Street${shapeTag}` },
       paymentMethod: 'upi',
     }),
   });
@@ -84,7 +89,7 @@ async function createGuestUpiOrder(productId) {
 
   try {
     // 1. Happy path: guest order → UPI proof → pending verification
-    const { orderId, token: guestToken } = await createGuestUpiOrder(product._id);
+    const { orderId, token: guestToken } = await createGuestUpiOrder(product._id, ' (happy)');
     createdOrderIds.push(orderId);
     assert(orderId && guestToken, `order id/token missing: ${orderId} ${guestToken}`);
 
@@ -104,7 +109,7 @@ async function createGuestUpiOrder(productId) {
     assert(orderDoc.paymentInfo?.status === 'pending_verification', `expected pending_verification, got ${orderDoc.paymentInfo?.status}`);
 
     // Wrong guest token must not be able to submit proofs
-    const { orderId: victimId } = await createGuestUpiOrder(product._id);
+    const { orderId: victimId } = await createGuestUpiOrder(product._id, ' (victim)');
     createdOrderIds.push(victimId);
     const forged = await request('/api/payment-settings/submit-upi', {
       method: 'POST',
@@ -136,7 +141,7 @@ async function createGuestUpiOrder(productId) {
     assert(reverify.status === 400, `double verify should be 400, got ${reverify.status}`);
 
     // 4. Cancelled orders: verify must be 409, proof submission must be 409
-    const { orderId: cancelId, token: cancelToken } = await createGuestUpiOrder(product._id);
+    const { orderId: cancelId, token: cancelToken } = await createGuestUpiOrder(product._id, ' (cancel)');
     createdOrderIds.push(cancelId);
     await mongoose.connection.collection('orders').updateOne(
       { _id: new mongoose.Types.ObjectId(cancelId) },
@@ -155,7 +160,7 @@ async function createGuestUpiOrder(productId) {
     assert(submitCancelled.status === 409, `submit on cancelled should be 409, got ${submitCancelled.status}`);
 
     // 5. Duplicate transaction id across orders rejected
-    const { orderId: dupId, token: dupToken } = await createGuestUpiOrder(product._id);
+    const { orderId: dupId, token: dupToken } = await createGuestUpiOrder(product._id, ' (dup)');
     createdOrderIds.push(dupId);
     const dupSubmit = await request('/api/payment-settings/submit-upi', {
       method: 'POST',
