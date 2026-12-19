@@ -12,6 +12,7 @@ const { isNonEmptyString, isObjectIdString } = require('../utils/inputValidation
 const { redeemCoupon, releaseRedemption, releaseRedemptionForOrder } = require('../utils/coupons');
 const { notifyOwner } = require('../utils/ownerNotify');
 const { escapeHtml } = require('../utils/htmlEscape');
+const { canonicalOrderFingerprint, acquireCheckoutGuard, releaseCheckoutGuard } = require('../utils/checkoutGuard');
 
 
 const roundMoney = (value) => Math.round(value * 100) / 100;
@@ -988,8 +989,32 @@ const createUserOrderFromItems = async (req, res) => {
     }
     const { orderItems, subtotal } = built;
 
+    // idempotency guard: the items-based checkout carries no consumable
+    // server-side state, so without this two concurrent identical submissions
+    // both become orders (the double-click/retry race). Keyed on the exact
+    // order shape; failure paths release it so correct-and-retry works.
+    const fingerprint = canonicalOrderFingerprint({
+      payer: `user:${req.user.id}`,
+      items,
+      shippingAddress,
+    });
+    const guardAcquired = await acquireCheckoutGuard(fingerprint);
+    if (!guardAcquired) {
+      return res.status(409).json({
+        success: false,
+        message: 'This order is already being processed — check your orders before trying again'
+      });
+    }
+    let guardReleased = false;
+    const releaseGuard = async () => {
+      if (guardReleased) return;
+      guardReleased = true;
+      await releaseCheckoutGuard(fingerprint);
+    };
+
     const couponResult = await redeemRequestedCoupon(req.body.couponCode, subtotal, { userId: req.user.id });
     if (couponResult.error) {
+      await releaseGuard();
       return res.status(400).json({ success: false, message: couponResult.error });
     }
     const discount = couponResult.discount || 0;
@@ -1000,6 +1025,7 @@ const createUserOrderFromItems = async (req, res) => {
     const capError = manualUpiCapError(paymentMethod, total);
     if (capError) {
       await releaseCouponRedemption(couponResult.redemption);
+      await releaseGuard();
       return res.status(400).json({ success: false, message: capError });
     }
 
@@ -1024,6 +1050,7 @@ const createUserOrderFromItems = async (req, res) => {
       });
     } catch (creationError) {
       await releaseCouponRedemption(couponResult.redemption);
+      await releaseGuard();
       throw creationError;
     }
 
@@ -1109,8 +1136,30 @@ const createGuestOrder = async (req, res) => {
 
     const normalizedGuestEmail = String(customerEmail).trim().toLowerCase();
 
+    // same idempotency guard as the account checkout — guest double-clicks
+    // and retry storms produced duplicate orders exactly the same way
+    const fingerprint = canonicalOrderFingerprint({
+      payer: `guest:${normalizedGuestEmail}`,
+      items,
+      shippingAddress,
+    });
+    const guardAcquired = await acquireCheckoutGuard(fingerprint);
+    if (!guardAcquired) {
+      return res.status(409).json({
+        success: false,
+        message: 'This order is already being processed — please wait a moment or check your email before trying again'
+      });
+    }
+    let guardReleased = false;
+    const releaseGuard = async () => {
+      if (guardReleased) return;
+      guardReleased = true;
+      await releaseCheckoutGuard(fingerprint);
+    };
+
     const couponResult = await redeemRequestedCoupon(req.body.couponCode, subtotal, { guestEmail: normalizedGuestEmail });
     if (couponResult.error) {
+      await releaseGuard();
       return res.status(400).json({ success: false, message: couponResult.error });
     }
     const discount = couponResult.discount || 0;
@@ -1121,6 +1170,7 @@ const createGuestOrder = async (req, res) => {
     const capError = manualUpiCapError(paymentMethod, total);
     if (capError) {
       await releaseCouponRedemption(couponResult.redemption);
+      await releaseGuard();
       return res.status(400).json({ success: false, message: capError });
     }
 
@@ -1149,6 +1199,7 @@ const createGuestOrder = async (req, res) => {
       });
     } catch (creationError) {
       await releaseCouponRedemption(couponResult.redemption);
+      await releaseGuard();
       throw creationError;
     }
 

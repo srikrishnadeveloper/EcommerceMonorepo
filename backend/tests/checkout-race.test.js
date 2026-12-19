@@ -87,3 +87,65 @@ test('live: concurrent duplicate checkouts produce exactly one order, failure pr
     await conn.close();
   }
 });
+
+test('items-based checkouts carry an idempotency guard keyed on the order shape', () => {
+  const fs = require('node:fs');
+  const src = fs.readFileSync(require('node:path').resolve(__dirname, '../src/controllers/orderController.js'), 'utf8');
+  // both the account and guest items-paths must acquire the guard — these are
+  // the storefront's real checkout flows and carried the same double-submit
+  // race the cart path had
+  const itemsIdx = src.indexOf('const createUserOrderFromItems');
+  const guestIdx = src.indexOf('const createGuestOrder = async');
+  const itemsBody = src.slice(itemsIdx, guestIdx);
+  assert.match(itemsBody, /acquireCheckoutGuard/, 'account items-checkout guard present');
+  assert.match(itemsBody, /status\(409\)/, 'duplicate honestly refused with 409');
+  const guestBody = src.slice(guestIdx, src.indexOf('const recoverGuestOrderAccess', guestIdx));
+  assert.match(guestBody, /acquireCheckoutGuard/, 'guest checkout guard present');
+});
+
+test('live: items-path double-submit produces exactly one order; failure releases the guard', async () => {
+  if (!process.env.DATABASE) return;
+  const mongoose = require('mongoose');
+  const conn = await mongoose.createConnection(process.env.DATABASE).asPromise();
+  try {
+    const db = conn.db;
+    await db.collection('checkoutguards').deleteMany({});
+    const login = await api('/auth/login', {
+      method: 'POST',
+      body: { email: 'e2e@test.local', password: 'E2eTest@12345' },
+    });
+    const token = login.json.token;
+    const user = await db.collection('users').findOne({ email: 'e2e@test.local' });
+    const product = await db.collection('products').findOne({ slug: 'almond-flour' });
+    const addr = {
+      fullName: 'Guard Pin', phone: '9999999999', addressLine1: '3 Pin St',
+      city: 'X', state: 'Y', postalCode: '600001', country: 'India',
+    };
+    const items = [{ productId: product._id.toString(), quantity: 1 }];
+    const before = await db.collection('orders').countDocuments({ user: user._id });
+
+    const [r1, r2] = await Promise.all([
+      api('/orders/items', { method: 'POST', token, body: { items, shippingAddress: addr } }),
+      api('/orders/items', { method: 'POST', token, body: { items, shippingAddress: addr } }),
+    ]);
+    const after = await db.collection('orders').countDocuments({ user: user._id });
+    assert.strictEqual(after - before, 1, `exactly one order may exist, got ${after - before}`);
+    const statuses = [r1.status, r2.status].sort();
+    assert.deepEqual(statuses, [201, 409], `expected one 201 + one 409, got ${statuses}`);
+
+    // failure releases the guard — correct-and-retry must work immediately.
+    // a distinct shape avoids the deliberate post-success duplicate window.
+    const addr2 = { ...addr, addressLine1: '4 Pin St' };
+    const items2 = [{ productId: product._id.toString(), quantity: 2 }];
+    const bad = await api('/orders/items', { method: 'POST', token, body: { items: items2, shippingAddress: addr2, couponCode: 'NOPE-NOPE' } });
+    assert.strictEqual(bad.status, 400);
+    const retry = await api('/orders/items', { method: 'POST', token, body: { items: items2, shippingAddress: addr2 } });
+    assert.strictEqual(retry.status, 201, `post-failure retry must succeed, got ${retry.status}`);
+
+    await db.collection('orders').deleteMany({ user: user._id });
+    await db.collection('checkoutguards').deleteMany({});
+    await db.collection('products').updateOne({ slug: 'almond-flour' }, { $set: { reservedQuantity: 0, inStock: true } });
+  } finally {
+    await conn.close();
+  }
+});
