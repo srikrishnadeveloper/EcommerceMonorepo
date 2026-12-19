@@ -31,23 +31,23 @@ const FAQPage: React.FC = () => {
       items: [
         {
           id: 1,
-          question: "Pellentesque habitant morbi tristique senectus et netus?",
-          answer: "Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas. Vestibulum tortor quam, feugiat vitae, ultricies eget, tempor sit amet, ante."
+          question: "How much does shipping cost?",
+          answer: "Shipping is free on orders above ₹50 (after any coupon discount). Orders below that threshold carry a flat ₹10 shipping fee. The exact amount is always shown in your order summary before you pay."
         },
         {
           id: 2,
-          question: "Donec eu libero sit amet quam egestas semper?",
-          answer: "Donec eu libero sit amet quam egestas semper. Aenean ultricies mi vitae est. Mauris placerat eleifend leo. Quisque sit amet est et sapien ullamcorper pharetra."
+          question: "How do I track my order?",
+          answer: "Use the order tracking page with your order reference, or sign in to your account to see live status for every order — placed, confirmed, packed, shipped and delivered — as the store updates it."
         },
         {
           id: 3,
-          question: "Vestibulum erat wisi, condimentum sed, commodo vitae?",
-          answer: "Vestibulum erat wisi, condimentum sed, commodo vitae, ornare sit amet, wisi. Aenean fermentum, elit eget tincidunt condimentum, eros ipsum rutrum orci, sagittis tempus lacus enim ac dui."
+          question: "Do I need an account to place an order?",
+          answer: "No. You can check out as a guest — you will receive a secure order-access link to view that order later. Creating an account keeps all your orders, addresses and wishlist in one place."
         },
         {
           id: 4,
-          question: "Donec non enim in turpis pulvinar facilisis?",
-          answer: "Donec non enim in turpis pulvinar facilisis. Ut felis. Praesent dapibus, neque id cursus faucibus, tortor neque egestas augue, eu vulputate magna eros eu erat."
+          question: "Are the products fresh?",
+          answer: "Yes. NutriNuts sells handpicked almonds, cashews, pistachios, dates and other dry fruits packed fresh for everyday nutrition. Stock availability is shown live on each product page — items that are out of stock cannot be ordered."
         }
       ]
     },
@@ -56,18 +56,18 @@ const FAQPage: React.FC = () => {
       items: [
         {
           id: 5,
-          question: "Aliquam erat volutpat. Morbi imperdiet?",
-          answer: "Aliquam erat volutpat. Morbi imperdiet, mauris ac auctor dictum, nisl ligula egestas nulla, et sollicitudin lorem quis nunc. Mauris dictum libero id justo."
+          question: "How do I pay for my order?",
+          answer: "Payment is by UPI transfer. After you place an order, the payment page shows the store's UPI details. Send the exact order total from any UPI app and submit your payment reference — the store verifies the transfer manually and then confirms your order."
         },
         {
           id: 6,
-          question: "Suspendisse in justo eu magna luctus suscipit?",
-          answer: "Suspendisse in justo eu magna luctus suscipit. Sed lectus. Integer euismod lacus luctus magna. Quisque cursus, metus vitae pharetra auctor, sem massa mattis sem, at interdum magna augue eget diam."
+          question: "Is online payment safe here?",
+          answer: "Your payment never touches this website: the transfer happens entirely inside your own UPI app (GPay, PhonePe, Paytm, etc.). The store only records the reference you submit so it can match and verify your payment before dispatch."
         },
         {
           id: 7,
-          question: "Vestibulum ante ipsum primis in faucibus?",
-          answer: "Vestibulum ante ipsum primis in faucibus orci luctus et ultrices posuere cubilia Curae; Morbi lacinia molestie dui. Praesent blandit dolor. Sed non quam."
+          question: "Can I apply a coupon to my order?",
+          answer: "Yes. Enter the coupon code in the order summary at checkout and the discount is applied to your subtotal immediately — you will see the reduced total before paying. Invalid or expired coupons are refused with a clear message."
         }
       ]
     },
@@ -76,18 +76,18 @@ const FAQPage: React.FC = () => {
       items: [
         {
           id: 8,
-          question: "In hac habitasse platea dictumst?",
-          answer: "In hac habitasse platea dictumst. Cras id dui. Aenean ut eros et nisl sagittis vestibulum. Nullam nulla eros, ultricies sit amet, nonummy id, imperdiet feugiat, pede."
+          question: "What is your refund policy?",
+          answer: "Refund requests are considered when the item received is damaged, defective or significantly not as described, when delivery fails within the promised window due to a fault on our end, or when a duplicate charge was made for the same order. Requests must be submitted within the eligible window from the date of delivery — see the refund policy page for full terms."
         },
         {
           id: 9,
-          question: "Sed aliquam ultrices mauris. Integer ante arcu?",
-          answer: "Sed aliquam ultrices mauris. Integer ante arcu, accumsan a, consectetuer eget, posuere ut, mauris. Praesent adipiscing. Phasellus ullamcorper ipsum rutrum nunc."
+          question: "How do I request a refund?",
+          answer: "Contact the support team through the contact page with your order reference number, proof of purchase and clear documentation of the issue (photos help). Items that must be returned need to be sent back in their original condition and packaging."
         },
         {
           id: 10,
-          question: "Nunc viverra imperdiet enim. Fusce est?",
-          answer: "Nunc viverra imperdiet enim. Fusce est. Vivamus a tellus. Pellentesque habitant morbi tristique senectus et netus et malesuada fames ac turpis egestas."
+          question: "How long does a refund take?",
+          answer: "Once a refund request is approved and any required return is received and inspected, the refund is processed within 7 to 14 business days. The time for it to reflect in your account depends on your bank or payment provider, and you will be notified when the refund has been initiated."
         }
       ]
     }
@@ -105,6 +105,7 @@ const FAQPage: React.FC = () => {
           <div key={item.id} className="border border-gray-200 rounded-lg lg:rounded-xl overflow-hidden">
             <button
               onClick={() => toggleSection(item.id)}
+              aria-expanded={expandedSection === item.id}
               className="w-full px-6 lg:px-8 py-4 lg:py-5 text-left bg-white hover:bg-gray-50 transition-colors duration-200 flex justify-between items-center"
             >
               <span className="text-sm lg:text-base xl:text-lg font-medium text-black pr-4">

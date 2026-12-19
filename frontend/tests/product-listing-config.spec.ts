@@ -17,7 +17,7 @@ test.describe('Product Listing Page - Dynamic Content', () => {
     });
     
     // Navigate to the product listing page (shop)
-    await page.goto('http://localhost:5177/shop');
+    await page.goto('/shop');
     
     // Wait for the page to load
     await page.waitForLoadState('networkidle');
@@ -104,7 +104,7 @@ test.describe('Product Listing Page - Dynamic Content', () => {
     expect(putResponse.ok()).toBeTruthy();
     
     // Step 2: Verify frontend displays updated content
-    await page.goto('http://localhost:5177/shop');
+    await page.goto('/shop');
     await page.waitForLoadState('networkidle');
     
     // Force reload to clear any cache

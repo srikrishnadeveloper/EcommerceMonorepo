@@ -230,7 +230,7 @@ const HeroCarousel = () => {
     if (index === activeIndex) {
       return {
         ...baseStyle,
-        width: isMobile ? '300px' : isTablet ? '450px' : '600px',
+        width: isMobile ? 'min(300px, calc(100vw - 40px))' : isTablet ? '450px' : '600px',
         height: isMobile ? '350px' : isTablet ? '450px' : '500px',
         zIndex: 20,
         marginLeft: '0',
@@ -246,7 +246,7 @@ const HeroCarousel = () => {
       // Left card: show only right tip
       return {
         ...baseStyle,
-        width: isMobile ? '300px' : isTablet ? '450px' : '600px',
+        width: isMobile ? 'min(300px, calc(100vw - 40px))' : isTablet ? '450px' : '600px',
         height: isMobile ? '350px' : isTablet ? '450px' : '500px',
         zIndex: 10,
         marginLeft: isMobile ? '-220px' : isTablet ? '-350px' : '-480px',
@@ -256,7 +256,7 @@ const HeroCarousel = () => {
       // Right card: show only left tip
       return {
         ...baseStyle,
-        width: isMobile ? '300px' : isTablet ? '450px' : '600px',
+        width: isMobile ? 'min(300px, calc(100vw - 40px))' : isTablet ? '450px' : '600px',
         height: isMobile ? '350px' : isTablet ? '450px' : '500px',
         zIndex: 10,
         marginLeft: isMobile ? '20px' : isTablet ? '30px' : '40px',

@@ -13,7 +13,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Navbar Component - Desktop (1440px)', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('http://localhost:5173');
+    await page.goto('/');
   });
 
   test('Test #1: Logo displays and links to homepage', async ({ page }) => {
@@ -40,7 +40,7 @@ test.describe('Navbar Component - Desktop (1440px)', () => {
   });
 
   test('Test #4: Cart icon displays with badge', async ({ page }) => {
-    const cartIcon = page.locator('[aria-label*="cart"], [data-testid="cart-icon"]').first();
+    const cartIcon = page.locator('[aria-label="Shopping Cart"]').first();
     await expect(cartIcon).toBeVisible();
     
     // Check for badge (may be hidden if cart is empty)
@@ -50,7 +50,7 @@ test.describe('Navbar Component - Desktop (1440px)', () => {
   });
 
   test('Test #5: User account icon/login button visible', async ({ page }) => {
-    const accountButton = page.locator('button:has-text("Login"), button:has-text("Sign"), [aria-label*="account"]').first();
+    const accountButton = page.locator('[aria-label="Sign in"], [aria-label="Your orders"]').first();
     await expect(accountButton).toBeVisible();
   });
 
@@ -107,7 +107,7 @@ test.describe('Navbar Component - Desktop (1440px)', () => {
 test.describe('Navbar Component - Tablet (768px)', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
-    await page.goto('http://localhost:5173');
+    await page.goto('/');
   });
 
   test('Test #11: Layout adapts to tablet size', async ({ page }) => {
@@ -157,7 +157,7 @@ test.describe('Navbar Component - Tablet (768px)', () => {
 test.describe('Navbar Component - Mobile (375px)', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto('http://localhost:5173');
+    await page.goto('/');
   });
 
   test('Test #21: Logo scales down appropriately', async ({ page }) => {
@@ -217,7 +217,7 @@ test.describe('Navbar Component - Mobile (375px)', () => {
 test.describe('Footer Component - Desktop (1440px)', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('http://localhost:5173');
+    await page.goto('/');
   });
 
   test('Test #31: Footer has multi-column layout', async ({ page }) => {
@@ -272,7 +272,7 @@ test.describe('Footer Component - Desktop (1440px)', () => {
 test.describe('Hero Carousel Component', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('http://localhost:5173');
+    await page.goto('/');
   });
 
   test('Test #51: Carousel initializes and displays first slide', async ({ page }) => {
@@ -335,12 +335,12 @@ test.describe('Product Listing Page - Load & State', () => {
       if (msg.type() === 'error') errors.push(msg.text());
     });
     
-    await page.goto('http://localhost:5173/products');
+    await page.goto('/products');
     expect(errors).toHaveLength(0);
   });
 
   test('Test #82: URL parameters work correctly', async ({ page }) => {
-    await page.goto('http://localhost:5173/products?category=electronics');
+    await page.goto('/products?category=electronics');
     await page.waitForLoadState('networkidle');
     
     const url = page.url();
@@ -348,21 +348,21 @@ test.describe('Product Listing Page - Load & State', () => {
   });
 
   test('Test #83: Page title updates correctly', async ({ page }) => {
-    await page.goto('http://localhost:5173/products');
+    await page.goto('/products');
     const title = await page.title();
     console.log('Page title:', title);
     expect(title.length).toBeGreaterThan(0);
   });
 
   test('Test #84: Breadcrumbs display correctly', async ({ page }) => {
-    await page.goto('http://localhost:5173/products');
+    await page.goto('/products');
     const breadcrumbs = page.locator('nav[aria-label="breadcrumb"], .breadcrumbs').first();
     const isVisible = await breadcrumbs.isVisible().catch(() => false);
     console.log('Breadcrumbs visible:', isVisible);
   });
 
   test('Test #87: Product count displays', async ({ page }) => {
-    await page.goto('http://localhost:5173/products');
+    await page.goto('/products');
     await page.waitForLoadState('networkidle');
     
     const countText = page.locator('text=/showing|products|results/i').first();
@@ -374,7 +374,7 @@ test.describe('Product Listing Page - Load & State', () => {
 test.describe('Product Listing - Grid Layout', () => {
   test('Test #67: Desktop shows 4 columns', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('http://localhost:5173/products');
+    await page.goto('/products');
     await page.waitForTimeout(2000);
     
     const grid = page.locator('.grid, [class*="grid"]').first();
@@ -390,7 +390,7 @@ test.describe('Product Listing - Grid Layout', () => {
 
   test('Test #69: Tablet shows 2 columns', async ({ page }) => {
     await page.setViewportSize({ width: 768, height: 1024 });
-    await page.goto('http://localhost:5173/products');
+    await page.goto('/products');
     await page.waitForTimeout(2000);
     
     const productCards = page.locator('.product-card, [data-testid="product-card"]');
@@ -400,7 +400,7 @@ test.describe('Product Listing - Grid Layout', () => {
 
   test('Test #70: Mobile shows 1 column', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
-    await page.goto('http://localhost:5173/products');
+    await page.goto('/products');
     await page.waitForTimeout(2000);
     
     // Check no horizontal scroll
@@ -419,7 +419,7 @@ test.describe('Product Listing - Grid Layout', () => {
 test.describe('Search Functionality', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('http://localhost:5173');
+    await page.goto('/');
   });
 
   test('Test #1: Search bar accepts input', async ({ page }) => {
@@ -455,7 +455,7 @@ test.describe('Search Functionality', () => {
 test.describe('Login Modal', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('http://localhost:5173');
+    await page.goto('/');
   });
 
   test('Test #1: Login modal opens on button click', async ({ page }) => {
@@ -515,7 +515,7 @@ test.describe('Checkout Page', () => {
   });
 
   test('Test #1: Checkout page requires items in cart', async ({ page }) => {
-    await page.goto('http://localhost:5173/checkout');
+    await page.goto('/checkout');
     await page.waitForLoadState('networkidle');
     
     const url = page.url();
@@ -527,7 +527,7 @@ test.describe('Checkout Page', () => {
   });
 
   test('Test #11: Address form has required fields', async ({ page }) => {
-    await page.goto('http://localhost:5173/checkout');
+    await page.goto('/checkout');
     await page.waitForTimeout(2000);
     
     const nameInput = page.locator('input[name*="name"], input[placeholder*="name"]').first();
@@ -546,7 +546,7 @@ test.describe('Account Page', () => {
   });
 
   test('Test #1: Account page requires login', async ({ page }) => {
-    await page.goto('http://localhost:5173/account');
+    await page.goto('/account');
     await page.waitForLoadState('networkidle');
     
     const url = page.url();
@@ -565,7 +565,7 @@ test.describe('Account Page', () => {
 test.describe('Contact Us Page', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('http://localhost:5173/contact');
+    await page.goto('/contact');
   });
 
   test('Test #1: Contact form has name field', async ({ page }) => {
@@ -594,11 +594,11 @@ test.describe('Contact Us Page', () => {
 test.describe('FAQ Page', () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto('http://localhost:5173/faq');
+    await page.goto('/faq');
   });
 
   test('Test #1: FAQ items display in accordion format', async ({ page }) => {
-    const faqItems = page.locator('[data-testid="faq-item"], .faq-item, .accordion-item');
+    const faqItems = page.locator('button[aria-expanded]');
     const count = await faqItems.count();
     console.log('FAQ items:', count);
     expect(count).toBeGreaterThan(0);
@@ -626,7 +626,7 @@ test.describe('FAQ Page', () => {
 test.describe('Performance Testing', () => {
   test('Performance #1: Page load time under 3 seconds', async ({ page }) => {
     const startTime = Date.now();
-    await page.goto('http://localhost:5173');
+    await page.goto('/');
     await page.waitForLoadState('networkidle');
     const loadTime = Date.now() - startTime;
     
@@ -640,7 +640,7 @@ test.describe('Performance Testing', () => {
       if (msg.type() === 'error') errors.push(msg.text());
     });
     
-    await page.goto('http://localhost:5173');
+    await page.goto('/');
     await page.waitForLoadState('networkidle');
     
     console.log('Console errors:', errors.length);
@@ -654,7 +654,7 @@ test.describe('Performance Testing', () => {
 
 test.describe('Accessibility Testing', () => {
   test('A11y #1: Page has valid HTML lang attribute', async ({ page }) => {
-    await page.goto('http://localhost:5173');
+    await page.goto('/');
     const html = page.locator('html');
     const lang = await html.getAttribute('lang');
     expect(lang).toBeTruthy();
@@ -662,7 +662,7 @@ test.describe('Accessibility Testing', () => {
   });
 
   test('A11y #2: All images have alt text', async ({ page }) => {
-    await page.goto('http://localhost:5173');
+    await page.goto('/');
     await page.waitForLoadState('networkidle');
     
     const images = page.locator('img');
@@ -676,7 +676,7 @@ test.describe('Accessibility Testing', () => {
   });
 
   test('A11y #3: Headings are hierarchical', async ({ page }) => {
-    await page.goto('http://localhost:5173');
+    await page.goto('/');
     
     const h1Count = await page.locator('h1').count();
     console.log('H1 headings:', h1Count);
@@ -684,7 +684,7 @@ test.describe('Accessibility Testing', () => {
   });
 
   test('A11y #4: Buttons have accessible names', async ({ page }) => {
-    await page.goto('http://localhost:5173');
+    await page.goto('/');
     
     const buttons = page.locator('button');
     const count = await buttons.count();
@@ -716,7 +716,7 @@ test.describe('Responsive Design - All Breakpoints', () => {
   for (const bp of breakpoints) {
     test(`Responsive: ${bp.name} (${bp.width}x${bp.height}) - No horizontal scroll`, async ({ page }) => {
       await page.setViewportSize({ width: bp.width, height: bp.height });
-      await page.goto('http://localhost:5173');
+      await page.goto('/');
       await page.waitForLoadState('networkidle');
       
       const body = page.locator('body');

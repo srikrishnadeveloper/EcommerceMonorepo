@@ -166,7 +166,7 @@ const Footer = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={footerData.newsletter?.placeholder || 'Enter your email'}
-                className="flex-1 md:w-64 rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-black focus:outline-none"
+                className="flex-1 min-w-0 md:w-64 rounded-md border border-gray-300 px-3 py-2 text-sm focus:border-black focus:outline-none"
               />
               <button
                 type="submit"

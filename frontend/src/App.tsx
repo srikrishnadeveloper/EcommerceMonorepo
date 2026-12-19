@@ -53,6 +53,12 @@ const ScrollToTop: React.FC = () => {
 // Home page component
 const HomePage: React.FC = () => (
   <>
+    {/* The carousel renders its slide headings as h2 (there are several, and
+        only one should ever be the page's primary heading), so the homepage
+        otherwise had no h1 at all — a real accessibility/SEO defect pinned by
+        the comprehensive e2e suite. This visually-hidden h1 supplies the
+        document's primary heading without altering the design. */}
+    <h1 className="sr-only">NutriNuts — premium dry fruits, honestly sourced</h1>
     <HeroCarousel />
     <React.Suspense fallback={null}>
       <ServiceFeaturesSection />
