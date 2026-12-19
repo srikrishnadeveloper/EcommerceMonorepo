@@ -7,12 +7,18 @@ name: Keep backend warm
 
 on:
   schedule:
-    # Every 12 minutes — but MEASURED reality (2026-12-17): GitHub throttles
-    # sub-hourly cron on free accounts to near-zero firings (zero fires in 9h
-    # of observation). This workflow is a best-effort bonus only; the actual
-    # keep-warm guarantee comes from an external pinger hitting all four
-    # Render services every 10 minutes. Do not rely on this alone.
-    - cron: '*/12 * * * *'
+    # MEASURED reality (2026-12-17): GitHub throttles `*/N` sub-hourly cron on
+    # free accounts to near-zero firings (zero fires in 9h of observation).
+    # Fixed-minute hourly entries are the reliable form — each fires roughly
+    # once an hour, so four of them staggered across the hour approximate the
+    # 15-minute cadence Render's sleep window needs. Even partial firing
+    # (GitHub drops some under load) beats the sub-hourly syntax that never
+    # fires at all. The external VM pinger remains the primary mechanism while
+    # it exists; this is the survivor when it does not.
+    - cron: '4 * * * *'
+    - cron: '19 * * * *'
+    - cron: '34 * * * *'
+    - cron: '49 * * * *'
   workflow_dispatch:
 
 jobs:
