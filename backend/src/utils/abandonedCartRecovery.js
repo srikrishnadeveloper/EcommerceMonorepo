@@ -140,10 +140,13 @@ let sweeperStarted = false;
 function startAbandonedCartSweeper() {
   if (sweeperStarted) return;
   sweeperStarted = true;
+  const { runSweeperGuarded } = require('./opportunisticSweep');
   const run = async () => {
     try {
-      const { attempted, sent } = await processAbandonedCarts();
-      if (attempted) console.log(`Abandoned-cart recovery: ${attempted} attempt(s), ${sent} email(s) sent${sent < attempted ? ' — check email config' : ''}`);
+      await runSweeperGuarded('abandoned-carts', async () => {
+        const { attempted, sent } = await processAbandonedCarts();
+        if (attempted) console.log(`Abandoned-cart recovery: ${attempted} attempt(s), ${sent} email(s) sent${sent < attempted ? ' — check email config' : ''}`);
+      });
     } catch (error) {
       console.error('Abandoned-cart sweeper error:', error);
     }

@@ -154,6 +154,12 @@ app.use('/api/', (req, res, next) => {
   return apiLimiter(req, res, next);
 });
 
+// Sleeping-service floor: on Render's free tier the process suspends and every
+// setInterval simply stops existing, so cron-style automations silently skip
+// quiet hours. Any inbound request proves the process is awake — fire overdue
+// sweepers off the back of it (non-blocking, reentrancy-guarded).
+app.use('/api/', require('./src/utils/opportunisticSweep').opportunisticSweepMiddleware);
+
 // Lightweight health endpoint for readiness/liveness checks. The version
 // fields make deploys externally verifiable — without them there is no way
 // to tell whether a redeploy actually landed new code. Render injects
@@ -339,8 +345,11 @@ function startInventoryReservationSweeper() {
   inventorySweeperStarted = true;
   const run = async () => {
     try {
-      const released = await releaseStaleOrderReservations();
-      if (released) console.log(`Released ${released} expired inventory reservation(s)`);
+      const ran = await require('./src/utils/opportunisticSweep').runSweeperGuarded('inventory-reservations', async () => {
+        const released = await releaseStaleOrderReservations();
+        if (released) console.log(`Released ${released} expired inventory reservation(s)`);
+      });
+      void ran;
     } catch (error) {
       console.error('Inventory reservation sweeper error:', error);
     }
@@ -361,6 +370,14 @@ const connectDatabase = async () => {
       startInventoryReservationSweeper();
       require('./src/utils/abandonedCartRecovery').startAbandonedCartSweeper();
       require('./src/utils/reviewRequests').startReviewRequestSweeper();
+      // Register the same jobs for opportunistic firing: when the service
+      // sleeps (free tier), intervals die — any waking request then drives
+      // whatever is overdue. Intervals slightly tighter than these floors is
+      // fine: the reentrancy guard + lastRun timestamps prevent doubling.
+      const { registerOpportunisticSweeper } = require('./src/utils/opportunisticSweep');
+      registerOpportunisticSweeper('inventory-reservations', releaseStaleOrderReservations, 12 * 60 * 1000);
+      registerOpportunisticSweeper('abandoned-carts', require('./src/utils/abandonedCartRecovery').processAbandonedCarts, 50 * 60 * 1000);
+      registerOpportunisticSweeper('review-requests', require('./src/utils/reviewRequests').processReviewRequests, 50 * 60 * 1000);
       // Slug backfill is idempotent and collision-safe — running it at startup
       // removes the manual migration step entirely.
       require('./scripts/backfill-product-slugs').backfillProductSlugs().catch((e) => console.error('slug backfill error:', e.message));

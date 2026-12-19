@@ -18,8 +18,10 @@ const mongoose = require('mongoose');
 
 const checkoutGuardSchema = new mongoose.Schema({
   key: { type: String, required: true, unique: true, index: true },
-  createdAt: { type: Date, default: Date.now, expires: 120 },
+  createdAt: { type: Date, default: Date.now },
 });
+// Single TTL declaration — duplicating it in the field definition makes
+// mongoose warn and the applied options ambiguous.
 checkoutGuardSchema.index({ createdAt: 1 }, { expireAfterSeconds: 120 });
 
 const CheckoutGuard =

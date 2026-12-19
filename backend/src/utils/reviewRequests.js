@@ -113,10 +113,13 @@ let sweeperStarted = false;
 function startReviewRequestSweeper() {
   if (sweeperStarted) return;
   sweeperStarted = true;
+  const { runSweeperGuarded } = require('./opportunisticSweep');
   const run = async () => {
     try {
-      const { attempted, sent } = await processReviewRequests();
-      if (attempted) console.log(`Review requests: ${attempted} attempt(s), ${sent} email(s) sent${sent < attempted ? ' — check email config' : ''}`);
+      await runSweeperGuarded('review-requests', async () => {
+        const { attempted, sent } = await processReviewRequests();
+        if (attempted) console.log(`Review requests: ${attempted} attempt(s), ${sent} email(s) sent${sent < attempted ? ' — check email config' : ''}`);
+      });
     } catch (error) {
       console.error('Review-request sweeper error:', error);
     }
