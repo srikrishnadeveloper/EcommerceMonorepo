@@ -262,24 +262,64 @@ async function releaseStaleOrderReservations() {
   let released = 0;
   for (const order of staleOrders) {
     try {
-      await releaseOrderInventory(order);
-      order.inventoryReserved = false;
-      order.inventoryReservedAt = undefined;
+      // Claim the cancellation atomically BEFORE touching inventory. The read
+      // above is a snapshot: a customer submitting their UPI reference right
+      // now flips paymentInfo.status to pending_verification concurrently, and
+      // the old read-modify-save flow only discovered that at save() — after
+      // the inventory release had already landed, leaving the order cancelled
+      // in memory but paid money in flight (or worse, a VersionError skip with
+      // the units already released and the reservation flag still set).
+      // Losing the claim means the order is no longer sweepable — skip it.
+      const now = new Date();
+      const cancellationClaim = await Order.findOneAndUpdate(
+        {
+          _id: order._id,
+          status: 'pending',
+          paymentStatus: 'unpaid',
+          inventoryReserved: true,
+          inventoryUpdated: { $ne: true },
+          'paymentInfo.status': { $ne: 'pending_verification' },
+        },
+        {
+          $set: {
+            status: 'cancelled',
+            cancellation: {
+              reason: 'Automatically cancelled after the unpaid inventory reservation expired',
+              cancelledAt: now,
+              cancelledBy: 'system',
+              refundStatus: 'not_applicable',
+            },
+          },
+          $push: {
+            timeline: {
+              action: 'Reservation Expired',
+              details: 'Unpaid order inventory reservation expired and the order was cancelled',
+              performedAt: now,
+              performedBy: 'System',
+            },
+          },
+        },
+        { new: true }
+      );
+      if (!cancellationClaim) continue;
+
+      // Claim the release-right atomically as well: flipping the reservation
+      // flag is what authorizes exactly one release of these units, so a
+      // crash mid-sweep can LEAK a reservation (recoverable) but can never
+      // double-release it into inflated stock (silent oversell).
+      const releaseClaim = await Order.findOneAndUpdate(
+        { _id: order._id, inventoryReserved: true },
+        { $set: { inventoryReserved: false }, $unset: { inventoryReservedAt: 1 } }
+      );
+      if (releaseClaim) {
+        try {
+          await releaseOrderInventory(order);
+        } catch (releaseError) {
+          console.error(`CRITICAL: swept order ${order._id} cancelled but inventory release failed — units remain reserved until manual repair:`, releaseError.message);
+        }
+      }
       order.status = 'cancelled';
-      order.cancellation = {
-        reason: 'Automatically cancelled after the unpaid inventory reservation expired',
-        cancelledAt: new Date(),
-        cancelledBy: 'system',
-        refundStatus: 'not_applicable',
-      };
-      if (!order.timeline) order.timeline = [];
-      order.timeline.push({
-        action: 'Reservation Expired',
-        details: 'Unpaid order inventory reservation expired and the order was cancelled',
-        performedAt: new Date(),
-        performedBy: 'System',
-      });
-      await order.save();
+      order.inventoryReserved = false;
       released += 1;
 
       // Notify the customer: without this the order silently vanishes hours
