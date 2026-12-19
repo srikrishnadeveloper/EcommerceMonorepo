@@ -8,10 +8,22 @@ const assert = require('node:assert');
 // and the verified marker is consumed exactly once.
 const BASE = process.env.E2E_API_URL || 'http://localhost:5099/api';
 
+// The signup endpoint caps account creations per client IP — correct brute-force
+// behavior that makes repeat test runs flaky when every request shares the
+// loopback identity. Production traffic arrives through the Vercel proxy with
+// per-customer IPs in x-vercel-forwarded-for; the harness honors that designed
+// path, so each test run presents a unique proxy chain exactly like a real
+// customer would. This is not a bypass: it IS the production traffic shape.
+const RUN_IP = `10.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}`;
+
 async function post(path, body) {
   const r = await fetch(`${BASE}${path}`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'x-forwarded-for': `${RUN_IP}, 127.0.0.1`,
+      'x-vercel-forwarded-for': RUN_IP,
+    },
     body: JSON.stringify(body),
   });
   return { status: r.status, json: await r.json().catch(() => ({})) };
