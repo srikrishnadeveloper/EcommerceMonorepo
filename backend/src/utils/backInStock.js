@@ -19,6 +19,7 @@ async function notifyBackInStock(product) {
 
     const pending = await BackInStockSubscription.find({ product: product._id, notifiedAt: null }).limit(200);
     if (pending.length === 0) return;
+    let sent = 0, attempted = 0, failed = 0;
 
     const storefrontUrl = (process.env.STOREFRONT_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '');
     const productUrl = storefrontUrl ? `${storefrontUrl}/product/${product._id}` : null;
@@ -34,7 +35,7 @@ async function notifyBackInStock(product) {
         if (claimed.modifiedCount === 0) continue;
 
         const name = escapeHtml(sub.productName || product.name || 'Product');
-        await sendEmail({
+        const result = await sendEmail({
           email: sub.email,
           subject: `Back in stock: ${sub.productName || product.name}`,
           message: `${sub.productName || product.name} is available again.`,
@@ -46,11 +47,15 @@ async function notifyBackInStock(product) {
               <p style="color:#888;font-size:12px;">You received this because you asked to be notified. This is a one-time email — you won't hear about this product again unless you sign up again.</p>
             </div>`,
         });
+        attempted += 1;
+        if (result && result.success !== false) sent += 1; else failed += 1;
       } catch (sendError) {
         console.error(`Back-in-stock email failed for subscription ${sub._id}:`, sendError.message);
       }
     }
-    console.log(`Back-in-stock: notified ${pending.length} subscriber(s) for ${product.name || product._id}`);
+    // Honest accounting: claimed ≠ emailed — without SMTP credentials the send
+    // layer no-ops, and "notified N" would overstate what actually happened.
+    console.log(`Back-in-stock: claimed ${pending.length} subscription(s) for ${product.name || product._id} — ${sent} email(s) sent, ${failed} not sent (check email config)`);
   } catch (error) {
     console.error('Back-in-stock notification scan failed:', error.message);
   }
