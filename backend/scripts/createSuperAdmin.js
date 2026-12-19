@@ -8,9 +8,16 @@ dotenv.config({ path: path.join(__dirname, '../config.env') });
 const Admin = require('../src/models/Admin');
 
 // Super Admin credentials
+// No committed default password: a fixed 'superadmin'/'Admin@12345' pair in
+// the repo means anyone who reads the code owns the store's admin if the
+// operator forgets to rotate. Generate a random one per run instead — it is
+// printed exactly once, at creation time.
+const crypto = require('crypto');
+const generatedPassword = process.env.ADMIN_INITIAL_PASSWORD || crypto.randomBytes(12).toString('base64url') + '!A1';
+
 const superAdmin = {
-  username: 'superadmin',
-  password: 'Admin@12345',  // Strong default password
+  username: process.env.ADMIN_INITIAL_USERNAME || 'superadmin',
+  password: generatedPassword,
   name: 'Super Administrator',
   email: 'admin@ecmous.com',
   priority: 1,
