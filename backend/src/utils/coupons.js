@@ -67,11 +67,18 @@ async function redeemCoupon(code, subtotal, identity) {
   const filter = {
     _id: base.coupon._id,
     active: true,
-    $or: [
+  };
+  // per-user cap only applies when one is configured — a null perUserLimit
+  // means unlimited per-user use, and `$lt: null` matches NOTHING in mongo,
+  // so the naive unconditional $or silently capped unlimited coupons at one
+  // use per user (verified live 2026-12-19: second redemption of a
+  // perUserLimit-null coupon was refused with "usage limit reached").
+  if (base.coupon.perUserLimit !== null && base.coupon.perUserLimit !== undefined) {
+    filter.$or = [
       { [usageKey]: { $exists: false } },
       { [usageKey]: { $lt: base.coupon.perUserLimit } },
-    ],
-  };
+    ];
+  }
   if (base.coupon.usageLimit !== null) {
     filter.usageCount = { $lt: base.coupon.usageLimit };
   }
