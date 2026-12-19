@@ -238,6 +238,8 @@ test.describe('Footer Component - Desktop (1440px)', () => {
   });
 
   test('Test #33: Footer links are clickable', async ({ page }) => {
+    // footer renders only once its config arrives — wait out the fetch
+    await page.waitForSelector('footer a', { timeout: 15000 });
     const footerLinks = page.locator('footer a');
     const count = await footerLinks.count();
     expect(count).toBeGreaterThan(0);
