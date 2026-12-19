@@ -762,9 +762,35 @@ const bulkUpdateStatus = async (req, res) => {
     const failedOrders = [];
     for (const order of orders) {
       const oldStatus = order.status;
+      let transitionClaimed = false;
+      const revertBulkClaim = async () => {
+        if (!transitionClaimed) return;
+        transitionClaimed = false;
+        await Order.updateOne(
+          { _id: order._id, status },
+          { $set: { status: oldStatus } }
+        ).catch((e) => console.error('Bulk transition claim revert failed:', e.message));
+      };
       try {
         if (oldStatus !== status && !VALID_STATUS_TRANSITIONS[oldStatus].includes(status)) {
           throw new Error(`invalid transition ${oldStatus} → ${status}`);
+        }
+
+        // Claim the transition atomically per order — the same race class as
+        // the single-update path: a bulk run racing a single update (or two
+        // overlapping bulk runs) otherwise passes validation on stale reads and
+        // the inventory effects (reserve/consume/restore) run TWICE, silently
+        // inflating or draining sellable stock. The no-op case needs no claim.
+        if (oldStatus !== status) {
+          const claim = await Order.findOneAndUpdate(
+            { _id: order._id, status: oldStatus },
+            { $set: { status } },
+            { new: false }
+          );
+          if (!claim) {
+            throw new Error('order status was just changed by another request — refresh and retry');
+          }
+          transitionClaimed = true;
         }
 
         if ((status === 'processing' || status === 'shipped') && oldStatus === 'pending' && !order.inventoryReserved) {
@@ -824,6 +850,9 @@ const bulkUpdateStatus = async (req, res) => {
         await order.save();
         updatedOrders.push(order._id);
       } catch (orderError) {
+        // A failed step must not leave the claimed status behind: the order
+        // would sit in the target state with its inventory effects missing.
+        await revertBulkClaim();
         failedOrders.push({ orderId: order._id, error: orderError.message });
       }
     }

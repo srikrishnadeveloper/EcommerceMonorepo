@@ -27,10 +27,10 @@ test('perUserLimit-null coupons redeem repeatedly for the same user', async () =
 
     const first = await redeemCoupon(code, 500, identity);
     assert.ok(!first.error, `first redemption must succeed: ${first.error}`);
-    await releaseRedemption(first);
+    await releaseRedemption(first.coupon._id, first.usageKey);
     const second = await redeemCoupon(code, 500, identity);
     assert.ok(!second.error, `unlimited per-user coupon must re-redeem: ${second.error}`);
-    await releaseRedemption(second);
+    await releaseRedemption(second.coupon._id, second.usageKey);
 
     await db.collection('coupons').deleteOne({ _id: ins.insertedId });
   } finally {
