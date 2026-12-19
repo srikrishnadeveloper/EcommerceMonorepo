@@ -56,6 +56,10 @@ async function adminLogin() {
 }
 
 test('csv export neutralizes formula-shaped product names end-to-end', async () => {
+  // Live pin: self-skips in the unit-test step (no server, no DATABASE)
+  // like every other behavioral test in this suite — the behavioral CI step
+  // boots its own seeded server and sets DATABASE, which is where this runs.
+  if (!process.env.DATABASE) return;
   const token = await adminLogin();
   assert.ok(token, 'admin token required');
 
@@ -114,6 +118,10 @@ test('csv export neutralizes formula-shaped product names end-to-end', async () 
 });
 
 test('csv export leaves ordinary values untouched', async () => {
+  // Live pin: self-skips in the unit-test step (no server, no DATABASE)
+  // like every other behavioral test in this suite — the behavioral CI step
+  // boots its own seeded server and sets DATABASE, which is where this runs.
+  if (!process.env.DATABASE) return;
   const token = await adminLogin();
   const csv = await api('/export/products?format=csv', { token, raw: true });
   assert.strictEqual(csv.status, 200);
