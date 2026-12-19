@@ -8,8 +8,16 @@ const __dirname = path.dirname(__filename);
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5177';
 const API_BASE_URL = process.env.E2E_API_URL || 'http://localhost:5001/api';
-const EMAIL = process.env.E2E_USER_EMAIL || 'srik27600@gmail.com';
-const PASSWORD = process.env.E2E_USER_PASSWORD || 'srikrishna';
+// No default credentials — a personal email+password pair was committed here
+// in plaintext. Even for a test account, committed credentials are a leak
+// (password reuse is the realistic attack). Set both env vars; rotate the
+// original password anywhere it was real.
+const EMAIL = process.env.E2E_USER_EMAIL;
+const PASSWORD = process.env.E2E_USER_PASSWORD;
+if (!EMAIL || !PASSWORD) {
+  console.error('E2E_USER_EMAIL and E2E_USER_PASSWORD env vars are required (no defaults — credentials must never live in the repo)');
+  process.exit(1);
+}
 
 const authDir = path.resolve(__dirname, '..', '.auth');
 const storageStatePath = path.join(authDir, 'user.json');
