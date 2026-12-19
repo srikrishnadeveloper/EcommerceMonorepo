@@ -23,6 +23,8 @@ interface AnalyticsData {
     periodOrders: number;
     periodRevenue: number;
     periodAverageOrderValue: number;
+    prevPeriodRevenue?: number;
+    revenueGrowthPct?: number | null;
   };
   statusDistribution: Record<string, number>;
   paymentDistribution: Record<string, number>;
@@ -169,11 +171,19 @@ const OrderAnalytics: React.FC = () => {
             <div>
               <p className="text-sm text-muted-foreground">Total Revenue</p>
               <p className="text-2xl font-bold text-foreground">{formatPrice(analyticsData.period.periodRevenue)}</p>
-              <div className="flex items-center mt-2">
-                <ArrowUp className="h-4 w-4 text-green-400 mr-1" />
-                <span className="text-sm text-green-400">+8.2%</span>
-                <span className="text-sm text-muted-foreground ml-1">vs last period</span>
-              </div>
+              {analyticsData.period.revenueGrowthPct != null ? (
+                <div className="flex items-center mt-2">
+                  {analyticsData.period.revenueGrowthPct >= 0
+                    ? <ArrowUp className="h-4 w-4 text-green-400 mr-1" />
+                    : <ArrowDown className="h-4 w-4 text-red-400 mr-1" />}
+                  <span className={`text-sm ${analyticsData.period.revenueGrowthPct >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                    {analyticsData.period.revenueGrowthPct >= 0 ? '+' : ''}{analyticsData.period.revenueGrowthPct}%
+                  </span>
+                  <span className="text-sm text-muted-foreground ml-1">vs previous {selectedPeriod}</span>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground mt-2">no prior-period baseline</p>
+              )}
             </div>
             <DollarSign className="h-8 w-8 text-green-400" />
           </div>

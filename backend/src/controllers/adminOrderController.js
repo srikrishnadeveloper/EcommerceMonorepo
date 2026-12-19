@@ -887,10 +887,18 @@ const getOrderAnalytics = async (req, res) => {
     const last7StartDate = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
     last7StartDate.setHours(0, 0, 0, 0);
     const totalAmount = { $sum: { $ifNull: ['$total', 0] } };
-    const [totalAgg, periodAgg, statusAgg, paymentAgg, trendAgg] = await Promise.all([
+    // Previous window of identical length — the honest basis for the growth
+    // indicator the UI shows (it used to render a hardcoded +8.2%).
+    const windowMs = now.getTime() - startDate.getTime();
+    const prevStartDate = new Date(startDate.getTime() - windowMs);
+    const [totalAgg, periodAgg, prevPeriodAgg, statusAgg, paymentAgg, trendAgg] = await Promise.all([
       Order.aggregate([{ $group: { _id: null, orders: { $sum: 1 }, revenue: totalAmount } }]),
       Order.aggregate([
         { $match: { createdAt: { $gte: startDate } } },
+        { $group: { _id: null, orders: { $sum: 1 }, revenue: totalAmount } },
+      ]),
+      Order.aggregate([
+        { $match: { createdAt: { $gte: prevStartDate, $lt: startDate } } },
         { $group: { _id: null, orders: { $sum: 1 }, revenue: totalAmount } },
       ]),
       Order.aggregate([
@@ -919,6 +927,12 @@ const getOrderAnalytics = async (req, res) => {
     const periodOrderCount = periodAgg[0]?.orders || 0;
     const periodRevenue = periodAgg[0]?.revenue || 0;
     const periodAverageOrderValue = periodOrderCount > 0 ? periodRevenue / periodOrderCount : 0;
+    const prevPeriodRevenue = prevPeriodAgg[0]?.revenue || 0;
+    // null when there is no meaningful baseline — a growth number computed
+    // against a zero-rupee previous window is noise, not information.
+    const revenueGrowthPct = prevPeriodRevenue > 0
+      ? Math.round(((periodRevenue - prevPeriodRevenue) / prevPeriodRevenue) * 1000) / 10
+      : null;
     const statusDistribution = Object.fromEntries(statusAgg.map(row => [row._id, row.count]));
     const paymentDistribution = Object.fromEntries(paymentAgg.map(row => [row._id, row.count]));
     const trendByDate = Object.fromEntries(trendAgg.map(row => [row._id, { orders: row.orders, revenue: row.revenue }]));
@@ -944,7 +958,9 @@ const getOrderAnalytics = async (req, res) => {
         period: {
           periodOrders: periodOrderCount,
           periodRevenue,
-          periodAverageOrderValue
+          periodAverageOrderValue,
+          prevPeriodRevenue,
+          revenueGrowthPct
         },
         statusDistribution,
         paymentDistribution,
