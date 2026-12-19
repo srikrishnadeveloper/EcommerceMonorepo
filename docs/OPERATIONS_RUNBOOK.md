@@ -117,6 +117,14 @@ NEXT redeploy lands these fixes, do exactly these things:
    Expect it to report most existing users backfilled; new registrations stamp
    themselves from then on.
 
+1.5 **Confirm transactional email is configured (one time, 2 minutes):**
+   The backend honestly reports email failures instead of pretending sends
+   succeeded — which means a missing SENDGRID_API_KEY renders every order
+   confirmation, owner notification, and growth-automation email silently
+   unsent while everything looks green. In the Render service env confirm
+   SENDGRID_API_KEY + EMAIL_FROM are set; then place one small test order
+   (or trigger a password reset) and confirm the email actually arrives.
+
 2. **Backfill product URL slugs (one time):**
    ```
    DATABASE="<production mongo uri>" node scripts/backfill-product-slugs.js
