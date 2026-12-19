@@ -219,12 +219,15 @@ const getCustomerById = async (req, res) => {
       .limit(10)
       .populate('items.product', 'name images');
 
-    // Calculate activity metrics
-    const activityMetrics = {
-      lastLogin: customer._id.getTimestamp(), // Using registration as placeholder
-      totalSessions: Math.floor(Math.random() * 100) + 1, // Placeholder
-      averageSessionDuration: '12m 30s' // Placeholder
-    };
+    // Honest activity metrics: the store does not track customer sessions, so
+    // the only real activity signals are registration and order placement.
+    // Fabricating session counts/durations presented fiction as measurement
+    // in the admin console (the old behavior literally rolled dice).
+    const lastOrder = recentOrders[0] || null;
+    const registrationTs = customer._id.getTimestamp();
+    const lastActive = lastOrder && lastOrder.createdAt > registrationTs
+      ? lastOrder.createdAt
+      : registrationTs;
 
     res.json({
       success: true,
@@ -233,8 +236,10 @@ const getCustomerById = async (req, res) => {
           _id: customer._id,
           name: customer.name,
           email: customer.email,
-          registrationDate: customer._id.getTimestamp(),
-          lastActive: customer._id.getTimestamp(), // Placeholder
+          registrationDate: registrationTs,
+          // Real signal: the customer's latest order, falling back to
+          // registration when they have never ordered. Never a fabrication.
+          lastActive,
           wishlistCount: customer.wishlist.length,
           cartCount: customer.cart.length,
           ...metrics
@@ -242,7 +247,6 @@ const getCustomerById = async (req, res) => {
         wishlist: customerWithWishlist.wishlist,
         cart: customerWithCart.cart,
         recentOrders,
-        activityMetrics
       }
     });
   } catch (error) {
@@ -395,11 +399,18 @@ const getCustomerAnalytics = async (req, res) => {
     const last30DaysOid = new mongoose.Types.ObjectId(Math.floor(last30Days.getTime() / 1000).toString(16) + '0000000000000000');
 
     // Get basic totals
-    const [totalCustomers, newThisMonth, activeThisWeek] = await Promise.all([
+    // "Active" means real activity — a non-cancelled order this week — not
+    // the registration date masquerading as engagement (the old behavior
+    // counted signups, inflating the number with customers who never returned).
+    const activeUserIds = await Order.distinct('user', {
+      createdAt: { $gte: thisWeek },
+      status: { $ne: 'cancelled' },
+    });
+    const [totalCustomers, newThisMonth] = await Promise.all([
       User.countDocuments({}),
       User.countDocuments({ _id: { $gte: thisMonthOid } }),
-      User.countDocuments({ _id: { $gte: thisWeekOid } }) // Using registration as activity placeholder
     ]);
+    const activeThisWeek = activeUserIds.filter(Boolean).length;
 
     // Get registration trend for last 30 days
     const registrationTrend = await User.aggregate([
@@ -415,6 +426,9 @@ const getCustomerAnalytics = async (req, res) => {
 
     // Get top customers by spending (requires orders)
     const topCustomersBySpending = await Order.aggregate([
+      // Cancelled orders never became revenue — counting them crowned
+      // customers for money the store never saw.
+      { $match: { status: { $ne: 'cancelled' } } },
       {
         $group: {
           _id: '$user',
