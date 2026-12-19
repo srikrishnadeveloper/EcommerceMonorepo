@@ -123,7 +123,7 @@ const userSchema = new mongoose.Schema({
   passwordChangedAt: Date,
   passwordResetToken: String,
   passwordResetExpires: Date,
-});
+}, { timestamps: true });
 
 // Index for faster cart item lookups/updates by product
 userSchema.index({ 'cart.product': 1 });
