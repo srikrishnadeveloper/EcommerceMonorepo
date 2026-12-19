@@ -6,7 +6,12 @@ const handleCastErrorDB = err => {
 };
 
 const handleDuplicateFieldsDB = err => {
-  const value = err.errmsg.match(/(["'])(\\?.)*?\1/)[0];
+  // err.errmsg is a Mongo server string — for non-standard duplicate errors
+  // (some index types, newer server versions) it may not match the quoted
+  // pattern at all, and indexing null here would throw inside the error
+  // handler itself and mask the real error entirely.
+  const match = err.errmsg && err.errmsg.match(/(["'])(\\?.)*?\1/);
+  const value = match ? match[0] : 'that value';
   const message = `Duplicate field value: ${value}. Please use another value!`;
   return new AppError(message, 400);
 };
