@@ -17,11 +17,13 @@ const mongoose = require('mongoose');
 //    deliberately reordering the same items is never blocked
 
 const checkoutGuardSchema = new mongoose.Schema({
-  key: { type: String, required: true, unique: true, index: true },
+  key: { type: String, required: true, unique: true },
   createdAt: { type: Date, default: Date.now },
 });
-// Single TTL declaration — duplicating it in the field definition makes
-// mongoose warn and the applied options ambiguous.
+// Single declarations throughout — `unique: true` already creates the key
+// index (adding `index: true` on the same field is a duplicate definition,
+// and mongoose refuses to apply options from duplicates), likewise the TTL
+// lives only here, not in the field definition.
 checkoutGuardSchema.index({ createdAt: 1 }, { expireAfterSeconds: 120 });
 
 const CheckoutGuard =

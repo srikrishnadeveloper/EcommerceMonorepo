@@ -22,6 +22,25 @@ const UPIPaymentPage: React.FC = () => {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const [generatedQr, setGeneratedQr] = useState<string | null>(null);
+  const [uploadedQrUsable, setUploadedQrUsable] = useState(false);
+
+  // A degenerate uploaded QR (1x1 pixel, broken image, near-empty asset)
+  // renders as a solid colored square at display size — it LOOKS like a QR
+  // but encodes nothing, and the customer pays into the void. Presence is
+  // not validity: probe the image and fall back to the generated UPI QR
+  // (or the honest not-configured state) when it cannot possibly scan.
+  useEffect(() => {
+    const src = upiSettings?.qrCodeImage;
+    if (!src) { setUploadedQrUsable(false); return; }
+    let cancelled = false;
+    const probe = new Image();
+    probe.onload = () => {
+      if (!cancelled) setUploadedQrUsable(probe.naturalWidth >= 48 && probe.naturalHeight >= 48);
+    };
+    probe.onerror = () => { if (!cancelled) setUploadedQrUsable(false); };
+    probe.src = src;
+    return () => { cancelled = true; };
+  }, [upiSettings?.qrCodeImage]);
 
   useEffect(() => {
     if (!order) {
@@ -71,7 +90,7 @@ const UPIPaymentPage: React.FC = () => {
   // should be — and had to type the UPI id and exact amount by hand.
   useEffect(() => {
     let cancelled = false;
-    if (upiSettings?.upiId && order?.total && !upiSettings.qrCodeImage) {
+    if (upiSettings?.upiId && order?.total && !uploadedQrUsable) {
       const upiLink = `upi://pay?pa=${upiSettings.upiId}&pn=${encodeURIComponent(upiSettings.merchantName || 'Store')}&am=${order.total}&cu=INR&tn=${encodeURIComponent(`Order ${order._id.slice(-8).toUpperCase()}`)}`;
       QRCode.toDataURL(upiLink, { width: 512, margin: 1, errorCorrectionLevel: 'M' })
         .then((url) => { if (!cancelled) setGeneratedQr(url); })
@@ -80,7 +99,7 @@ const UPIPaymentPage: React.FC = () => {
       setGeneratedQr(null);
     }
     return () => { cancelled = true; };
-  }, [upiSettings, order]);
+  }, [upiSettings, order, uploadedQrUsable]);
 
   const copyUpiId = () => {
     if (upiSettings?.upiId) {
@@ -305,7 +324,7 @@ const UPIPaymentPage: React.FC = () => {
                 </div>
               </div>
 
-              {!loading && upiSettings && !upiSettings.upiId && !upiSettings.qrCodeImage && (
+              {!loading && upiSettings && !upiSettings.upiId && !uploadedQrUsable && !generatedQr && (
                 <div className="mx-4 sm:mx-6 mt-4 sm:mt-6 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3 flex items-start gap-3">
                   <svg className="w-5 h-5 text-amber-500 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -322,9 +341,9 @@ const UPIPaymentPage: React.FC = () => {
                 <div className="flex flex-col items-center">
                   {/* QR Code */}
                   <div className="bg-white p-3 sm:p-4 rounded-2xl border-2 border-gray-200 shadow-md mb-4 sm:mb-6">
-                    {(upiSettings?.qrCodeImage || generatedQr) ? (
+                    {((uploadedQrUsable && upiSettings?.qrCodeImage) || generatedQr) ? (
                       <img
-                        src={upiSettings.qrCodeImage || generatedQr || ''}
+                        src={(uploadedQrUsable ? upiSettings?.qrCodeImage : '') || generatedQr || ''}
                         alt="UPI QR Code"
                         className="w-56 h-56 sm:w-64 sm:h-64 lg:w-72 lg:h-72 object-contain"
                       />
