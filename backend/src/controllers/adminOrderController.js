@@ -1022,92 +1022,7 @@ const getOrderAnalytics = async (req, res) => {
 // @desc    Update order items (add/remove/modify)
 // @route   PATCH /api/admin/orders/:id/items
 // @access  Private (Admin)
-const updateOrderItems = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const { items } = req.body;
-    const adminId = req.admin?.username || req.admin?.name || 'admin';
 
-    if (!mongoose.Types.ObjectId.isValid(id)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid order ID'
-      });
-    }
-
-    const order = await Order.findById(id);
-    if (!order) {
-      return res.status(404).json({
-        success: false,
-        message: 'Order not found'
-      });
-    }
-
-    // Only allow modification for pending or processing orders
-    if (!['pending', 'processing'].includes(order.status)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Cannot modify items for orders that are shipped or delivered'
-      });
-    }
-
-    const oldItems = [...order.items];
-    const oldTotal = order.total;
-
-    // Update items
-    order.items = items;
-
-    // Recalculate totals
-    let subtotal = 0;
-    for (const item of order.items) {
-      subtotal += item.itemTotal;
-    }
-
-    const shipping = shippingForSubtotal(subtotal);
-    const total = subtotal + shipping;
-
-    order.subtotal = subtotal;
-    order.shipping = shipping;
-    order.total = total;
-
-    // Add modification tracking
-    if (!order.modifications) order.modifications = [];
-    order.modifications.push({
-      type: 'items_updated',
-      description: `Order items modified. Total changed from ₹${oldTotal.toFixed(2)} to ₹${total.toFixed(2)}`,
-      performedAt: new Date(),
-      performedBy: adminId,
-      oldValue: oldItems,
-      newValue: items
-    });
-
-    // Add timeline entry
-    if (!order.timeline) order.timeline = [];
-    order.timeline.push({
-      action: 'Items Modified',
-      details: `Order items updated. New total: ₹${total.toFixed(2)}`,
-      performedAt: new Date(),
-      performedBy: adminId,
-      oldValue: `₹${oldTotal.toFixed(2)}`,
-      newValue: `₹${total.toFixed(2)}`
-    });
-
-    await order.save();
-
-    res.json({
-      success: true,
-      data: order,
-      message: 'Order items updated successfully'
-    });
-  } catch (error) {
-    console.error('Update order items error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Server Error',
-      error: process.env.NODE_ENV === 'development' ? error.message : undefined
-    });
-  }
-};
 
 // @desc    Update shipping information
 // @route   PATCH /api/admin/orders/:id/shipping
@@ -1690,7 +1605,6 @@ module.exports = {
   addOrderNotes,
   bulkUpdateStatus,
   getOrderAnalytics,
-  updateOrderItems,
   updateShippingInfo,
   createReorder,
   processRefund,

@@ -21,8 +21,12 @@ test('adminId is derived from the authenticated admin in every endpoint that use
   // have a local server-side derivation. Count usages vs derivations.
   const derivations = source.match(/const adminId = req\.admin\?\.(username|name)/g) || [];
   const auditWrites = source.match(/(performedBy|cancelledBy|addedBy):\s*adminId/g) || [];
-  assert.ok(derivations.length >= 5, `expected at least 5 server-side derivations, found ${derivations.length}`);
-  assert.ok(auditWrites.length >= 5, `expected audit writes to use adminId, found ${auditWrites.length}`);
+  // Thresholds are tripwires, not targets: they drop only when an audited
+  // endpoint is legitimately removed (updateOrderItems removal 2026-12-19 —
+  // dead-in-UI but inventory-corrupting at the API), and any NEW audit-writing
+  // endpoint without a server-side derivation fails the first assertion above.
+  assert.ok(derivations.length >= 4, `expected at least 4 server-side derivations, found ${derivations.length}`);
+  assert.ok(auditWrites.length >= 4, `expected audit writes to use adminId, found ${auditWrites.length}`);
 });
 
 test('fallback identities only apply when the admin record is missing', () => {

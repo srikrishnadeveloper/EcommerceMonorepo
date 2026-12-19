@@ -7,7 +7,6 @@ const {
   addOrderNotes,
   bulkUpdateStatus,
   getOrderAnalytics,
-  updateOrderItems,
   updateShippingInfo,
   createReorder,
   processRefund,
@@ -56,10 +55,6 @@ router.patch('/:id/payment', updatePaymentStatus);
 // @access  Private (Admin)
 router.post('/:id/notes', addOrderNotes);
 
-// @route   PATCH /api/admin/orders/:id/items
-// @desc    Update order items
-// @access  Private (Admin)
-router.patch('/:id/items', updateOrderItems);
 
 // @route   PATCH /api/admin/orders/:id/shipping
 // @desc    Update shipping information
