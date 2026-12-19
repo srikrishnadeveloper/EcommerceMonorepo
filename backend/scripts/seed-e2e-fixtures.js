@@ -1,0 +1,83 @@
+// Idempotent fixture seeding for the playwright e2e harness (CI or local).
+//
+// The e2e suite exercises the REAL money path — product page, cart, checkout,
+// order creation — so it needs a known in-stock product, a loginable customer
+// and an admin. Everything here is upserted: safe to run repeatedly, and safe
+// against a throwaway CI database. Never run against production: the customer
+// password is a public test credential by design.
+//
+//   DATABASE=mongodb://localhost:27017/ecommerce_ci node scripts/seed-e2e-fixtures.js
+
+const mongoose = require('mongoose');
+
+const Category = require('../src/models/Category');
+const Product = require('../src/models/Product');
+const User = require('../src/models/User');
+
+const CUSTOMER_EMAIL = process.env.E2E_USER_EMAIL || 'e2e@test.local';
+const CUSTOMER_PASSWORD = process.env.E2E_USER_PASSWORD || 'E2eTest@12345';
+
+async function seed() {
+  const uri = process.env.DATABASE || 'mongodb://localhost:27017/ecommerce_ci';
+  if (!/localhost|127\.0\.0\.1|ecommerce_ci/.test(uri)) {
+    console.error('Refusing to seed e2e fixtures into a non-local database:', uri.replace(/\/\/.*@/, '//<redacted>@'));
+    process.exit(1);
+  }
+  await mongoose.connect(uri);
+
+  // Category first — products require a categoryId.
+  const category = await Category.findOneAndUpdate(
+    { name: 'E2E Fixtures' },
+    { $setOnInsert: { name: 'E2E Fixtures', description: 'Fixture category for end-to-end tests' } },
+    { upsert: true, new: true }
+  );
+
+  const products = [
+    {
+      name: 'Almond Flour',
+      slug: 'almond-flour',
+      price: 449,
+      description: 'Finely ground premium almonds — fixture product for end-to-end checkout tests.',
+      category: category.name,
+      categoryId: category._id,
+      images: ['/images/placeholder.svg'],
+      sizes: [{ name: '500g', price: 449 }],
+      inStock: true,
+      stockQuantity: 25
+    }
+  ];
+
+  for (const p of products) {
+    const { inStock, stockQuantity, ...insertRest } = p;
+    await Product.findOneAndUpdate(
+      { slug: p.slug },
+      { $set: { inStock, stockQuantity }, $setOnInsert: insertRest },
+      { upsert: true, returnDocument: 'after', runValidators: false }
+    );
+  }
+
+  const existing = await User.findOne({ email: CUSTOMER_EMAIL });
+  if (!existing) {
+    // The model's pre-save hook hashes the password; passwordConfirm is only
+    // validated when both fields are set.
+    await User.create({
+      name: 'E2E Harness',
+      email: CUSTOMER_EMAIL,
+      password: CUSTOMER_PASSWORD,
+      passwordConfirm: CUSTOMER_PASSWORD,
+      emailVerified: true
+    });
+  }
+
+  const counts = {
+    products: await Product.countDocuments({ slug: 'almond-flour' }),
+    customer: await User.countDocuments({ email: CUSTOMER_EMAIL })
+  };
+  console.log('e2e fixtures ready:', JSON.stringify(counts));
+  await mongoose.disconnect();
+}
+
+seed().catch((err) => {
+  console.error('fixture seeding failed:', err.message);
+  process.exit(1);
+});

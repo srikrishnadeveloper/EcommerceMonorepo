@@ -156,6 +156,102 @@ jobs:
         run: npm run build
 
   # -------------------------------------------------------------------------
+  # End-to-end: the 80-test playwright suite against a real backend+database.
+  # Added 2026-12-19 after the red-test extinction wave — the suite had never
+  # run in CI, which is exactly how impossible-as-written specs survived for
+  # months while masking real product bugs (Latin FAQ, missing h1, 320px
+  # overflow). Fixtures self-seed; nothing here depends on prior db content.
+  # -------------------------------------------------------------------------
+  e2e:
+    name: End-to-end (playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      mongo:
+        image: mongo:7
+        ports:
+          - 27017:27017
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install backend dependencies
+        working-directory: ./backend
+        run: npm ci
+
+      - name: Install frontend dependencies
+        working-directory: ./frontend
+        run: npm ci
+
+      - name: Start backend
+        working-directory: ./backend
+        env:
+          JWT_SECRET: ci-test-secret-with-at-least-32-characters
+          DATABASE: mongodb://localhost:27017/ecommerce_ci
+          PORT: 5099
+          NODE_ENV: production
+        run: |
+          node server.js > /tmp/e2e-backend.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:5099/api/health >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:5099/api/health >/dev/null
+
+      - name: Seed e2e fixtures (admin, customer, in-stock product)
+        working-directory: ./backend
+        env:
+          DATABASE: mongodb://localhost:27017/ecommerce_ci
+          ADMIN_INITIAL_USERNAME: uitest-admin
+          ADMIN_INITIAL_PASSWORD: UiTest@12345
+        run: |
+          node scripts/createSuperAdmin.js || true
+          node scripts/seed-e2e-fixtures.js
+
+      - name: Start storefront dev server
+        working-directory: ./frontend
+        env:
+          VITE_PROXY_TARGET: http://localhost:5099
+        run: |
+          npx vite --port 5177 --strictPort > /tmp/e2e-vite.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:5177 >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:5177 >/dev/null
+
+      - name: Install playwright chromium
+        working-directory: ./frontend
+        run: npx playwright install chromium --with-deps
+
+      - name: Create storage state
+        working-directory: ./frontend
+        env:
+          E2E_USER_EMAIL: e2e@test.local
+          E2E_USER_PASSWORD: E2eTest@12345
+          E2E_API_URL: http://localhost:5099/api
+          E2E_BASE_URL: http://localhost:5177
+        run: node tests/setup/create-storage-state.js
+
+      - name: Run playwright suite
+        working-directory: ./frontend
+        env:
+          E2E_API_ORIGIN: http://localhost:5099
+        run: npx playwright test --reporter=line
+
+      - name: Upload failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-failures
+          path: frontend/test-results/
+          retention-days: 7
+
+  # -------------------------------------------------------------------------
   # 2. Deploy via Render API (optional - autoDeploy usually handles this)
   # -------------------------------------------------------------------------
   trigger-deploy:
