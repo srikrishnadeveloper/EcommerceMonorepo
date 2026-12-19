@@ -2,6 +2,12 @@
 // automatically once at server startup (zero-touch: no manual migration step
 // after deploy), and remains safe to re-run standalone — products that
 // already have slugs are skipped.
+//
+// Writes use updateOne with the shared generator, NOT document.save():
+// revalidating legacy production documents against today's schema fails on
+// fields that did not exist when those products were created (proven
+// 2026-12-19 — every legacy-shaped product was skipped and the "automatic"
+// migration silently migrated nothing).
 const mongoose = require('mongoose');
 
 async function backfillProductSlugs() {
@@ -11,8 +17,9 @@ async function backfillProductSlugs() {
   let updated = 0;
   for (const product of missing) {
     try {
-      await product.save(); // pre-save hook generates the slug with collision handling
-      updated += 1;
+      const slug = await Product.generateUniqueProductSlug(product._id, product.name);
+      const result = await Product.updateOne({ _id: product._id }, { $set: { slug } });
+      if (result.modifiedCount === 1) updated += 1;
     } catch (err) {
       console.error(`slug backfill failed for ${product._id}: ${err.message}`);
     }

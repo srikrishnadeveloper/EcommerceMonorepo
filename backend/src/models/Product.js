@@ -237,18 +237,28 @@ function slugifyProductName(name) {
     .slice(0, 80);
 }
 
-productSchema.pre('save', async function() {
-  if (this.slug || !this.name) return;
-  const base = slugifyProductName(this.name) || 'product';
+// Shared between the pre-save hook and the slug backfill — the backfill writes
+// with updateOne (no validation round-trip), so they must use one generator
+// or their outputs drift apart.
+async function generateUniqueProductSlug(Model, id, name) {
+  const base = slugifyProductName(name) || 'product';
   let candidate = base;
-  const Model = this.constructor;
   for (let attempt = 0; attempt < 10; attempt += 1) {
-    const clash = await Model.findOne({ slug: candidate, _id: { $ne: this._id } }).lean();
-    if (!clash) { this.slug = candidate; return; }
+    const clash = await Model.findOne({ slug: candidate, _id: { $ne: id } }).lean();
+    if (!clash) return candidate;
     candidate = `${base}-${Math.random().toString(36).slice(2, 7)}`;
   }
-  this.slug = `${base}-${this._id.toString().slice(-6)}`;
+  return `${base}-${id.toString().slice(-6)}`;
+}
+
+productSchema.pre('save', async function() {
+  if (this.slug || !this.name) return;
+  this.slug = await generateUniqueProductSlug(this.constructor, this._id, this.name);
 });
+
+productSchema.statics.generateUniqueProductSlug = function(id, name) {
+  return generateUniqueProductSlug(this, id, name);
+};
 
 // Virtual for calculating discount percentage
 productSchema.virtual('discountPercentage').get(function() {
