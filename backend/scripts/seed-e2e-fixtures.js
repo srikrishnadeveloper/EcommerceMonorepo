@@ -13,6 +13,7 @@ const mongoose = require('mongoose');
 const Category = require('../src/models/Category');
 const Product = require('../src/models/Product');
 const User = require('../src/models/User');
+const Admin = require('../src/models/Admin');
 
 const CUSTOMER_EMAIL = process.env.E2E_USER_EMAIL || 'e2e@test.local';
 const CUSTOMER_PASSWORD = process.env.E2E_USER_PASSWORD || 'E2eTest@12345';
@@ -57,6 +58,26 @@ async function seed() {
       { $set: { inStock, stockQuantity }, $setOnInsert: insertRest },
       { upsert: true, returnDocument: 'after', runValidators: false }
     );
+  }
+
+  // Admin fixture — must NOT rely on createSuperAdmin.js: that script refuses
+  // to create anything once ANY priority-1 admin exists, and the smoke suite's
+  // visibility check upserts its own priority-1 admin into the same database
+  // earlier in the job (CI red layer three, 2026-12-19). Upsert by username
+  // instead. passwordConfirm is validated only when both fields are set, and
+  // the pre-save hook hashes once.
+  const ADMIN_USER = process.env.E2E_ADMIN_USER || 'uitest-admin';
+  const ADMIN_PASS = process.env.E2E_ADMIN_PASSWORD || 'UiTest@12345';
+  const existingAdmin = await Admin.findOne({ username: ADMIN_USER });
+  if (!existingAdmin) {
+    await Admin.create({
+      username: ADMIN_USER,
+      password: ADMIN_PASS,
+      name: 'E2E Fixture Admin',
+      email: 'e2e-admin@test.local',
+      priority: 2,
+      isActive: true,
+    });
   }
 
   const existing = await User.findOne({ email: CUSTOMER_EMAIL });
