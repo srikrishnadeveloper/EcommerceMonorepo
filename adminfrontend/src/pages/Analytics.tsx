@@ -328,7 +328,7 @@ const Analytics: React.FC = () => {
         revenueGrowth: Math.round((dashboardData?.revenue?.revenueGrowth || 0) * 10) / 10,
         averageOrderValue: dashboardData?.revenue?.averageOrderValue || 0,
         orderGrowth: Math.round((dashboardData?.revenue?.orderGrowth || 0) * 10) / 10,
-        projectedRevenue: (dashboardData?.revenue?.totalRevenue || 0) * 1.1
+        projectedRevenue: 0  // removed fabrication: was totalRevenue*1.1 — a fake forecast; never displayed, now gone entirely
       },
       orders: {
         totalOrders: dashboardData?.orders?.totalOrders || dashboardData?.revenue?.totalOrders || 0,
