@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { getImageUrl } from '../utils/imageUrl';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { gsap } from 'gsap';
 import { Product } from '../types';
 import { getHotDealProducts, calculateDiscountPercentage } from '../services/dataService';
@@ -46,7 +46,7 @@ const ActiveDealBadge: React.FC<ActiveDealBadgeProps> = ({ product, onClose, dea
   const discountPercent = calculateDiscountPercentage(product.originalPrice || 0, effectivePrice);
   
   return (
-    <div className="absolute top-2 left-2 z-20 bg-red-500 text-white px-3 py-1 rounded-md text-sm font-semibold flex items-center gap-1">
+    <div className="absolute top-2 left-2 z-20 bg-red-600 text-white px-3 py-1 rounded-md text-sm font-semibold flex items-center gap-1">
       <span style={{ fontFamily: "'Albert Sans', sans-serif" }}>{discountPercent}% OFF</span>
       <button
         onClick={(e) => {
@@ -70,7 +70,6 @@ interface DealCardProps {
 }
 
 const DealCard: React.FC<DealCardProps> = ({ deal, onColorSelect, onCloseDeal }) => {
-  const navigate = useNavigate();
   // Unified product id getter to support both `_id` and `id`
   const getPid = (p: Product) => String((p as any)._id || (p as any).id || '');
   // Determine currently selected color index; default to 0
@@ -103,15 +102,6 @@ const DealCard: React.FC<DealCardProps> = ({ deal, onColorSelect, onCloseDeal })
   // Compute active image: try image per color index; fallback to first image
   const activeImage = (deal.images && deal.images[selectedColorIndex]) ? deal.images[selectedColorIndex] : (deal.images?.[0]);
 
-  // Card-level navigation handler (click/keyboard)
-  const goToProduct = () => navigate(`/product/${(deal as any).slug || getPid(deal)}`);
-  const onKeyActivate: React.KeyboardEventHandler<HTMLDivElement> = (e) => {
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      goToProduct();
-    }
-  };
-
   return (
     <div
       className="relative transition-transform duration-300 hover:scale-[1.02] hover:shadow-lg rounded-lg overflow-hidden flex-shrink-0 mr-8"
@@ -120,11 +110,6 @@ const DealCard: React.FC<DealCardProps> = ({ deal, onColorSelect, onCloseDeal })
       height: hasColors ? 'clamp(400px, 35vw, 480px)' : 'clamp(360px, 32vw, 440px)',
       backgroundColor: '#fafafa' 
     }}
-      role="button"
-      tabIndex={0}
-      aria-label={`${deal.name} details`}
-      onClick={goToProduct}
-      onKeyDown={onKeyActivate}
     >
       {/* Active Deal Badge */}
       {((activeOriginalPrice ?? deal.originalPrice) && (activeOriginalPrice ?? deal.originalPrice)! > activePrice) && (
@@ -136,8 +121,14 @@ const DealCard: React.FC<DealCardProps> = ({ deal, onColorSelect, onCloseDeal })
         />
       )}
       
-      {/* Product Image */}
-      <div className="w-full flex items-center justify-center bg-gray-50 overflow-hidden relative" style={{ 
+      {/* Product Image — the primary navigation target, a real link so
+          keyboard and assistive-tech users get a proper interactive element
+          instead of the old nested-interactive button-card */}
+      <Link
+        to={`/product/${(deal as any).slug || getPid(deal)}`}
+        aria-label={`${deal.name} details`}
+        className="w-full flex items-center justify-center bg-gray-50 overflow-hidden relative block"
+        style={{ 
         height: 'clamp(240px, 21vw, 288px)'
       }}>
         <img loading="lazy"
@@ -156,7 +147,7 @@ const DealCard: React.FC<DealCardProps> = ({ deal, onColorSelect, onCloseDeal })
           onError={handleImageError}
           onLoad={handleImageLoad}
         />
-      </div>
+      </Link>
       
       {/* Content Section */}
       <div className="w-full text-center px-3" style={{ paddingTop: '10px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
