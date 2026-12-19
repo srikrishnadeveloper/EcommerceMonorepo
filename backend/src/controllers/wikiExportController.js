@@ -55,7 +55,7 @@ async function gatherDailyStats(start, end) {
     collectedRevenue,
     averageOrderValue: revenueOrders.length ? revenue / revenueOrders.length : 0,
     newCustomers,
-    couponRedemptions: orders.filter((order) => order.couponCode).length,
+    couponRedemptions: revenueOrders.filter((order) => order.couponCode).length,
     statusBreakdown,
     topProducts,
   };
