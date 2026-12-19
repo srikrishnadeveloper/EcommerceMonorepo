@@ -257,12 +257,34 @@ const getOrderAnalytics = async (req, res) => {
 
     const orderValueDistribution = await Order.aggregate(orderValuePipeline);
 
+    // Orders by hour-of-day in the owner's timezone — the admin analytics
+    // heatmap reads ordersByHour, which this endpoint never emitted: the
+    // widget rendered permanently empty. Cancelled orders are excluded like
+    // every other aggregation here; UTC grouping would shift the shape by
+    // five and a half hours for an Indian store, so OWNER_TZ it is.
+    const ordersByHour = await Order.aggregate([
+      {
+        $match: {
+          createdAt: { $gte: start, $lte: end },
+          status: { $ne: 'cancelled' }
+        }
+      },
+      {
+        $group: {
+          _id: { $hour: { date: '$createdAt', timezone: OWNER_TZ } },
+          orders: { $sum: 1 }
+        }
+      },
+      { $sort: { _id: 1 } }
+    ]);
+
     res.status(200).json({
       success: true,
       data: {
         statusTimeline,
         processingTimes,
         orderValueDistribution,
+        ordersByHour,
         period: { startDate: start, endDate: end }
       }
     });
@@ -384,6 +406,40 @@ const getCustomerAnalytics = async (req, res) => {
       ? (retentionData.returningCustomers / retentionData.totalCustomers) * 100 
       : 0;
 
+    // Top customers by lifetime non-cancelled spend — the same aggregation
+    // proven in the customer controller. The analytics widget read
+    // topCustomers from this endpoint, which never emitted it: the table
+    // rendered permanently empty, one more silent-zero analytics surface.
+    const topCustomers = await Order.aggregate([
+      { $match: { status: { $ne: 'cancelled' } } },
+      {
+        $group: {
+          _id: '$user',
+          totalSpent: { $sum: '$total' },
+          orderCount: { $sum: 1 }
+        }
+      },
+      { $sort: { totalSpent: -1 } },
+      { $limit: 10 },
+      {
+        $lookup: {
+          from: 'users',
+          localField: '_id',
+          foreignField: '_id',
+          as: 'customer'
+        }
+      },
+      { $unwind: '$customer' },
+      {
+        $project: {
+          name: '$customer.name',
+          email: '$customer.email',
+          totalSpent: 1,
+          orderCount: 1
+        }
+      }
+    ]);
+
     res.status(200).json({
       success: true,
       data: {
@@ -391,6 +447,11 @@ const getCustomerAnalytics = async (req, res) => {
         clvSegments,
         retentionRate,
         retentionData,
+        topCustomers,
+        // NOTE: no totalCustomers here — retentionData.totalCustomers counts
+        // distinct ORDERING customers, not registered users, and emitting it
+        // under that name would mislabel the widget. The frontend's fallback
+        // to /admin/customers already reads the honest total.
         period: { startDate: start, endDate: end }
       }
     });
