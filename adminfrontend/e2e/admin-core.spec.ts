@@ -109,3 +109,38 @@ test('bulk email surface renders honest segment counts', async ({ page }) => {
     expect(body).not.toMatch(/50,000/);
   }
 });
+
+test('product management renders the seeded catalog with exact data', async ({ page }) => {
+  await login(page);
+  const nav = page.locator('a, button').filter({ hasText: /^products$|product management/i }).first();
+  if (await nav.count()) {
+    await nav.click();
+    await page.waitForTimeout(2500);
+  }
+  const body = await page.textContent('body');
+  // the harness seeds Almond Flour at ₹449 — the operator's product list
+  // must render real catalog rows, not an empty shell or error state
+  expect(body).toContain('Almond Flour');
+  expect(body).toMatch(/449/);
+  expect(body).not.toMatch(/something went wrong/i);
+});
+
+test('product edit modal opens populated with real product data', async ({ page }) => {
+  await login(page);
+  const nav = page.locator('a, button').filter({ hasText: /^products$|product management/i }).first();
+  if (await nav.count()) {
+    await nav.click();
+    await page.waitForTimeout(2500);
+  }
+  // open the edit modal for the seeded product row
+  const row = page.locator('tr, [class*="card"], [class*="row"]').filter({ hasText: 'Almond Flour' }).first();
+  const editBtn = row.locator('button').filter({ hasText: /edit/i }).first();
+  await editBtn.click();
+  await page.waitForTimeout(1500);
+  // the modal must be pre-populated with the real values — an empty or
+  // zero-filled form would mean the operator silently corrupts data on save
+  const nameInput = page.locator('input[name="name"]');
+  await expect(nameInput).toHaveValue('Almond Flour');
+  const priceInput = page.locator('input[name="price"]');
+  await expect(priceInput).toHaveValue('449');
+});
