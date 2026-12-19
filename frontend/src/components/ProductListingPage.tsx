@@ -773,6 +773,8 @@ const ProductListingPage: React.FC = () => {
                       viewMode === 'grid' ? 'bg-black text-white' : 'text-gray-600 hover:bg-gray-200'
                     }`}
                     title="Grid View"
+                    aria-label="Grid view"
+                    aria-pressed={viewMode === 'grid'}
                   >
                     <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M3 3h7v7H3V3zm0 11h7v7H3v-7zm11-11h7v7h-7V3zm0 11h7v7h-7v-7z"/>
@@ -784,6 +786,8 @@ const ProductListingPage: React.FC = () => {
                       viewMode === 'list' ? 'bg-black text-white' : 'text-gray-600 hover:bg-gray-200'
                     }`}
                     title="List View"
+                    aria-label="List view"
+                    aria-pressed={viewMode === 'list'}
                   >
                     <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M3 3h18v4H3V3zm0 7h18v4H3v-4zm0 7h18v4H3v-4z"/>
