@@ -229,3 +229,26 @@ password per run (printed once at creation). No other committed credentials
 exist in the repo (audited: JWT has no fallback, no mongo URIs in history,
 config.env never committed). The e2e fixture's plaintext personal password was
 scrubbed the same day — rotate it too if real.
+
+## Inventory drift reconciliation
+
+The inventory counters are crash-safe as of 2026-12-19, but drift can predate
+the fixes or come from manual database edits. The reconciliation script
+recomputes reservation truth from the order ledger — read-only by default:
+
+```
+DATABASE=<prod mongo uri> node scripts/reconcile-inventory.js
+```
+
+Exit code 1 means drift or anomalies were found (report printed per product).
+Review the report, then correct reservation counters with:
+
+```
+DATABASE=<prod mongo uri> node scripts/reconcile-inventory.js --fix
+```
+
+`stockQuantity` is never touched — consumption is terminal and cannot be
+reconstructed. ANOMALY lines (negative stock, cancelled orders still claiming
+reservations, reservations for deleted products) require manual judgment;
+the script reports but never auto-fixes them. Run after any incident that
+involved killing the backend mid-request, and monthly as routine hygiene.
