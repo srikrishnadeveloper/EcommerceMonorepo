@@ -100,7 +100,22 @@ jobs:
         working-directory: ./backend
         env:
           DATABASE: mongodb://localhost:27017/ecommerce_ci
-        run: npm test
+          JWT_SECRET: ci-test-secret-with-at-least-32-characters
+          PORT: 5099
+          NODE_ENV: production
+        run: |
+          # The HTTP-dependent pins (otp-signup-funnel) need a live server; the
+          # smoke step's server dies with that step's shell (trap EXIT), so this
+          # step boots its own. Failed in CI 2026-12-19 with 'fetch failed'.
+          node server.js > /tmp/ecommerce-test-server.log 2>&1 &
+          SERVER_PID=$!
+          cleanup() { kill "$SERVER_PID" 2>/dev/null || true; }
+          trap cleanup EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:5099/api/health >/dev/null; then break; fi
+            sleep 1
+          done
+          npm test
 
       # Verify Frontend builds
       - name: Install Frontend Dependencies
