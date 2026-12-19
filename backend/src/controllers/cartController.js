@@ -219,13 +219,20 @@ const updateCartItem = async (req, res) => {
     }
 
     const itemObjectId = new mongoose.Types.ObjectId(itemId);
+    // The item-existence check MUST live in the document filter: modifiedCount
+    // cannot detect a no-op array-element write because the User schema's
+    // timestamps:true makes mongoose inject $set:{updatedAt} into every update,
+    // so modifiedCount is always >= 1 even when no array element matched —
+    // the 404 branch was dead code and the API lied "updated" for ghost items
+    // (verified empirically 2026-12-19). With the element in the filter,
+    // matchedCount === 0 means exactly "item not in cart".
     const updateRes = await User.updateOne(
-      { _id: req.user.id },
+      { _id: req.user.id, 'cart._id': itemObjectId },
       { $set: { 'cart.$[elem].quantity': quantity, cartUpdatedAt: new Date() } },
       { arrayFilters: [{ 'elem._id': itemObjectId }] }
     );
 
-    if (updateRes.modifiedCount === 0) {
+    if (updateRes.matchedCount === 0) {
       return res.status(404).json({
         success: false,
         message: 'Cart item not found'
@@ -288,11 +295,11 @@ const removeFromCart = async (req, res) => {
     const itemObjectId = new mongoose.Types.ObjectId(itemId);
 
     const pullRes = await User.updateOne(
-      { _id: req.user.id },
+      { _id: req.user.id, 'cart._id': itemObjectId },
       { $pull: { cart: { _id: itemObjectId } }, $set: { cartUpdatedAt: new Date() } }
     );
 
-    if (pullRes.modifiedCount === 0) {
+    if (pullRes.matchedCount === 0) {
       return res.status(404).json({
         success: false,
         message: 'Cart item not found'

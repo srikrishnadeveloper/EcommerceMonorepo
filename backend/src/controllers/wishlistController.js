@@ -43,8 +43,17 @@ const addToWishlist = async (req, res) => {
       });
     }
 
+    // modifiedCount cannot detect a no-op $addToSet here: the User schema has
+    // timestamps: true, so mongoose injects $set:{updatedAt} into EVERY update
+    // and modifiedCount is always >= 1 — the "already in wishlist" branch was
+    // dead code before this fix. Membership is checked explicitly instead; the
+    // write itself stays atomic via $addToSet (a lost race only affects the
+    // message wording on a single-user resource, never the storage shape).
+    const before = await User.findById(req.user.id).select('wishlist').lean();
+    const alreadyPresent = (before?.wishlist || []).some((id) => id.toString() === productId);
+
     // Atomically add to wishlist if not present
-    const updateResult = await User.updateOne(
+    await User.updateOne(
       { _id: req.user.id },
       { $addToSet: { wishlist: productId } }
     );
@@ -52,7 +61,7 @@ const addToWishlist = async (req, res) => {
     // Return populated wishlist
     const updatedUser = await User.findById(req.user.id).populate('wishlist');
 
-    const added = updateResult.modifiedCount > 0; // true if it was newly added
+    const added = !alreadyPresent;
     return res.status(200).json({
       success: true,
       message: added ? 'Product added to wishlist' : 'Product already in wishlist',
