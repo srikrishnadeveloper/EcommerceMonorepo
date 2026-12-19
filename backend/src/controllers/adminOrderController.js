@@ -814,7 +814,9 @@ const bulkUpdateStatus = async (req, res) => {
           if (order.inventoryReserved && !order.inventoryUpdated) {
             await releaseOrderInventory(order);
             order.inventoryReserved = false;
-          } else if (order.inventoryUpdated) {
+          } else if (order.inventoryUpdated && !order.returnRequest?.restocked) {
+            // same double-restore guard as the single-update path: a restocked
+            // return already brought these units back
             await restoreConsumedOrderInventory(order);
             order.inventoryUpdated = false;
             order.inventoryReserved = false;
