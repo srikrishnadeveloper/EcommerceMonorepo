@@ -75,3 +75,15 @@ test('canReviewProduct resolves slugs before the ObjectId gate', () => {
   // the lookups downstream must use the RESOLVED id, not the raw param
   assert.ok(!body.slice(slugPos).includes("'items.product': rawProductId"), 'order lookup must not use the raw param');
 });
+
+// Same class in the write path: the review form submits the slug as productId,
+// so createReview must resolve slugs too — otherwise submission is impossible
+// on every product page (verified end-to-end 2026-12-19: 201 by slug).
+test('createReview resolves slug productIds from the form', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../src/controllers/reviewController.js'), 'utf8');
+  const fnStart = src.indexOf('const createReview');
+  assert.ok(fnStart > 0, 'createReview exists');
+  const body = src.slice(fnStart, fnStart + 2500);
+  assert.ok(body.includes('Product.findOne({ slug: rawProductId })'), 'slug resolution present');
+  assert.ok(body.includes('findById(productId)'), 'existence check uses resolved id');
+});

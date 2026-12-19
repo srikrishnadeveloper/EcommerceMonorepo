@@ -113,7 +113,16 @@ const getProductReviews = async (req, res) => {
 // @access  Private
 const createReview = async (req, res) => {
   try {
-    const { productId, rating, title, comment, orderId, images } = req.body;
+    const { productId: rawProductId, rating, title, comment, orderId, images } = req.body;
+
+    // Slug-or-id resolution — the review form lives on slug-URL product pages
+    // and submits the page's slug as productId (verified 2026-12-19: without
+    // this, review submission was impossible on every product page).
+    let productId = rawProductId;
+    if (typeof rawProductId === 'string' && !mongoose.Types.ObjectId.isValid(rawProductId)) {
+      const bySlug = await Product.findOne({ slug: rawProductId }).select('_id').lean();
+      if (bySlug) productId = bySlug._id;
+    }
 
     if (!mongoose.Types.ObjectId.isValid(productId) || !validRating(rating) ||
         !validReviewText(comment, 1000, true) || !validReviewText(title, 100) ||
