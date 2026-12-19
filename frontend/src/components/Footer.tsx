@@ -278,9 +278,9 @@ const Footer = () => {
           {/* Dynamic Footer Sections */}
           {footerData.sections?.map((section, index) => (
             <div key={index} className="flex flex-col">
-              <h3 className="text-sm sm:text-base md:text-lg lg:text-lg xl:text-xl font-semibold text-black mb-2 sm:mb-3 md:mb-4">
+              <h2 className="text-sm sm:text-base md:text-lg lg:text-lg xl:text-xl font-semibold text-black mb-2 sm:mb-3 md:mb-4">
                 {section.title}
-              </h3>
+              </h2>
               <div className="flex flex-col gap-1.5 sm:gap-2">
                 {section.links.map((link, linkIndex) => (
                   <Link
@@ -297,9 +297,9 @@ const Footer = () => {
 
           {/* Policy Links Section - Visible on all screen sizes */}
           <div className="flex flex-col sm:col-span-2 lg:col-span-1">
-            <h3 className="text-sm sm:text-base md:text-lg lg:text-lg xl:text-xl font-semibold text-black mb-2 sm:mb-3 md:mb-4">
+            <h2 className="text-sm sm:text-base md:text-lg lg:text-lg xl:text-xl font-semibold text-black mb-2 sm:mb-3 md:mb-4">
               Policies
-            </h3>
+            </h2>
             <div className="flex flex-col gap-1.5 sm:gap-2">
               <Link
                 to="/policies#privacy"

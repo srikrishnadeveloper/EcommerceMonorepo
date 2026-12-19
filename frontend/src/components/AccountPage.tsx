@@ -425,21 +425,21 @@ const AccountPage = () => {
         From your account dashboard you can view your{' '}
         <button 
           onClick={() => setExpandedSection('orders')}
-          className="text-red-500 hover:text-red-600 underline"
+          className="text-red-600 hover:text-red-700 underline"
         >
           recent orders
         </button>
         , manage your{' '}
         <button 
           onClick={() => setExpandedSection('addresses')}
-          className="text-red-500 hover:text-red-600 underline"
+          className="text-red-600 hover:text-red-700 underline"
         >
           shipping and billing addresses
         </button>
         , and{' '}
         <button 
           onClick={() => setExpandedSection('account-details')}
-          className="text-red-500 hover:text-red-600 underline"
+          className="text-red-600 hover:text-red-700 underline"
         >
           edit your password and account details
         </button>

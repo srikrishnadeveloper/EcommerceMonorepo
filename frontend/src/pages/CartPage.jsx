@@ -186,7 +186,7 @@ const CartPage = () => {
                         <div className="flex items-center">
                           <button
                             onClick={() => handleRemoveItem(item._id)}
-                            className="text-red-500 hover:text-red-600 text-xs font-medium"
+                            className="text-red-600 hover:text-red-700 text-xs font-medium"
                           >
                             Remove
                           </button>

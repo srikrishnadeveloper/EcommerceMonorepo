@@ -233,7 +233,7 @@ const OrderConfirmationPage: React.FC = () => {
         <div className="text-center mt-8 lg:mt-12">
           <p className="text-gray-600 text-base lg:text-lg">
             Have a question?
-            <Link to="/contact" className="text-red-500 hover:text-red-600 ml-1">
+            <Link to="/contact" className="text-red-600 hover:text-red-700 ml-1">
               Contact Support
             </Link>
           </p>

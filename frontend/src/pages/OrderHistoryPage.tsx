@@ -26,7 +26,7 @@ const statusStyle = (status: string): string => {
     case 'delivered': return 'bg-green-100 text-green-700';
     case 'shipped': return 'bg-blue-100 text-blue-700';
     case 'processing': return 'bg-indigo-100 text-indigo-700';
-    case 'cancelled': return 'bg-red-100 text-red-600';
+    case 'cancelled': return 'bg-red-100 text-red-700';
     default: return 'bg-amber-100 text-amber-700';
   }
 };
