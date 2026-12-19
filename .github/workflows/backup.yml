@@ -41,7 +41,14 @@ jobs:
           DATABASE: ${{ secrets.BACKUP_DATABASE_URI }}
         run: |
           if [ -z "$DATABASE" ]; then
-            echo "BACKUP_DATABASE_URI secret not set — skipping backup (add it in repo secrets to enable)"
+            # This must be LOUD, not a silent green checkmark: verified 2026-12-19
+            # that weeks of 'successful' nightly runs backed up nothing because the
+            # secret was never configured — the store's only disaster-recovery path
+            # was illusory while every run looked healthy. A workflow-level warning
+            # annotation shows up on the Actions run list and the run summary.
+            echo "::warning title=BACKUPS NOT RUNNING::BACKUP_DATABASE_URI secret is not set — nightly backups are skipping. The store has NO disaster recovery until this and BACKUP_ENCRYPTION_KEY are configured in repo secrets."
+            echo "### ⚠️ BACKUPS NOT RUNNING" >> "$GITHUB_STEP_SUMMARY"
+            echo "The BACKUP_DATABASE_URI secret is not set, so this run backed up nothing. Atlas M0 has no automated backups — the store currently has no disaster recovery. Configure BACKUP_DATABASE_URI and BACKUP_ENCRYPTION_KEY in Settings → Secrets → Actions." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           node scripts/backup-mongo.js /tmp/mongo-backup
@@ -51,7 +58,8 @@ jobs:
           BACKUP_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
         run: |
           if [ -z "$BACKUP_KEY" ] || [ ! -d /tmp/mongo-backup ]; then
-            echo "no key or no export — skipping"
+            echo "::warning title=BACKUP INCOMPLETE::BACKUP_ENCRYPTION_KEY missing or export absent — no encrypted backup was produced this run."
+            echo "### ⚠️ BACKUP INCOMPLETE — no encrypted artifact produced" >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           cd /tmp/mongo-backup
