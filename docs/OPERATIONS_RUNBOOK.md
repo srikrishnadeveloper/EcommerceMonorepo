@@ -133,3 +133,25 @@ Idempotent; `--dry` reports without writing. Verified on the harness:
   not a customer problem.
 - Mongo images are served by filename; never rename a file in `images/` —
   the name is the database key.
+
+
+## Analytics semantics map — READ BEFORE TRUSTING ANY NUMBER (2026-12-19)
+
+Three parallel analytics implementations exist, with divergent revenue
+definitions. "Revenue" is not one thing in this codebase:
+
+| Surface | Source | Counts unpaid? | Notes |
+|---|---|---|---|
+| OrderManagement/OrderAnalytics cards | `adminOrderController.getOrderAnalytics` | yes (order value) | since 2026-12-19 ALSO exposes `collectedRevenue` (paymentStatus=paid only); growth is real period-over-period |
+| Analytics.tsx "Total Revenue" | `AnalyticsService.getRevenueMetrics` | yes — excludes only cancelled/refunded | growth IS genuinely computed here |
+| `/analytics/revenue` endpoint | `analyticsController.getRevenueAnalytics` | yes — same exclusion semantics | includes a linear-regression forecast, honestly labeled as forecast |
+
+Known latent issues (documented, not yet fixed — deliberate careful-pass items):
+1. `getRevenueMetrics(start, end, originalRevenue=true)` builds an invalid
+   nested `$sum: {$sum: ...}` accumulator — the originalRevenue path errors if
+   ever invoked with true. Check callers before relying on it.
+2. The Analytics.tsx traffic block computes uniqueVisitors from customer
+   counts — a misleading proxy — but is NOT rendered anywhere (dead data).
+3. Three implementations should converge on one service with explicit
+   orderValue vs collectedRevenue fields everywhere. The 2026-12-19 work
+   started this in the order-analytics path only.
