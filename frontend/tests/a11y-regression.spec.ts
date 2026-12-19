@@ -15,7 +15,9 @@ const axeSource = readFileSync(
   'utf8'
 );
 
-const MONEY_PATH_PAGES = ['/', '/products', '/cart', '/product/almond-flour'];
+// Auth-gated pages need a logged-in session — the e2e fixture customer.
+// They are pinned separately below because the gate scans both shapes.
+const MONEY_PATH_PAGES = ['/', '/products', '/cart', '/product/almond-flour', '/login', '/signup', '/wishlist'];
 
 for (const path of MONEY_PATH_PAGES) {
   test(`${path} has zero serious/critical + no heading-order violations`, async ({ page }) => {
