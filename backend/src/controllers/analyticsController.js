@@ -36,13 +36,11 @@ const getRevenueAnalytics = async (req, res) => {
     const { 
       startDate = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
       endDate = new Date(),
-      granularity = 'daily',
-      originalRevenue = 'false'
+      granularity = 'daily'
     } = req.query;
 
     const start = new Date(startDate);
     const end = new Date(endDate);
-    const useOriginalRevenue = originalRevenue === 'true';
 
     // Time series revenue data
     let groupBy;
@@ -93,6 +91,9 @@ const getRevenueAnalytics = async (req, res) => {
         $group: {
           _id: groupBy,
           revenue: { $sum: '$total' },
+          collectedRevenue: {
+            $sum: { $cond: [{ $eq: ['$paymentStatus', 'paid'] }, '$total', 0] }
+          },
           orders: { $sum: 1 },
           averageOrderValue: { $avg: '$total' }
         }
@@ -116,6 +117,9 @@ const getRevenueAnalytics = async (req, res) => {
         $group: {
           _id: '$paymentMethod',
           revenue: { $sum: '$total' },
+          collectedRevenue: {
+            $sum: { $cond: [{ $eq: ['$paymentStatus', 'paid'] }, '$total', 0] }
+          },
           orders: { $sum: 1 }
         }
       }
