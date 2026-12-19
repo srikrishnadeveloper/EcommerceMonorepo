@@ -317,9 +317,12 @@ const Analytics: React.FC = () => {
     // Get product stats
     let totalProducts = 0, lowStockProducts = 0, outOfStockProducts = 0;
     if (productsData) {
-      totalProducts = productsData.totalProducts || productsData.data?.total || 0;
-      lowStockProducts = productsData.lowStockCount || 0;
-      outOfStockProducts = productsData.outOfStockCount || 0;
+      // The stats endpoint nests everything under data — the old top-level
+      // reads were undefined and the fallback read data.total, a field that
+      // never existed, so the console showed zero products forever.
+      totalProducts = productsData.data?.totalProducts || productsData.totalProducts || 0;
+      lowStockProducts = productsData.data?.lowStockCount || productsData.lowStockCount || 0;
+      outOfStockProducts = productsData.data?.outOfStockCount || productsData.outOfStockCount || 0;
     }
 
     return {
