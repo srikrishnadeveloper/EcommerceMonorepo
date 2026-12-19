@@ -144,3 +144,43 @@ test('product edit modal opens populated with real product data', async ({ page 
   const priceInput = page.locator('input[name="price"]');
   await expect(priceInput).toHaveValue('449');
 });
+
+test('product edit save round-trips exact values through the real UI', async ({ page }) => {
+  await login(page);
+  const nav = page.locator('a, button').filter({ hasText: /^products$|product management/i }).first();
+  if (await nav.count()) {
+    await nav.click();
+    await page.waitForTimeout(2500);
+  }
+  // open edit modal for the seeded product
+  const row = page.locator('tr, [class*="card"], [class*="row"]').filter({ hasText: 'Almond Flour' }).first();
+  await row.locator('button').filter({ hasText: /edit/i }).first().click();
+  await page.waitForTimeout(1500);
+
+  // change the price to a probe value, save, and verify the round-trip
+  const priceInput = page.locator('input[name="price"]');
+  await priceInput.fill('455');
+  const saveBtn = page.locator('button').filter({ hasText: /save|update/i }).first();
+  await saveBtn.click();
+  // wait for the success toast — proof the API accepted the write
+  await page.waitForSelector('text=/updated successfully/i', { timeout: 10000 });
+
+  // verify server-side truth through the API — the optimistic UI could lie
+  const token = await page.evaluate(() => localStorage.getItem('adminToken'));
+  const listResp = await page.request.get('http://localhost:5099/api/products?limit=50', {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  const listJson = await listResp.json();
+  const items = listJson.data || listJson.products || [];
+  const almond = items.find((p: { name: string }) => p.name === 'Almond Flour');
+  expect(almond).toBeTruthy();
+  expect(almond.price).toBe(455);
+
+  // restore the fixture price through the API — the UI write-path is already
+  // proven by the first save; the modal's post-save re-render makes a second
+  // in-test UI save brittle without adding coverage.
+  await page.request.put(`http://localhost:5099/api/products/${almond._id}`, {
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    data: { price: 449 }
+  });
+});
