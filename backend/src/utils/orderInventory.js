@@ -350,7 +350,32 @@ async function releaseStaleOrderReservations() {
   return released;
 }
 
+// Release a cancellation's reservation crash-safely. The naive sequence
+// release-then-clear-flag corrupts inventory if the process dies in between:
+// the units are already back in stock while the order still says
+// inventoryReserved, so any later release path (admin cancel, sweep) would
+// restore the same units a second time. Claiming the flag atomically FIRST
+// makes the worst case a missing release that a later pass can still perform
+// — never a double one.
+async function releaseReservationForCancelledOrder(order) {
+  if (!order.inventoryReserved || order.inventoryUpdated) return false;
+  const Order = require('../models/Order');
+  const claim = await Order.findOneAndUpdate(
+    { _id: order._id, inventoryReserved: true },
+    { $set: { inventoryReserved: false }, $unset: { inventoryReservedAt: 1 } }
+  );
+  if (!claim) return false;
+  try {
+    await releaseOrderInventory(order);
+    return true;
+  } catch (error) {
+    console.error(`CRITICAL: order ${order._id} cancellation cleared the reservation flag but inventory release failed — manual reconciliation required:`, error);
+    return false;
+  }
+}
+
 module.exports = {
+  releaseReservationForCancelledOrder,
   reserveOrderInventory,
   consumeOrderInventory,
   restoreConsumedOrderInventory,

@@ -7,7 +7,7 @@ const { generateGuestAccessToken, hashGuestAccessToken, guestAccessTokenMatches 
 const { shippingForSubtotal, parseOrderQuantity, resolveItemUnitPrice } = require('../utils/orderPricing');
 const { buildOrderTrackingPayload } = require('../utils/orderTracking');
 const { validateOrderInventory } = require('../utils/inventory');
-const { createOrderWithInventory, releaseOrderInventory } = require('../utils/orderInventory');
+const { createOrderWithInventory, releaseReservationForCancelledOrder } = require('../utils/orderInventory');
 const { isNonEmptyString, isObjectIdString } = require('../utils/inputValidation');
 const { redeemCoupon, releaseRedemption, releaseRedemptionForOrder } = require('../utils/coupons');
 const { notifyOwner } = require('../utils/ownerNotify');
@@ -506,11 +506,7 @@ const cancelMyOrder = async (req, res) => {
       }
       return res.status(400).json({ success: false, message: 'This order can no longer be cancelled — it is already being processed or a payment is being verified' });
     }
-    if (order.inventoryReserved && !order.inventoryUpdated) {
-      await releaseOrderInventory(order);
-      order.inventoryReserved = false;
-      await order.save();
-    }
+    await releaseReservationForCancelledOrder(order);
     await releaseRedemptionForOrder(order);
     // Confirmation email — a cancellation with no written record leaves the
     // customer unsure whether the click worked. Fire-and-forget: email failure
@@ -560,11 +556,7 @@ const cancelGuestOrder = async (req, res) => {
     if (!order) {
       return res.status(400).json({ success: false, message: 'This order can no longer be cancelled — a payment is being verified or it is already being processed' });
     }
-    if (order.inventoryReserved && !order.inventoryUpdated) {
-      await releaseOrderInventory(order);
-      order.inventoryReserved = false;
-      await order.save();
-    }
+    await releaseReservationForCancelledOrder(order);
     await releaseRedemptionForOrder(order);
     try {
       const { sendOrderCancellationEmail } = require('../utils/orderEmails');
