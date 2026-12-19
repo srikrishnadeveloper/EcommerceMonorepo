@@ -38,7 +38,7 @@ interface CustomersApiData { topCustomers?: TopCustomer[]; totalCustomers?: numb
 interface DashboardApiData {
   products?: { topSellingProducts?: TopSellingProduct[] };
   customers?: { totalActiveCustomers?: number; totalCustomers?: number; newCustomers?: number; returningCustomers?: number };
-  revenue?: { totalRevenue?: number; revenueGrowth?: number; averageOrderValue?: number; orderGrowth?: number; totalOrders?: number };
+  revenue?: { totalRevenue?: number; collectedRevenue?: number; revenueGrowth?: number | null; averageOrderValue?: number; orderGrowth?: number | null; totalOrders?: number };
   orders?: { totalOrders?: number; statusDistribution?: Record<string, number> };
   conversion?: { conversionRate?: number; totalUsers?: number };
 }
@@ -48,9 +48,10 @@ interface TooltipPayloadEntry { name?: string; value?: number; color?: string; d
 interface AnalyticsMetrics {
   revenue: {
     totalRevenue: number;
-    revenueGrowth: number;
+    collectedRevenue: number;
+    revenueGrowth: number | null;
     averageOrderValue: number;
-    orderGrowth: number;
+    orderGrowth: number | null;
     projectedRevenue: number;
   };
   orders: {
@@ -230,7 +231,7 @@ const Analytics: React.FC = () => {
 
   // Empty metrics for when no data is available
   const getEmptyMetrics = (): AnalyticsMetrics => ({
-    revenue: { totalRevenue: 0, revenueGrowth: 0, averageOrderValue: 0, orderGrowth: 0, projectedRevenue: 0 },
+    revenue: { totalRevenue: 0, collectedRevenue: 0, revenueGrowth: null, averageOrderValue: 0, orderGrowth: null, projectedRevenue: 0 },
     orders: { totalOrders: 0, statusDistribution: {}, conversionRate: 0, abandonedCarts: 0 },
     customers: { totalCustomers: 0, newCustomers: 0, returningCustomers: 0, customerGrowth: 0 },
     products: { totalProducts: 0, lowStockProducts: 0, outOfStockProducts: 0, topSellingProducts: [] },
@@ -325,9 +326,10 @@ const Analytics: React.FC = () => {
     return {
       revenue: {
         totalRevenue: dashboardData?.revenue?.totalRevenue || 0,
-        revenueGrowth: Math.round((dashboardData?.revenue?.revenueGrowth || 0) * 10) / 10,
+        collectedRevenue: dashboardData?.revenue?.collectedRevenue ?? 0,
+        revenueGrowth: dashboardData?.revenue?.revenueGrowth != null ? Math.round(dashboardData.revenue.revenueGrowth * 10) / 10 : null,
         averageOrderValue: dashboardData?.revenue?.averageOrderValue || 0,
-        orderGrowth: Math.round((dashboardData?.revenue?.orderGrowth || 0) * 10) / 10,
+        orderGrowth: dashboardData?.revenue?.orderGrowth != null ? Math.round(dashboardData.revenue.orderGrowth * 10) / 10 : null,
         projectedRevenue: 0  // removed fabrication: was totalRevenue*1.1 — a fake forecast; never displayed, now gone entirely
       },
       orders: {
@@ -417,7 +419,7 @@ const Analytics: React.FC = () => {
   if (!metrics) return null;
 
   // Safe defaults for all nested properties
-  const revenue = metrics.revenue || { totalRevenue: 0, revenueGrowth: 0, averageOrderValue: 0, orderGrowth: 0, projectedRevenue: 0 };
+  const revenue = metrics.revenue || { totalRevenue: 0, collectedRevenue: 0, revenueGrowth: null, averageOrderValue: 0, orderGrowth: null, projectedRevenue: 0 };
   const orders = metrics.orders || { totalOrders: 0, statusDistribution: {}, conversionRate: 0, abandonedCarts: 0 };
   const products = metrics.products || { totalProducts: 0, lowStockProducts: 0, outOfStockProducts: 0, topSellingProducts: [] };
   const revenueByDay = metrics.revenueByDay || [];
@@ -512,7 +514,8 @@ const Analytics: React.FC = () => {
             <IndianRupee className="h-5 w-5 opacity-80" />
           </div>
           <p className="text-2xl font-bold">{formatCurrency(revenue.totalRevenue)}</p>
-          <p className="text-xs opacity-80 mt-1">Total Revenue</p>
+          <p className="text-xs opacity-80 mt-1">Order Value</p>
+          <p className="text-[10px] opacity-70 mt-0.5">{formatCurrency(revenue.collectedRevenue ?? 0)} collected — rest pending verification, COD, or unpaid</p>
         </div>
 
         <div className="bg-gradient-to-br from-green-600 to-green-700 rounded-xl p-4 text-white">

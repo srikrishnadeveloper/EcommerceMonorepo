@@ -107,6 +107,11 @@ class AnalyticsService {
         $group: {
           _id: null,
           totalRevenue: { $sum: originalRevenue ? { $sum: '$items.itemTotal' } : '$total' },
+          collectedRevenue: {
+            $sum: {
+              $cond: [{ $eq: ['$paymentStatus', 'paid'] }, '$total', 0]
+            }
+          },
           totalOrders: { $sum: 1 },
           averageOrderValue: { $avg: originalRevenue ? { $avg: '$items.itemTotal' } : '$total' },
           totalShipping: { $sum: '$shipping' },
@@ -146,21 +151,23 @@ class AnalyticsService {
       }
     ]);
 
-    const current = result || { totalRevenue: 0, totalOrders: 0, averageOrderValue: 0, totalShipping: 0, totalRefunds: 0 };
+    const current = result || { totalRevenue: 0, collectedRevenue: 0, totalOrders: 0, averageOrderValue: 0, totalShipping: 0, totalRefunds: 0 };
     const previous = prevResult || { totalRevenue: 0, totalOrders: 0 };
 
     return {
       totalRevenue: current.totalRevenue,
+      collectedRevenue: current.collectedRevenue,
       totalOrders: current.totalOrders,
       averageOrderValue: current.averageOrderValue || 0,
       totalShipping: current.totalShipping,
       totalRefunds: current.totalRefunds,
+      // null-honest: no prior-period baseline means growth is unknowable, not zero
       revenueGrowth: previous.totalRevenue > 0 
         ? ((current.totalRevenue - previous.totalRevenue) / previous.totalRevenue) * 100 
-        : 0,
+        : null,
       orderGrowth: previous.totalOrders > 0 
         ? ((current.totalOrders - previous.totalOrders) / previous.totalOrders) * 100 
-        : 0
+        : null
     };
   }
 
