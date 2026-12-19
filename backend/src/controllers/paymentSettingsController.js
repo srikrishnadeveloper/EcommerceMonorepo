@@ -286,16 +286,26 @@ const submitUPITransaction = async (req, res) => {
 // @access  Private/Admin
 const getPendingVerifications = async (req, res) => {
   try {
-    const orders = await Order.find({
+    // Cancelled orders with unverified payments are excluded from the actionable
+    // queue: they can never be verified (verification refuses them), so listing
+    // them as "pending" makes operators click through dead rows. They are counted
+    // and disclosed so nothing is silently hidden — the full record stays in
+    // Order Management either way.
+    const baseQuery = {
       'paymentInfo.method': 'manual_upi',
       'paymentInfo.status': 'pending_verification'
-    })
-    .populate('user', 'name email')
-    .sort({ 'paymentInfo.upiSubmittedAt': -1 });
-    
+    };
+    const [orders, cancelledCount] = await Promise.all([
+      Order.find({ ...baseQuery, status: { $ne: 'cancelled' } })
+        .populate('user', 'name email')
+        .sort({ 'paymentInfo.upiSubmittedAt': -1 }),
+      Order.countDocuments({ ...baseQuery, status: 'cancelled' })
+    ]);
+
     res.status(200).json({
       success: true,
       count: orders.length,
+      cancelledCount,
       data: orders
     });
   } catch (error) {

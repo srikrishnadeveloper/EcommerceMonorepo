@@ -66,6 +66,7 @@ const PaymentManagement: React.FC = () => {
     razorpayConfigured: false
   });
   const [pendingOrders, setPendingOrders] = useState<PendingOrder[]>([]);
+  const [cancelledPendingCount, setCancelledPendingCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [uploadingQR, setUploadingQR] = useState(false);
@@ -100,6 +101,7 @@ const PaymentManagement: React.FC = () => {
       const pendingData = await pendingRes.json();
       if (pendingData.success) {
         setPendingOrders(pendingData.data);
+        setCancelledPendingCount(pendingData.cancelledCount || 0);
       }
     } catch (error) {
       console.error('Error loading payment settings:', error);
@@ -249,7 +251,9 @@ const PaymentManagement: React.FC = () => {
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleString('en-IN', {
+    const d = new Date(dateString);
+    if (!dateString || isNaN(d.getTime())) return 'date unknown';
+    return d.toLocaleString('en-IN', {
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -536,9 +540,19 @@ const PaymentManagement: React.FC = () => {
             <CheckCircle className="h-12 w-12 text-green-500 mx-auto mb-3" />
             <p className="text-muted-foreground">No pending verifications</p>
             <p className="text-sm text-muted-foreground">All UPI payments have been verified</p>
+            {cancelledPendingCount > 0 && (
+              <p className="text-xs text-muted-foreground mt-2">
+                {cancelledPendingCount} cancelled order(s) had unverified payments and cannot be verified — see Order Management for their records.
+              </p>
+            )}
           </div>
         ) : (
           <div className="space-y-4">
+            {cancelledPendingCount > 0 && (
+              <p className="text-xs text-muted-foreground -mb-2">
+                {cancelledPendingCount} additional cancelled order(s) with unverified payments are not shown — they can never be verified. Their records remain in Order Management.
+              </p>
+            )}
             {pendingOrders.map((order) => (
               <div
                 key={order._id}
