@@ -28,7 +28,10 @@ async function seed() {
   // Category first — products require a categoryId.
   const category = await Category.findOneAndUpdate(
     { name: 'E2E Fixtures' },
-    { $setOnInsert: { name: 'E2E Fixtures', description: 'Fixture category for end-to-end tests' } },
+    // slug must be explicit: upserts bypass the model's slug-generating
+    // pre-save hook, and the unique slug index otherwise collides on null
+    // against any other hook-bypassed category (CI red 2026-12-19).
+    { $setOnInsert: { name: 'E2E Fixtures', slug: 'e2e-fixtures', description: 'Fixture category for end-to-end tests' } },
     { upsert: true, new: true }
   );
 
