@@ -11,16 +11,37 @@ const BASE = process.env.E2E_API_URL || 'http://localhost:5099/api';
 const RUN_IP = `10.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}`;
 
 async function api(path, { method = 'GET', token, body, raw } = {}) {
-  const r = await fetch(`${BASE}${path}`, {
-    method,
-    headers: {
-      'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      'x-forwarded-for': `${RUN_IP}, 127.0.0.1`,
-      'x-vercel-forwarded-for': RUN_IP,
-    },
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  // Connection-level failures (`fetch failed`) in CI are boot-order artifacts:
+  // this file's tests execute within milliseconds of the runner spawning every
+  // file's worker at once, and the exact refusal mode is invisible without the
+  // undici cause. Retry transient network failures briefly and surface the
+  // underlying cause when they persist — the behavior under test is CSV
+  // neutralization, not connection timing.
+  let r;
+  let lastError;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      r = await fetch(`${BASE}${path}`, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          'x-forwarded-for': `${RUN_IP}, 127.0.0.1`,
+          'x-vercel-forwarded-for': RUN_IP,
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      lastError = undefined;
+      break;
+    } catch (error) {
+      lastError = error;
+      await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+    }
+  }
+  if (!r) {
+    const cause = lastError?.cause ? ` (cause: ${lastError.cause.code || lastError.cause.message || lastError.cause})` : '';
+    throw new Error(`API unreachable at ${BASE}${path}: ${lastError?.message}${cause}`);
+  }
   if (raw) return { status: r.status, text: await r.text() };
   return { status: r.status, json: await r.json().catch(() => ({})) };
 }
