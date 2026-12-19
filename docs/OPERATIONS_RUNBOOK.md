@@ -104,6 +104,18 @@ NEXT redeploy lands these fixes, do exactly two things:
    Expect it to report most existing users backfilled; new registrations stamp
    themselves from then on.
 
+### Category denormalization repair
+
+If admin product cards ever render raw hex strings instead of category names
+(legacy seed data stored the id in the denormalized display field):
+
+```
+DATABASE=<prod mongo uri> node scripts/repair-category-denormalization.js
+```
+
+Idempotent; `--dry` reports without writing. Verified on the harness:
+5 polluted rows repaired, second pass clean.
+
 2. **Verify the growth machinery honestly:** without `SENDGRID_API_KEY` every
    email send no-ops (by design — the startup log warns about it) and the
    utilities now log `attempted` vs `sent` separately. If logs ever show
