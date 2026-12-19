@@ -177,3 +177,24 @@ scrubbing: password hashes, reset tokens, OTPs and guest-access-token hashes
 are never exported). Older backups are plain JSON: ObjectIds and Dates are
 strings there and need manual type revival before import — treat legacy
 restores as a careful manual operation, not a script run.
+
+
+## URGENT — default-admin credential exposure (2026-12-19)
+
+The old `createSuperAdmin.js` carried committed credentials
+`superadmin`/`Admin@12345` and this repository is PUBLIC. On 2026-12-19 a
+login probe against the production backend succeeded with those exact
+credentials — the live store admin was open to anyone on the internet.
+
+Immediate required actions (operator):
+1. Log into the admin hub and change the superadmin password NOW.
+2. Review the admin activity log for logins you don't recognize
+   (lastLogin timestamps, bulk-email sends, settings changes).
+3. If anything looks wrong, rotate JWT_SECRET as well (invalidates all
+   sessions) and check the admins collection for added accounts.
+
+Preventive fixes already in place: the script now generates a random one-time
+password per run (printed once at creation). No other committed credentials
+exist in the repo (audited: JWT has no fallback, no mongo URIs in history,
+config.env never committed). The e2e fixture's plaintext personal password was
+scrubbed the same day — rotate it too if real.
