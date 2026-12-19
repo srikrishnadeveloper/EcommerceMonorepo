@@ -16,7 +16,7 @@ const isNonEmptyString = (value, maxLength = 1000) => (
   typeof value === 'string' && value.trim().length > 0 && value.length <= maxLength
 );
 
-const isValidEmail = (value) => typeof value === 'string' && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+const { isValidEmail } = require('../utils/inputValidation');
 
 
 function normalizeRecipients(recipients) {

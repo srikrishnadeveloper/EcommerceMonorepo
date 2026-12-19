@@ -1,4 +1,5 @@
 const User = require('../models/User');
+const { isValidEmail } = require('../utils/inputValidation');
 const PendingVerification = require('../models/PendingVerification');
 const UserTokenBlacklist = require('../models/UserTokenBlacklist');
 const jwt = require('jsonwebtoken');
@@ -627,7 +628,7 @@ const updateMe = async (req, res) => {
     }
 
     const normalizedEmail = email ? email.trim().toLowerCase() : undefined;
-    if (normalizedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    if (normalizedEmail && !isValidEmail(normalizedEmail)) {
       return res.status(400).json({
         success: false,
         message: 'Please provide a valid email address'

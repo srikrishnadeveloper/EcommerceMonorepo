@@ -1,4 +1,5 @@
 const NewsletterSubscription = require('../models/NewsletterSubscription');
+const { isValidEmail } = require('../utils/inputValidation');
 const { notifyOwner } = require('../utils/ownerNotify');
 
 // Public newsletter signup. The previous frontend simulated success with a
@@ -7,7 +8,7 @@ const { notifyOwner } = require('../utils/ownerNotify');
 exports.subscribe = async (req, res) => {
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+    if (!email || !isValidEmail(email)) {
       return res.status(400).json({ success: false, message: 'Please provide a valid email address' });
     }
     try {

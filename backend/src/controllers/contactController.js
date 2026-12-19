@@ -1,4 +1,5 @@
 const ContactInquiry = require('../models/ContactInquiry');
+const { isValidEmail } = require('../utils/inputValidation');
 const mongoose = require('mongoose');
 const { notifyOwner } = require('../utils/ownerNotify');
 const { escapeHtml } = require('../utils/htmlEscape');
@@ -48,7 +49,7 @@ exports.submitInquiry = async (req, res) => {
     if (cleanName.length > 120 || cleanEmail.length > 254 || cleanPhone.length > 40 || cleanMessage.length > 5000) {
       return res.status(400).json({ success: false, message: 'One or more fields are too long' });
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    if (!isValidEmail(cleanEmail)) {
       return res.status(400).json({ success: false, message: 'Please provide a valid email address' });
     }
 

@@ -1274,7 +1274,7 @@ const recoverGuestOrderAccess = async (req, res) => {
   try {
     const email = String(req.body?.email || '').trim().toLowerCase();
     const orderRef = String(req.body?.orderId || '').trim().toLowerCase();
-    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^[a-f0-9]{6,24}$/i.test(orderRef)) {
+    if (!email || !isValidEmail(email) || !/^[a-f0-9]{6,24}$/i.test(orderRef)) {
       return res.status(200).json(uniform);
     }
 

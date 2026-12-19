@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 const Product = require('../models/Product');
 const BackInStockSubscription = require('../models/BackInStockSubscription');
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const { isValidEmail } = require('../utils/inputValidation');
 
 // @route   POST /api/back-in-stock
 // @desc    Subscribe an email for a one-shot restock notification
@@ -15,7 +15,7 @@ exports.subscribeBackInStock = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid product' });
     }
     const normalized = String(email || '').trim().toLowerCase();
-    if (!EMAIL_RE.test(normalized) || normalized.length > 254) {
+    if (!isValidEmail(normalized)) {
       return res.status(400).json({ success: false, message: 'Enter a valid email address' });
     }
 
