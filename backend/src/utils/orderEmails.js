@@ -47,6 +47,23 @@ const getSiteBranding = async () => {
   };
 };
 
+// Storefront link resolution. Buttons in customer emails must never be dead
+// href="#" placeholders: a customer who clicks and lands nowhere trusts the
+// store less than one who never saw the button, so every CTA either carries a
+// real URL or is omitted entirely.
+const storefrontBaseUrl = () => (process.env.STOREFRONT_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '');
+
+const storefrontTrackingUrl = (order) => {
+  const base = storefrontBaseUrl();
+  return base ? `${base}/order-tracking/${order._id}` : '';
+};
+
+const storefrontProductUrl = (productRef) => {
+  const base = storefrontBaseUrl();
+  const id = String(productRef?._id || productRef || '');
+  return base && id ? `${base}/product/${id}` : '';
+};
+
 // Order confirmation email
 const sendOrderConfirmationEmail = async (user, order, options = {}) => {
   const branding = await getSiteBranding();
@@ -188,12 +205,14 @@ const sendOrderConfirmationEmail = async (user, order, options = {}) => {
               We're preparing your order for shipment. You'll receive an email with tracking information once your order is on its way.
             </p>
             <div style="margin: 20px 0;">
-              <a href="#" style="background: rgba(255,255,255,0.2); color: white; padding: 12px 25px; text-decoration: none; border-radius: 25px; font-weight: 500; display: inline-block; margin: 0 10px;">
+              ${(options.trackingUrl || storefrontTrackingUrl(order)) ? `<a href="${escapeHtml(options.trackingUrl || storefrontTrackingUrl(order))}" style="background: rgba(255,255,255,0.2); color: white; padding: 12px 25px; text-decoration: none; border-radius: 25px; font-weight: 500; display: inline-block; margin: 0 10px;">
                 Track Your Order
-              </a>
-              <a href="#" style="background: rgba(255,255,255,0.2); color: white; padding: 12px 25px; text-decoration: none; border-radius: 25px; font-weight: 500; display: inline-block; margin: 0 10px;">
+              </a>` : ''}
+              ${storefrontBaseUrl() ? `<a href="${escapeHtml(storefrontBaseUrl() + '/contact')}" style="background: rgba(255,255,255,0.2); color: white; padding: 12px 25px; text-decoration: none; border-radius: 25px; font-weight: 500; display: inline-block; margin: 0 10px;">
                 Contact Support
-              </a>
+              </a>` : `<a href="mailto:${escapeHtml(branding.supportEmail)}" style="background: rgba(255,255,255,0.2); color: white; padding: 12px 25px; text-decoration: none; border-radius: 25px; font-weight: 500; display: inline-block; margin: 0 10px;">
+                Contact Support
+              </a>`}
             </div>
           </div>
 
@@ -425,7 +444,14 @@ const sendDeliveryConfirmationEmail = async (user, order) => {
         </div>
         
         <p>We hope you love your purchase! Please consider leaving a review to help other customers.</p>
-        <p><a href="#" style="background: ${branding.primaryColor}; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">Leave a Review</a></p>
+        ${(() => {
+          const reviewLinks = (order.items || [])
+            .map((item) => ({ name: item.name || 'your purchase', url: storefrontProductUrl(item.product) }))
+            .filter((entry) => entry.url)
+            .slice(0, 3);
+          if (!reviewLinks.length) return '';
+          return reviewLinks.map((entry) => `<p><a href="${escapeHtml(entry.url)}" style="background: ${branding.primaryColor}; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px; display: inline-block;">Review ${escapeHtml(String(entry.name).slice(0, 40))}</a></p>`).join('');
+        })()}
         
         <p>Thank you for choosing ${branding.companyName}!</p>
       </div>
