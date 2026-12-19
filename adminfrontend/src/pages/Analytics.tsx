@@ -303,7 +303,13 @@ const Analytics: React.FC = () => {
         const customersRes = await authFetch('/admin/customers');
         if (customersRes.ok) {
           const data = await customersRes.json();
-          totalCustomers = data.totalCount || data.total || (Array.isArray(data.data) ? data.data.length : 0) || (Array.isArray(data) ? data.length : 0) || 0;
+          // Read the real shape: data.pagination.totalCustomers. The old chain
+          // fell through to the array length — one PAGE of customers (20)
+          // silently reported as the total customer count.
+          totalCustomers = data?.data?.pagination?.totalCustomers
+            || data.totalCount
+            || data.total
+            || 0;
         }
       } catch { /* ignore */ }
     }
