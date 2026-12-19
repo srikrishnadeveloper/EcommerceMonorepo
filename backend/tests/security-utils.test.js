@@ -38,7 +38,10 @@ test('high-value customer segment uses the order total field', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/bulkEmailController.js'), 'utf8');
-  assert.match(source, /\$match: \{ total: \{ \$gte: 50000 \} \}/);
+  // Lifetime-value definition (see high-value-segment.test.js): the segment sums
+  // the real `total` field per user — the original single-order ₹50,000 bar
+  // matched nobody in a store whose average basket is ~₹560.
+  assert.match(source, /lifetime: \{ \$sum: '\$total' \}/);
   assert.equal(source.includes('totalAmount'), false);
 });
 

@@ -34,6 +34,26 @@ function normalizeRecipients(recipients) {
 }
 
 // Email templates
+// High-value customers are defined by LIFETIME non-cancelled order value, not a
+// single-order threshold: the store's average basket is a few hundred rupees, so
+// the original single-order ₹50,000 bar matched literally no one (verified in the
+// harness: max order ₹1,200) — a marketing segment that never segments anything.
+// Cancelled orders are excluded because refunded/never-collected money is not
+// value received. One shared definition feeds both the count preview and the
+// actual send path — separate aggregations drifting apart would make the
+// displayed count lie about the audience.
+const HIGH_VALUE_LIFETIME_THRESHOLD = Number(process.env.HIGH_VALUE_LIFETIME_THRESHOLD || 5000);
+
+async function highValueUserIds() {
+  const rows = await Order.aggregate([
+    { $match: { status: { $ne: 'cancelled' }, user: { $ne: null } } },
+    { $group: { _id: '$user', lifetime: { $sum: '$total' } } },
+    { $match: { lifetime: { $gte: HIGH_VALUE_LIFETIME_THRESHOLD } } },
+    { $project: { _id: 1 } }
+  ]);
+  return rows.map((r) => r._id);
+}
+
 const emailTemplates = {
   promotional: {
     name: 'Promotional',
@@ -139,11 +159,9 @@ exports.getRecipientGroups = async (req, res) => {
     // Get users with pending orders
     const pendingOrderUsers = await Order.distinct('user', { status: 'pending' });
     
-    // Get users who made purchases above ₹50,000
-    const highValueOrders = await Order.aggregate([
-      { $match: { total: { $gte: 50000 } } },
-      { $group: { _id: '$user' } }
-    ]);
+    // Users whose lifetime non-cancelled order value crosses the threshold —
+    // same shared definition the send path uses.
+    const highValueUsers = await highValueUserIds();
     
     const groups = [
       {
@@ -167,8 +185,8 @@ exports.getRecipientGroups = async (req, res) => {
       {
         id: 'high_value',
         name: 'High-Value Customers',
-        description: 'Customers with orders above ₹50,000',
-        count: highValueOrders.length
+        description: `Customers whose lifetime order value exceeds ₹${HIGH_VALUE_LIFETIME_THRESHOLD.toLocaleString('en-IN')} (cancelled orders excluded)`,
+        count: highValueUsers.length
       },
       {
         id: 'newsletter',
@@ -291,11 +309,7 @@ exports.sendBulkEmail = async (req, res) => {
         }
         
         case 'high_value': {
-          const hvOrders = await Order.aggregate([
-            { $match: { total: { $gte: 50000 } } },
-            { $group: { _id: '$user' } }
-          ]);
-          userQuery._id = { $in: hvOrders.map(o => o._id) };
+          userQuery._id = { $in: await highValueUserIds() };
           break;
         }
         
