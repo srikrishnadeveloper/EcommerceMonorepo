@@ -50,6 +50,17 @@ test.describe('Checkout flow (real design)', () => {
   });
 
   test('full money path: real order reaches the database', async ({ page, request }) => {
+    // Network evidence: when this fails in CI the difference between
+    // "order POST never fired", "4xx/5xx refusal" and "hung request" decides
+    // the fix — capture it in the test output instead of guessing.
+    page.on('response', (res) => {
+      if (res.url().includes('/api/orders') || res.url().includes('/api/payments')) {
+        console.log(`NET ${res.request().method()} ${res.url()} -> ${res.status()}`);
+      }
+    });
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') console.log('BROWSER-ERROR:', msg.text().slice(0, 200));
+    });
     await addInStockProductToCart(page);
     await page.goto('/checkout');
     await page.waitForLoadState('networkidle');

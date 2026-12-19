@@ -248,7 +248,10 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: playwright-failures
-          path: frontend/test-results/
+          path: |
+            frontend/test-results/
+            /tmp/e2e-backend.log
+            /tmp/e2e-vite.log
           retention-days: 7
 
   # -------------------------------------------------------------------------
