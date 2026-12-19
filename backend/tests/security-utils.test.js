@@ -494,7 +494,7 @@ test('direct pending shipment reserves legacy inventory before consumption', () 
   const path = require('node:path');
   const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/adminOrderController.js'), 'utf8');
   assert.match(source, /\(status === 'processing' \|\| status === 'shipped'\) && oldStatus === 'pending' && !order\.inventoryReserved/);
-  assert.equal((source.match(/order\.inventoryReservedAt = new Date\(\)/g) || []).length >= 2, true);
+  assert.equal((source.match(/order\.inventoryReservedAt = (order\.inventoryReservedAt \|\| )?new Date\(\)/g) || []).length >= 2, true);
 });
 
 

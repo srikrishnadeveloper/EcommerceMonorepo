@@ -10,7 +10,6 @@ const { shippingForSubtotal } = require('../utils/orderPricing');
 const { OWNER_TZ, ownerLocalDaysAgo } = require('../utils/localDate');
 const { orderRecipient } = require('../utils/orderRecipient');
 const {
-  reserveOrderInventory,
   consumeReservationForFulfilledOrder,
   releaseReservationForCancelledOrder,
   restoreConsumedForCancelledOrder,
@@ -344,7 +343,10 @@ const updateOrderStatus = async (req, res) => {
       // A failed reservation blocks the transition so an oversold order cannot
       // silently enter fulfillment.
       try {
-        await reserveOrderInventory(order);
+        // Claim-first reservation: reserving before flagging means a mid-crash
+        // leaves the units locked with the flag unset — the sweeper ignores
+        // such orders and the stock leaks forever (and a retry double-locks).
+        await ensureProcessingReservation(order);
       } catch (inventoryError) {
         await revertTransitionClaim();
         return res.status(409).json({
@@ -353,7 +355,7 @@ const updateOrderStatus = async (req, res) => {
         });
       }
       order.inventoryReserved = true;
-      order.inventoryReservedAt = new Date();
+      order.inventoryReservedAt = order.inventoryReservedAt || new Date();
     }
 
     if (status === 'processing' && order.paymentReconciliation?.required) {
@@ -798,9 +800,9 @@ const bulkUpdateStatus = async (req, res) => {
         }
 
         if ((status === 'processing' || status === 'shipped') && oldStatus === 'pending' && !order.inventoryReserved) {
-          await reserveOrderInventory(order);
+          await ensureProcessingReservation(order);
           order.inventoryReserved = true;
-          order.inventoryReservedAt = new Date();
+          order.inventoryReservedAt = order.inventoryReservedAt || new Date();
         }
 
         if ((status === 'shipped' && oldStatus === 'processing') || (status === 'shipped' && oldStatus === 'pending')) {
