@@ -464,7 +464,7 @@ const Analytics: React.FC = () => {
               placeholder="Start Date"
               style={{ colorScheme: 'dark' }}
             />
-            <span className="text-gray-500 text-sm">to</span>
+            <span className="text-gray-300 text-sm">to</span>
             <input
               type="date"
               value={customEndDate}
@@ -533,7 +533,7 @@ const Analytics: React.FC = () => {
         <div className="lg:col-span-2 bg-gray-800 rounded-xl border border-gray-700 p-6">
           <div className="flex items-center justify-between mb-6">
             <div>
-              <h3 className="text-lg font-semibold text-white">Revenue Overview</h3>
+              <h2 className="text-lg font-semibold text-white">Revenue Overview</h2>
               <p className="text-sm text-gray-400">Daily revenue and orders trend</p>
             </div>
             <div className="flex items-center gap-2">
@@ -542,7 +542,7 @@ const Analytics: React.FC = () => {
                   key={type}
                   onClick={() => setChartType(type)}
                   className={`px-3 py-1.5 text-xs rounded-md capitalize transition-colors ${
-                    chartType === type ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-400 hover:text-white'
+                    chartType === type ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:text-white'
                   }`}
                 >
                   {type}
@@ -607,7 +607,7 @@ const Analytics: React.FC = () => {
         </div>
 
         <div className="bg-gray-800 rounded-xl border border-gray-700 p-6">
-          <h3 className="text-lg font-semibold text-white mb-2">Order Status</h3>
+          <h2 className="text-lg font-semibold text-white mb-2">Order Status</h2>
           <p className="text-sm text-gray-400 mb-4">Distribution by status</p>
           
           {orderStatusData.length === 0 ? (
