@@ -87,11 +87,12 @@ test('live: concurrent refunds on one order — exactly one succeeds, ledger nev
     const results = await Promise.all([fire(), fire(), fire()]);
     const statuses = results.map((r) => r.status).sort();
     const successes = statuses.filter((s) => s === 200).length;
-    assert.ok(successes <= 1, `at most one concurrent refund may succeed — got ${successes} (statuses ${statuses})`);
+    // EXACTLY one — at-most-one passes vacuously when the refund endpoint is broken
+    assert.equal(successes, 1, `exactly one concurrent refund must succeed — got ${successes} (statuses ${statuses})`);
 
     const final = await Order.findById(order._id).lean();
     const refunded = final.refundInfo?.totalRefundedAmount || 0;
-    assert.ok(refunded <= 100, `ledger must never overdraw the order total — got ${refunded}`);
+    assert.equal(refunded, 60, `exactly one 60-unit refund may land — got ${refunded} (upper bound 100 is the overdraw line)`);
 
     // the lock must be released afterwards — a follow-up refund path is open
     assert.ok(!final.refundLockUntil || new Date(final.refundLockUntil) < new Date(Date.now() + 4 * 60 * 1000), 'lock released or near-expiry');
