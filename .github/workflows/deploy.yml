@@ -282,6 +282,13 @@ jobs:
           E2E_API_ORIGIN: http://localhost:5099
         run: npx playwright test --reporter=line
 
+      - name: Install admin playwright chromium
+        working-directory: ./adminfrontend
+        # browser revisions are playwright-version-specific; the two packages
+        # version-drifting apart silently broke this suite once (v1259 vs v1260
+        # mismatch, 2026-12-19) — installing per-package keeps them independent.
+        run: npx playwright install chromium --with-deps
+
       - name: Run admin playwright suite
         working-directory: ./adminfrontend
         run: npx playwright test --reporter=line
