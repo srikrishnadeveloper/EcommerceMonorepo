@@ -72,9 +72,30 @@ const updatePaymentSettings = async (req, res) => {
     }
     
     if (upiSettings) {
+      // Validate the UPI ID format when one is being set — this is the
+      // money-in path: a typo'd ID means customer payments go nowhere (or
+      // worse, to a wrong account) with no visible error until reconciliation.
+      // UPI VPAs are handle@bankshape: alphanumeric plus .-_ before the @.
+      if (typeof upiSettings.upiId === 'string' && upiSettings.upiId.trim() !== '') {
+        const upiId = upiSettings.upiId.trim();
+        if (!/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z][a-zA-Z0-9]{1,64}$/.test(upiId) || upiId.length > 320) {
+          return res.status(400).json({
+            success: false,
+            message: 'Invalid UPI ID format — expected shape is username@bankhandle (e.g. shop@okhdfcbank). Customer payments depend on this being exactly right.'
+          });
+        }
+        upiSettings.upiId = upiId;
+      }
+      // Only known keys may merge — spreading the raw body would let typos in
+      // key names silently persist junk into the money configuration.
+      const allowedUpiKeys = ['qrCodeImage', 'upiId', 'merchantName', 'instructions'];
+      const cleanUpiSettings = {};
+      for (const key of allowedUpiKeys) {
+        if (upiSettings[key] !== undefined) cleanUpiSettings[key] = upiSettings[key];
+      }
       settings.upiSettings = {
         ...settings.upiSettings,
-        ...upiSettings
+        ...cleanUpiSettings
       };
     }
     
