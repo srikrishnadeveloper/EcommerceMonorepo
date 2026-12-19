@@ -1525,6 +1525,20 @@ const respondToReturn = async (req, res) => {
     // API exposes, so restock happens here; the restocked flag makes the
     // operation idempotent even if the status is flipped back and forth.
     if (status === 'approved' && !order.returnRequest.restocked) {
+      // Claim the restock atomically BEFORE touching inventory: two concurrent
+      // approvals (double-click, two admins) both used to pass the in-memory
+      // flag check and restock the same units TWICE — the document version
+      // conflict only surfaces at order.save(), after the loser's inventory
+      // increments have already been applied. Verified live 2026-12-19.
+      const restockClaimed = await Order.findOneAndUpdate(
+        { _id: order._id, 'returnRequest.restocked': { $ne: true } },
+        { $set: { 'returnRequest.restocked': true } }
+      );
+      if (!restockClaimed) {
+        // Another approval is already restocking (or did) — skip inventory
+        // work entirely but let the status/timeline update proceed.
+        order.returnRequest.restocked = true;
+      } else {
       for (const item of order.items) {
         try {
           const product = await Product.findById(item.product);
@@ -1547,6 +1561,7 @@ const respondToReturn = async (req, res) => {
         }
       }
       order.returnRequest.restocked = true;
+      }
     }
 
     // Add to timeline
