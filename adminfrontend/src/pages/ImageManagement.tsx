@@ -3,6 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import toast from 'react-hot-toast';
+import { copyTextToClipboard } from '../utils/clipboard';
 import {
   Upload,
   Trash2,
@@ -209,8 +210,13 @@ const ImageManagement: React.FC = () => {
   };
 
   const copyToClipboard = (path: string) => {
-    navigator.clipboard.writeText(path);
-    toast.success('Path copied to clipboard');
+    copyTextToClipboard(path).then((ok) => {
+      if (!ok) {
+        toast.error('Copy failed — the browser refused clipboard access');
+        return;
+      }
+      toast.success('Path copied to clipboard');
+    });
   };
 
   const formatFileSize = (bytes: number) => {

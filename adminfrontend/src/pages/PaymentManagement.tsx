@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { Button } from '../components/ui/button';
 import toast from 'react-hot-toast';
 import ImageSelectorModal from '../components/modals/ImageSelectorModal';
+import { copyTextToClipboard } from '../utils/clipboard';
 import {
   CreditCard,
   QrCode,
@@ -245,9 +246,11 @@ const PaymentManagement: React.FC = () => {
   };
 
   const copyToClipboard = (text: string, id: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2000);
+    copyTextToClipboard(text).then((ok) => {
+      if (!ok) return; // no celebration — the copied indicator simply never sets
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    });
   };
 
   const formatDate = (dateString: string) => {

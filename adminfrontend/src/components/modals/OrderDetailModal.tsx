@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Button } from '../ui/button';
 import toast from 'react-hot-toast';
 import { getImageUrl } from '../../utils/imageUrl';
+import { copyTextToClipboard } from '../../utils/clipboard';
 import {
   X,
   User,
@@ -343,8 +344,13 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
   // Copy tracking number to clipboard
   const copyTrackingNumber = () => {
     if (order.shippingInfo?.trackingNumber) {
-      navigator.clipboard.writeText(order.shippingInfo.trackingNumber);
-      toast.success('Tracking number copied to clipboard');
+      copyTextToClipboard(order.shippingInfo.trackingNumber).then((ok) => {
+        if (!ok) {
+          toast.error('Copy failed — the browser refused clipboard access');
+          return;
+        }
+        toast.success('Tracking number copied to clipboard');
+      });
     }
   };
 

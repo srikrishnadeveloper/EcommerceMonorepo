@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import QRCode from 'qrcode';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { getGuestOrderToken, storeGuestOrderToken } from '../utils/guestOrder';
+import { copyTextToClipboard } from '../utils/clipboard';
 
 const UPIPaymentPage: React.FC = () => {
   const navigate = useNavigate();
@@ -103,9 +104,14 @@ const UPIPaymentPage: React.FC = () => {
 
   const copyUpiId = () => {
     if (upiSettings?.upiId) {
-      navigator.clipboard.writeText(upiSettings.upiId);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      // Money-path honesty: a failed clipboard write must never show the
+      // copied state — the customer would paste stale content into their
+      // payment app and the money would go somewhere else entirely.
+      copyTextToClipboard(upiSettings.upiId).then((ok) => {
+        if (!ok) return;
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      });
     }
   };
 
