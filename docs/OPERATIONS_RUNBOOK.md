@@ -20,11 +20,15 @@ Atlas M0 (free tier) has **no automated backups** — without this pipeline one 
 - `BACKUP_DATABASE_URI` — the production MongoDB connection string (same one Render uses)
 - `BACKUP_ENCRYPTION_KEY` — any long random passphrase; store it somewhere safe offline too
 
-**To restore:** download the latest artifact (Actions → Database backup → pick a run), then:
+**To restore:** download the latest artifact (Actions → Database backup → pick a run), decrypt, then use the strict restore script:
 ```
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass pass:"<key>" -in backup-YYYYMMDD.tar.gz.enc | tar xzf -
+cd backend
+DATABASE=<target mongo uri> node scripts/restore-mongo.js <extracted backup dir>
 ```
-Each `<collection>.json` is a plain array you can inspect or reinsert with `mongoimport` / a script. Verify `manifest.json` collection counts look sane before trusting a backup.
+The exports are EJSON (`format: ejson-v1` in `manifest.json`) — ObjectIds and Dates revive exactly. `restore-mongo.js` refuses to write into a non-empty database unless `--force` is passed (restore-into-live is how disasters get worse) and cross-checks inserted counts against the manifest. The round-trip was verified byte-exact on 2026-12-18. Verify `manifest.json` collection counts look sane before trusting a backup.
+
+**Verifying backups are actually running:** the workflow skips cleanly when the secrets are missing — check any run's summary page for the `BACKUPS NOT RUNNING` banner. If there is no banner and an artifact named `mongo-backup-*` is attached, backups are real. (Before 2026-12-19 the skip was silent — weeks of green runs backed up nothing.)
 
 ## The money loop
 
