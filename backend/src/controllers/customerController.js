@@ -551,6 +551,7 @@ const getCustomerStats = async (req, res) => {
 
     // Get revenue statistics
     const revenueStats = await Order.aggregate([
+      { $match: { status: { $ne: 'cancelled' } } },
       {
         $group: {
           _id: null,
@@ -565,6 +566,7 @@ const getCustomerStats = async (req, res) => {
 
     // Get top spenders
     const topSpenders = await Order.aggregate([
+      { $match: { status: { $ne: 'cancelled' } } },
       {
         $group: {
           _id: '$user',
@@ -595,6 +597,9 @@ const getCustomerStats = async (req, res) => {
 
     // Calculate repeat customers (customers with more than 1 order)
     const repeatCustomers = await Order.aggregate([
+      // A customer whose orders were all cancelled never actually bought —
+      // they are not evidence of repeat business.
+      { $match: { status: { $ne: 'cancelled' } } },
       {
         $group: {
           _id: '$user',

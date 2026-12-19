@@ -180,7 +180,8 @@ const getAllOrders = async (req, res) => {
     const [statusAgg, paymentAgg, revenueAgg, totalAllOrders] = await Promise.all([
       Order.aggregate([{ $group: { _id: '$status', count: { $sum: 1 } } }]),
       Order.aggregate([{ $group: { _id: '$paymentStatus', count: { $sum: 1 } } }]),
-      Order.aggregate([{ $group: { _id: null, total: { $sum: '$total' } } }]),
+      // Cancelled orders never became revenue — the summary must not count them.
+      Order.aggregate([{ $match: { status: { $ne: 'cancelled' } } }, { $group: { _id: null, total: { $sum: '$total' } } }]),
       Order.countDocuments({}),
     ]);
     const statusCounts = Object.fromEntries(statusAgg.map(row => [row._id, row.count]));
