@@ -1,0 +1,112 @@
+name: Production Staleness Guard
+
+# Why this exists (2026-12-19): the deploy-trigger steps in deploy.yml skip
+# silently when RENDER_API_KEY/service-id secrets are absent, and Render's
+# autoDeploy never took effect on the pre-existing service — so production ran
+# a pre-Dec-16 revision for days while every CI run was green. Green CI was
+# lying. This guard probes the live health endpoint and opens an issue when
+# production demonstrably lags main, so a stale deploy can never be invisible
+# again.
+
+on:
+  schedule:
+    - cron: '17 */6 * * *'   # every 6 hours, odd minute to avoid the rush
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+jobs:
+  staleness-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # the served commit must exist locally for ancestry checks
+
+      - name: Probe production health and compare with main
+        env:
+          HEALTH_URL: https://backend-ghv0.onrender.com/api/health
+        run: |
+          set -e
+          echo "::group::Production probe"
+          body=$(curl -sf --max-time 60 "$HEALTH_URL" || echo '{}')
+          echo "health response: $body"
+          echo "::endgroup::"
+          served=$(echo "$body" | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('commit') or 'UNKNOWN')")
+          head_sha=$(git rev-parse origin/main)
+          echo "served: $served"
+          echo "main:   $head_sha"
+          stale=0
+          reason=""
+          if [ "$served" = "UNKNOWN" ]; then
+            stale=1
+            reason="health response carries no commit/version fields — production predates 073e9be (2026-12-16)"
+          elif [ "$served" != "$head_sha" ]; then
+            # allow lag of a few commits: deploy takes minutes; only flag if the
+            # served commit is not even an ancestor within the last 15 commits
+            if git merge-base --is-ancestor "$served" "$head_sha" 2>/dev/null; then
+              lag=$(git rev-list --count "${served}..${head_sha}" 2>/dev/null || echo 99)
+              if [ "$lag" -gt 5 ]; then stale=1; reason="production is ${lag} commits behind main"; fi
+            else
+              stale=1
+              reason="served commit $served is not an ancestor of main (force-push or wrong repo?)"
+            fi
+          fi
+          echo "stale=$stale" >> "$GITHUB_ENV"
+          echo "reason=$reason" >> "$GITHUB_ENV"
+          echo "served=$served" >> "$GITHUB_ENV"
+          echo "head_sha=$head_sha" >> "$GITHUB_ENV"
+
+      - name: Close stale-warning issue if production recovered
+        if: env.stale == '0'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const issues = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo,
+              state: 'open', labels: 'production-staleness', per_page: 5,
+            });
+            for (const issue of issues.data) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number,
+                body: `Production is serving current main again (health probe confirms commit match). Closing automatically.`,
+              });
+              await github.rest.issues.update({
+                owner: context.repo.owner, repo: context.repo.repo, issue_number: issue.number, state: 'closed',
+              });
+            }
+
+      - name: Open or update staleness issue
+        if: env.stale == '1'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const body = [
+              `**Production backend is stale.**`,
+              ``,
+              `- Reason: ${process.env.reason}`,
+              `- Served commit: \`${process.env.served}\``,
+              `- main: \`${process.env.head_sha}\``,
+              `- Detected: ${new Date().toISOString()}`,
+              ``,
+              `Fix path: Render dashboard → ecommerce backend service → enable auto-deploy (or configure RENDER_API_KEY + RENDER_BACKEND_SERVICE_ID GitHub secrets so deploy.yml can trigger) → manual deploy once → probe /api/health for the commit field.`,
+              ``,
+              `This issue updates itself on each failing probe and closes automatically when production converges.`,
+            ].join('\n');
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner, repo: context.repo.repo,
+              state: 'open', labels: 'production-staleness', per_page: 5,
+            });
+            if (existing.data.length > 0) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: existing.data[0].number, body,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner: context.repo.owner, repo: context.repo.repo,
+                title: 'Production backend is not serving main',
+                body, labels: ['production-staleness'],
+              });
+            }
