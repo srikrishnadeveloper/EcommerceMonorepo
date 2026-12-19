@@ -187,8 +187,13 @@ export const getFeaturedProducts = async (limit = 8) => {
  * @returns {Promise<Array>} Array of products on sale
  */
 export const getOnSaleProducts = async (limit = 8) => {
-  // Get all products and filter for those on sale
-  const response = await apiRequest(`/products`);
+  // Get all products and filter for those on sale.
+  // The endpoint paginates at 10 by default (max 50) — without an explicit
+  // limit the sale section silently filtered only the FIRST PAGE, hiding
+  // every discounted product beyond the first 10 catalog entries. 50 covers
+  // the realistic catalog for this storefront; if it ever outgrows that,
+  // the honest fix is server-side filtering, not silent truncation.
+  const response = await apiRequest(`/products?limit=50`);
   const allProducts = response.data || response || [];
   const productsWithDeals = allProducts.filter(product =>
     product.originalPrice && product.originalPrice > product.price
