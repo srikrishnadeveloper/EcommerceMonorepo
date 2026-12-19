@@ -100,6 +100,24 @@ async function main() {
     fail(`can-review unreachable: ${e.message}`);
   }
 
+  // 5. Marketing unsubscribe endpoint: present in the compliance lineage,
+  // absent before it. An invalid token must yield 400 (never 404 once live).
+  console.log('5. Marketing unsubscribe endpoint');
+  try {
+    const res = await fetch(`${BACKEND}/api/marketing/unsubscribe?e=x@test.com&t=invalid`, {
+      signal: AbortSignal.timeout(20000),
+    });
+    if (res.status === 404) {
+      fail('unsubscribe endpoint missing — compliance lineage not live');
+    } else if (res.status === 400 || res.status === 429) {
+      pass(`unsubscribe endpoint live and rejecting forgeries (${res.status})`);
+    } else {
+      fail(`unsubscribe endpoint unexpected status ${res.status}`);
+    }
+  } catch (e) {
+    fail(`unsubscribe endpoint unreachable: ${e.message}`);
+  }
+
   console.log('');
   if (failures) {
     console.log(`${failures} check(s) failed — production is not fully current.`);
