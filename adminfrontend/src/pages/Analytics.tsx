@@ -76,12 +76,6 @@ interface AnalyticsMetrics {
       revenue: number;
     }>;
   };
-  traffic: {
-    pageViews: number;
-    uniqueVisitors: number;
-    bounceRate: number;
-    avgSessionDuration: number;
-  };
   revenueByDay: Array<{
     date: string;
     revenue: number;
@@ -235,7 +229,6 @@ const Analytics: React.FC = () => {
     orders: { totalOrders: 0, statusDistribution: {}, conversionRate: 0, abandonedCarts: 0 },
     customers: { totalCustomers: 0, newCustomers: 0, returningCustomers: 0, customerGrowth: 0 },
     products: { totalProducts: 0, lowStockProducts: 0, outOfStockProducts: 0, topSellingProducts: [] },
-    traffic: { pageViews: 0, uniqueVisitors: 0, bounceRate: 0, avgSessionDuration: 0 },
     revenueByDay: [],
     revenueByCategory: [],
     recentOrders: [],
@@ -349,12 +342,6 @@ const Analytics: React.FC = () => {
         lowStockProducts,
         outOfStockProducts,
         topSellingProducts
-      },
-      traffic: {
-        pageViews: 0,
-        uniqueVisitors: dashboardData?.conversion?.totalUsers || totalCustomers,
-        bounceRate: 0,
-        avgSessionDuration: 0
       },
       revenueByDay,
       revenueByCategory: [],
