@@ -194,6 +194,14 @@ jobs:
           DATABASE: mongodb://localhost:27017/ecommerce_ci
           PORT: 5099
           NODE_ENV: production
+          # The vite dev server proxies browser requests with Origin
+          # http://localhost:5177 (and changeOrigin rewrites Host, so the
+          # same-origin exemption does not apply). Production mode correctly
+          # excludes dev origins from the CORS fallback — the e2e harness must
+          # opt in explicitly through the designed escape hatch, otherwise
+          # every browser order POST dies as a CORS 500 (root-caused 2026-12-19
+          # from the collected backend log).
+          ALLOWED_ORIGINS: http://localhost:5177
         run: |
           node server.js > /tmp/e2e-backend.log 2>&1 &
           for i in $(seq 1 30); do
