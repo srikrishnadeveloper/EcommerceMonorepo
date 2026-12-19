@@ -222,7 +222,15 @@ const PaymentManagement: React.FC = () => {
       
       const data = await res.json();
       if (data.success) {
-        toast.success(verified ? 'Payment verified! Customer notified.' : 'Payment rejected. Customer notified.');
+        // Honest copy: the backend reports whether the notification email
+        // actually went out (it no-ops silently when SendGrid is unconfigured).
+        const notified = data.emailSent !== false;
+        const base = verified ? 'Payment verified!' : 'Payment rejected.';
+        if (notified) {
+          toast.success(`${base} Customer notified.`);
+        } else {
+          toast.success(`${base} Notification email not sent — check email configuration.`, { duration: 6000 });
+        }
         setSelectedOrder(null);
         setVerificationNotes('');
         loadData(); // Refresh the list

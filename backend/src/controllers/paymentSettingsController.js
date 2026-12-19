@@ -400,21 +400,13 @@ const verifyUPIPayment = async (req, res) => {
       order.paymentInfo.verificationNotes = notes || 'Payment verified';
       order.paymentInfo.paidAt = new Date();
       
-      // Add to timeline
-      order.timeline.push({
-        action: 'Payment Verified',
-        details: `UPI payment verified. Transaction ID: ${escapeHtml(order.paymentInfo.upiTransactionId)}`,
-        performedAt: new Date(),
-        performedBy: req.admin?.username || req.admin?.name || 'Admin',
-        notificationSent: true
-      });
-      
       await order.save();
       // Release the atomic verification claim — assigning undefined on the
       // loaded doc does not unset it in mongoose, so do it explicitly.
       Order.updateOne({ _id: orderId }, { $unset: { paymentVerificationClaim: 1 } }).catch(() => {});
       
       // Send confirmation email to customer
+      let emailResult = null;
       try {
         const orderItems = order.items.map(item => 
           `<tr>
@@ -425,7 +417,7 @@ const verifyUPIPayment = async (req, res) => {
         ).join('');
 
         const customer = orderCustomerContact(order);
-        if (customer.email) await sendEmail({
+        if (customer.email) emailResult = await sendEmail({
           email: customer.email,
           subject: `Order Confirmed - #${order._id.toString().slice(-8).toUpperCase()}`,
           html: `
@@ -478,11 +470,28 @@ const verifyUPIPayment = async (req, res) => {
       } catch (emailError) {
         console.error('Failed to send confirmation email:', emailError);
       }
-      
+
+      // Honest notification accounting: the email layer no-ops (successfully,
+      // without error) when SendGrid is unconfigured, so "notified" must derive
+      // from the send result — never from the attempt. The timeline entry is
+      // written only now that the outcome is known.
+      const emailSent = !!(emailResult && emailResult.success !== false);
+      order.timeline.push({
+        action: 'Payment Verified',
+        details: `UPI payment verified. Transaction ID: ${escapeHtml(order.paymentInfo.upiTransactionId)}`,
+        performedAt: new Date(),
+        performedBy: req.admin?.username || req.admin?.name || 'Admin',
+        notificationSent: emailSent
+      });
+      await order.save();
+
       res.status(200).json({
         success: true,
-        message: 'Payment verified successfully. Order confirmed and customer notified.',
-        data: order
+        message: emailSent
+          ? 'Payment verified successfully. Order confirmed and customer notified.'
+          : 'Payment verified successfully. Order confirmed — notification email not sent (check email configuration).',
+        data: order,
+        emailSent
       });
     } else {
       // Mark payment as failed. The reservation placed at checkout must be
@@ -519,22 +528,14 @@ const verifyUPIPayment = async (req, res) => {
       order.paymentInfo.failureReason = notes || 'Payment verification failed';
       order.paymentInfo.verifiedBy = req.admin?._id || req.admin?.id || null;
       
-      // Add to timeline
-      order.timeline.push({
-        action: 'Payment Rejected',
-        details: notes || 'Payment could not be verified',
-        performedAt: new Date(),
-        performedBy: req.admin?.username || req.admin?.name || 'Admin',
-        notificationSent: true
-      });
-      
       await order.save();
       Order.updateOne({ _id: orderId }, { $unset: { paymentVerificationClaim: 1 } }).catch(() => {});
       
       // Send rejection email to customer
+      let rejectionEmailResult = null;
       try {
         const customer = orderCustomerContact(order);
-        if (customer.email) await sendEmail({
+        if (customer.email) rejectionEmailResult = await sendEmail({
           email: customer.email,
           subject: `Payment Verification Failed - Order #${order._id.toString().slice(-8).toUpperCase()}`,
           html: `
@@ -563,11 +564,25 @@ const verifyUPIPayment = async (req, res) => {
       } catch (emailError) {
         console.error('Failed to send rejection email:', emailError);
       }
-      
+
+      // Same honest accounting as the verification path above.
+      const rejectionEmailSent = !!(rejectionEmailResult && rejectionEmailResult.success !== false);
+      order.timeline.push({
+        action: 'Payment Rejected',
+        details: notes || 'Payment could not be verified',
+        performedAt: new Date(),
+        performedBy: req.admin?.username || req.admin?.name || 'Admin',
+        notificationSent: rejectionEmailSent
+      });
+      await order.save();
+
       res.status(200).json({
         success: true,
-        message: 'Payment rejected. Customer has been notified.',
-        data: order
+        message: rejectionEmailSent
+          ? 'Payment rejected. Customer has been notified.'
+          : 'Payment rejected — notification email not sent (check email configuration).',
+        data: order,
+        emailSent: rejectionEmailSent
       });
     }
   } catch (error) {

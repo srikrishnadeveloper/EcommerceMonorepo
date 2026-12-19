@@ -267,8 +267,27 @@ test('upi verification emails use the supported recipient field', () => {
   const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentSettingsController.js'), 'utf8');
   const mailer = fs.readFileSync(path.resolve(__dirname, '../src/utils/email.js'), 'utf8');
   assert.equal(/sendEmail\(\{\s*to:/.test(source), false);
-  assert.match(source, /if \(customer\.email\) await sendEmail\(\{\s*email: customer\.email/);
+  // recipient field pinned on the honest-accounting form (result captured):
+  assert.match(source, /if \(customer\.email\) emailResult = await sendEmail\(\{\s*email: customer\.email/);
+  assert.match(source, /if \(customer\.email\) rejectionEmailResult = await sendEmail\(\{\s*email: customer\.email/);
   assert.match(mailer, /options\.email \|\| options\.to/);
+});
+
+test('payment verification never claims notification without a successful send', () => {
+  // Regression pin for the honest-accounting restructure (2026-12-19): the
+  // timeline used to be written with notificationSent: true BEFORE the email
+  // was even attempted, and the API message claimed "customer notified"
+  // unconditionally — while the email layer honestly no-ops without SendGrid.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/paymentSettingsController.js'), 'utf8');
+  // no unconditional notificationSent: true may remain in this controller
+  assert.equal(/notificationSent: true/.test(source), false, 'unconditional notificationSent:true returned');
+  // both paths must derive the flag from the captured send result
+  assert.match(source, /notificationSent: emailSent/);
+  assert.match(source, /notificationSent: rejectionEmailSent/);
+  // and the API must expose the outcome so the admin UI can be honest
+  assert.match(source, /emailSent\n?\s*\}\);?/);
 });
 
 test('public product filters bound pagination and escape regex input', () => {
