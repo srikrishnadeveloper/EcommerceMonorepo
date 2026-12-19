@@ -108,19 +108,29 @@ NEXT redeploy lands these fixes, do exactly two things:
    Expect it to report most existing users backfilled; new registrations stamp
    themselves from then on.
 
-### Category denormalization repair
+2. **Backfill product URL slugs (one time):**
+   ```
+   DATABASE="<production mongo uri>" node scripts/backfill-product-slugs.js
+   ```
+   Products created before the slug field existed have ObjectId URLs
+   (`/product/6a4d3ed0...`) instead of readable ones — production catalog
+   verified slug-less 2026-12-19. The frontend already prefers slugs when
+   present, so this is purely a data repair; new products self-slug at
+   creation. Slugs are deliberately not regenerated on rename — they are
+   URL contracts.
 
-If admin product cards ever render raw hex strings instead of category names
-(legacy seed data stored the id in the denormalized display field):
+3. **Category denormalization repair** — only if admin product cards render
+   raw hex strings instead of category names (legacy seed data stored the id
+   in the denormalized display field):
 
-```
-DATABASE=<prod mongo uri> node scripts/repair-category-denormalization.js
-```
+   ```
+   DATABASE=<prod mongo uri> node scripts/repair-category-denormalization.js
+   ```
 
-Idempotent; `--dry` reports without writing. Verified on the harness:
-5 polluted rows repaired, second pass clean.
+   Idempotent; `--dry` reports without writing. Verified on the harness:
+   5 polluted rows repaired, second pass clean.
 
-2. **Verify the growth machinery honestly:** without `SENDGRID_API_KEY` every
+4. **Verify the growth machinery honestly:** without `SENDGRID_API_KEY` every
    email send no-ops (by design — the startup log warns about it) and the
    utilities now log `attempted` vs `sent` separately. If logs ever show
    attempts with zero sent, the email config is the gap, not the machinery.
