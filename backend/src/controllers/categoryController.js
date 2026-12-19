@@ -573,8 +573,12 @@ const bulkUpdateStatus = async (req, res) => {
       });
     }
 
+    // Count only REAL changes: the Category schema has timestamps:true, so
+    // mongoose rewrites updatedAt on every match and modifiedCount would
+    // report no-op rewrites as updates. Filtering out categories already in
+    // the target status makes the count honest.
     const result = await Category.updateMany(
-      { _id: { $in: categoryIds } },
+      { _id: { $in: categoryIds }, status: { $ne: status } },
       { status }
     );
 
