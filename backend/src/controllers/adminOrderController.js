@@ -394,7 +394,11 @@ const updateOrderStatus = async (req, res) => {
       if (order.inventoryReserved && !order.inventoryUpdated) {
         await releaseOrderInventory(order);
         order.inventoryReserved = false;
-      } else if (order.inventoryUpdated) {
+      } else if (order.inventoryUpdated && !order.returnRequest?.restocked) {
+        // A delivered order whose return was already approved has its units
+        // back in stock through the RESTOCK path — cancelling it afterwards
+        // must not restore the same units a second time (verified double-
+        // inflation 2026-12-19: delivered+restocked+cancelled = phantom stock).
         await restoreConsumedOrderInventory(order);
         order.inventoryUpdated = false;
         order.inventoryReserved = false;
