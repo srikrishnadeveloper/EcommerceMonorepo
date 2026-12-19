@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '../components/ui/button';
 import toast from 'react-hot-toast';
-import { authFetch, getApiBase } from '../services/api';
+import { authFetch } from '../services/api';
 import {
   TrendingUp,
   DollarSign,
@@ -42,7 +42,7 @@ const OrderAnalytics: React.FC = () => {
   const fetchAnalytics = useCallback(async () => {
     try {
       setIsLoading(true);
-      const response = await authFetch(`${getApiBase()}/admin/orders/analytics/overview?period=${selectedPeriod}`);
+      const response = await authFetch(`/admin/orders/analytics/overview?period=${selectedPeriod}`);
       const data = await response.json();
 
       if (data.success) {
