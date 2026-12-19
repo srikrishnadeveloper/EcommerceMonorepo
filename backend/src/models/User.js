@@ -85,9 +85,16 @@ const userSchema = new mongoose.Schema({
   },
   passwordConfirm: {
     type: String,
-    required: [true, 'Please confirm your password'],
+    // NOT required: the field is transient — the pre-save hook strips it and
+    // it is never persisted, so every reloaded document has it undefined.
+    // Marking it required made ANY later .save() of a reloaded user fail
+    // validation (verified 2026-12-19: a plain rename save rejected with
+    // 'Please confirm your password') — a latent kill-switch on every user
+    // mutation that doesn't manually re-set the field. Presence is enforced
+    // at the controller input-validation layer where passwords are set.
     validate: {
       validator: function(el) {
+        if (!this.isModified('password')) return true;
         return el === this.password;
       },
       message: 'Passwords are not the same!'
@@ -136,6 +143,19 @@ userSchema.pre('save', async function() {
 
   this.password = await bcrypt.hash(this.password, 12);
   this.passwordConfirm = undefined;
+});
+
+// Stamp passwordChangedAt on every password mutation so changedPasswordAfter
+// can invalidate sessions issued before the change. Without this hook the
+// field never populated (verified 2026-12-19: undefined after a full reset
+// round-trip), silently killing JWT invalidation — a stolen session survived
+// the password reset that was supposed to kill it. The 1s backdate absorbs
+// the same-second race: a token issued in the exact second of the save would
+// otherwise compare equal and spuriously invalidate the session the reset
+// response itself hands out.
+userSchema.pre('save', function() {
+  if (!this.isModified('password') || this.isNew) return;
+  this.passwordChangedAt = new Date(Date.now() - 1000);
 });
 
 userSchema.methods.correctPassword = async function(candidatePassword, userPassword) {
