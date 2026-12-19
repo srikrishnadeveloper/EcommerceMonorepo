@@ -7,7 +7,7 @@ const assert = require('node:assert');
 // test exercises the live export endpoints end to end: a product whose name
 // is a spreadsheet formula, exported as CSV, must arrive neutralized.
 
-const BASE = process.env.E2E_API_URL || 'http://localhost:5099/api';
+const BASE = process.env.E2E_API_URL || 'http://127.0.0.1:5099/api';
 const RUN_IP = `10.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}.${Math.floor(Math.random() * 250) + 1}`;
 
 async function api(path, { method = 'GET', token, body, raw } = {}) {
@@ -19,7 +19,7 @@ async function api(path, { method = 'GET', token, body, raw } = {}) {
   // neutralization, not connection timing.
   let r;
   let lastError;
-  for (let attempt = 0; attempt < 5; attempt++) {
+  for (let attempt = 0; attempt < 8; attempt++) {
     try {
       r = await fetch(`${BASE}${path}`, {
         method,
@@ -35,7 +35,7 @@ async function api(path, { method = 'GET', token, body, raw } = {}) {
       break;
     } catch (error) {
       lastError = error;
-      await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
+      await new Promise((resolve) => setTimeout(resolve, 750 * (attempt + 1)));
     }
   }
   if (!r) {
