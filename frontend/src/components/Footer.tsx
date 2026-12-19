@@ -191,7 +191,7 @@ const Footer = () => {
             {/* Logo */}
             <div className="mb-4 sm:mb-5 md:mb-6">
               <img loading="lazy"
-                src={configData.branding?.logo?.url || configData.branding?.logo?.light || configData.branding?.logoUrl || '/images/nutrinuts-logo.svg'}
+                src={configData.branding?.logo?.url || configData.branding?.logo?.light || configData.branding?.logoUrl || '/nutrinuts-logo.svg'}
                 alt={configData.branding?.logo?.alt || 'NutriNuts logo'}
                 className="h-4 sm:h-5 md:h-6 lg:h-6 xl:h-7 w-auto"
               />
