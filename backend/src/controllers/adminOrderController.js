@@ -478,27 +478,26 @@ const updateOrderStatus = async (req, res) => {
         : null;
     if (recipient) {
       try {
-        let emailSent = false;
+        // Honest accounting: the email layer no-ops without SendGrid (returns
+        // success:false rather than throwing), so the timeline may only claim
+        // notification when the send actually went out.
+        let emailResult = null;
 
         switch (status) {
           case 'shipped':
-            await sendShippingNotificationEmail(recipient, order);
-            emailSent = true;
+            emailResult = await sendShippingNotificationEmail(recipient, order);
             break;
           case 'delivered':
-            await sendDeliveryConfirmationEmail(recipient, order);
-            emailSent = true;
+            emailResult = await sendDeliveryConfirmationEmail(recipient, order);
             break;
           case 'cancelled':
-            await sendOrderCancellationEmail(recipient, order, notes);
-            emailSent = true;
+            emailResult = await sendOrderCancellationEmail(recipient, order, notes);
             break;
           default:
-            await sendOrderStatusUpdateEmail(recipient, order, oldStatus, status);
-            emailSent = true;
+            emailResult = await sendOrderStatusUpdateEmail(recipient, order, oldStatus, status);
         }
 
-        if (emailSent) {
+        if (emailResult && emailResult.success !== false) {
           // Update timeline to mark notification as sent
           order.timeline[order.timeline.length - 1].notificationSent = true;
           await order.save();

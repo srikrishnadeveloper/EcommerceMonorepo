@@ -479,7 +479,7 @@ const sendReturnDecisionEmail = async (user, order, status, adminResponse) => {
       </div>
     </div>
   `;
-  await sendEmail({
+  return await sendEmail({
     email: user.email,
     subject: `Return ${approved ? 'approved' : 'update'} — order #${orderNumber}`,
     html,

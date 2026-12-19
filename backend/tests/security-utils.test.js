@@ -273,6 +273,18 @@ test('upi verification emails use the supported recipient field', () => {
   assert.match(mailer, /options\.email \|\| options\.to/);
 });
 
+test('order status updates derive notification claims from send results', () => {
+  // Companion pin: adminOrderController used to set emailSent=true immediately
+  // after each await regardless of outcome — claiming customer notification on
+  // the timeline even when the email layer no-opped without SendGrid.
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const source = fs.readFileSync(path.resolve(__dirname, '../src/controllers/adminOrderController.js'), 'utf8');
+  assert.equal(/await sendShippingNotificationEmail\([^;]*\);\s*\n\s*emailSent = true/.test(source), false,
+    'unconditional emailSent=true after status email returned');
+  assert.match(source, /emailResult && emailResult\.success !== false/);
+});
+
 test('payment verification never claims notification without a successful send', () => {
   // Regression pin for the honest-accounting restructure (2026-12-19): the
   // timeline used to be written with notificationSent: true BEFORE the email
