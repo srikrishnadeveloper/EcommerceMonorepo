@@ -131,10 +131,21 @@ exports.exportOrders = async (req, res) => {
 // @access  Admin
 exports.exportCustomers = async (req, res) => {
   try {
-    const { format = 'csv' } = req.query;
+    const { format = 'csv', startDate, endDate } = req.query;
 
-    // Build query - exclude admins (note: date filters removed as User model doesn't have timestamps)
+    // User documents carry timestamps again (the backfill repaired legacy rows),
+    // so date filtering works — the filter was originally removed when the model
+    // lacked timestamps, and the restriction silently outlived the fix.
     const query = { role: { $ne: 'admin' } };
+    if ((startDate !== undefined && Number.isNaN(new Date(startDate).getTime())) ||
+        (endDate !== undefined && Number.isNaN(new Date(endDate).getTime()))) {
+      return res.status(400).json({ status: 'error', message: 'Invalid date filter' });
+    }
+    if (startDate || endDate) {
+      query.createdAt = {};
+      if (startDate) query.createdAt.$gte = new Date(startDate);
+      if (endDate) query.createdAt.$lte = new Date(endDate);
+    }
 
     // Fetch users
     const users = await User.find(query)
