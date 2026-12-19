@@ -58,6 +58,17 @@ const getPaymentSettings = async (req, res) => {
   }
 };
 
+// QR images are served to every customer reaching the payment page — validate
+// shape and size centrally so neither write path can persist junk.
+const QR_IMAGE_MAX_LENGTH = 2 * 1024 * 1024;
+const isValidQrImageValue = (value) => {
+  if (typeof value !== 'string' || value.length === 0) return true; // empty means "not configured"
+  if (value.length > QR_IMAGE_MAX_LENGTH) return false;
+  return /^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,[a-zA-Z0-9+/=\s]+$/.test(value)
+    || /^https?:\/\/.{1,2000}$/.test(value)
+    || /^\/[a-zA-Z0-9._\/-]{1,500}$/.test(value);
+};
+
 // @desc    Update payment settings
 // @route   PUT /api/payment-settings
 // @access  Private/Admin
@@ -88,6 +99,12 @@ const updatePaymentSettings = async (req, res) => {
       }
       // Only known keys may merge — spreading the raw body would let typos in
       // key names silently persist junk into the money configuration.
+      if (upiSettings.qrCodeImage !== undefined && !isValidQrImageValue(upiSettings.qrCodeImage)) {
+        return res.status(400).json({
+          success: false,
+          message: 'QR code must be a data:image URI, an http(s) URL, or a server path, under 2MB'
+        });
+      }
       const allowedUpiKeys = ['qrCodeImage', 'upiId', 'merchantName', 'instructions'];
       const cleanUpiSettings = {};
       for (const key of allowedUpiKeys) {
@@ -124,13 +141,20 @@ const uploadQRCode = async (req, res) => {
   try {
     const { qrCodeImage } = req.body; // Base64 or URL
     
-    if (!qrCodeImage) {
+    if (!qrCodeImage || typeof qrCodeImage !== 'string') {
       return res.status(400).json({
         success: false,
         message: 'QR code image is required'
       });
     }
-    
+
+    if (!isValidQrImageValue(qrCodeImage)) {
+      return res.status(400).json({
+        success: false,
+        message: 'QR code must be a data:image URI, an http(s) URL, or a server path, under 2MB'
+      });
+    }
+
     let settings = await PaymentSettings.getSettings();
     settings.upiSettings.qrCodeImage = qrCodeImage;
     // Use req.admin (from protectAdmin middleware) instead of req.user
