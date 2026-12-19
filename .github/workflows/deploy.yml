@@ -104,6 +104,11 @@ jobs:
           PORT: 5099
           NODE_ENV: production
         run: |
+          # Live behavioral pins authenticate as the shared e2e customer — seed
+          # it here. Red in CI 2026-12-19 (401 !== 200): this step never ran the
+          # fixture seeder, so login-dependent pins only passed locally where
+          # the fixture already existed.
+          node scripts/seed-e2e-fixtures.js
           # The HTTP-dependent pins (otp-signup-funnel) need a live server; the
           # smoke step's server dies with that step's shell (trap EXIT), so this
           # step boots its own. Failed in CI 2026-12-19 with 'fetch failed'.
