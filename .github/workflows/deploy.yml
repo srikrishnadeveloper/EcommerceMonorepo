@@ -103,11 +103,15 @@ jobs:
           JWT_SECRET: ci-test-secret-with-at-least-32-characters
           PORT: 5099
           NODE_ENV: production
+          ADMIN_INITIAL_USERNAME: uitest-admin
+          ADMIN_INITIAL_PASSWORD: UiTest@12345
         run: |
-          # Live behavioral pins authenticate as the shared e2e customer — seed
-          # it here. Red in CI 2026-12-19 (401 !== 200): this step never ran the
-          # fixture seeder, so login-dependent pins only passed locally where
-          # the fixture already existed.
+          # Live behavioral pins authenticate as the shared e2e customer AND the
+          # shared e2e admin — seed both here. Red in CI 2026-12-19 (401 !== 200)
+          # twice: first the missing customer fixture, then the missing admin
+          # bootstrap for the refund-race pin — both passed locally where the
+          # fixtures already existed.
+          node scripts/createSuperAdmin.js || true
           node scripts/seed-e2e-fixtures.js
           # The HTTP-dependent pins (otp-signup-funnel) need a live server; the
           # smoke step's server dies with that step's shell (trap EXIT), so this
