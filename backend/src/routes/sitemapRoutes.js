@@ -28,7 +28,7 @@ async function buildSitemap(origin) {
   const activeCategories = await Category.find({ status: 'active' }).select('_id').lean();
   const activeCategoryIds = activeCategories.map((category) => category._id.toString());
   const products = await Product.find({ categoryId: { $in: activeCategoryIds } })
-    .select('_id updatedAt')
+    .select('_id updatedAt slug')
     .sort({ updatedAt: -1 })
     .limit(5000)
     .lean();
