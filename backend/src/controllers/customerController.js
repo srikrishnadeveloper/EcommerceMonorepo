@@ -7,7 +7,9 @@ const escapeRegExp = require('../utils/escapeRegExp');
 
 // Helper function to calculate customer metrics
 const calculateCustomerMetrics = async (userId) => {
-  const orders = await Order.find({ user: userId });
+  // Cancelled orders never became money — a customer's 'total spent' must be
+  // what they actually paid for kept orders, not what dead orders once cost.
+  const orders = await Order.find({ user: userId, status: { $ne: 'cancelled' } });
   const totalSpent = orders.reduce((sum, order) => sum + order.total, 0);
   const orderCount = orders.length;
   const averageOrderValue = orderCount > 0 ? totalSpent / orderCount : 0;

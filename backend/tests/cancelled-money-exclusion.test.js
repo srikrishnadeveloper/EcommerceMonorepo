@@ -28,3 +28,26 @@ test('no Order aggregation over $total lacks a cancelled exclusion', () => {
   }
   assert.deepEqual(offenders, [], `money aggregations counting cancelled orders:\n${offenders.join('\n')}`);
 });
+
+test('no manual order-total summation lacks a cancelled exclusion', () => {
+  // The .reduce-sum variant of the same class — caught calculateCustomerMetrics
+  // inflating the 'Total Spent' tile in the customer detail modal.
+  const offenders = [];
+  for (const root of ['src/controllers', 'src/services', 'src/utils']) {
+    for (const f of readdirSync(join(__dirname, '..', root))) {
+      if (!f.endsWith('.js')) continue;
+      const p = join(__dirname, '..', root, f);
+      const src = readFileSync(p, 'utf8');
+      for (const m of src.matchAll(/Order\.find\(/g)) {
+        const block = src.slice(m.index, m.index + 500);
+        if (/reduce\([\s\S]{0,120}order\.total/.test(block) && !block.includes('cancelled')) {
+          const line = src.slice(0, m.index).split('\n').length;
+          // refund analytics sum refundInfo.amount (money actually returned),
+          // not order.total — they are not this class.
+          offenders.push(`${root}/${f}:${line}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual(offenders, [], `manual money summations counting cancelled orders:\n${offenders.join('\n')}`);
+});
