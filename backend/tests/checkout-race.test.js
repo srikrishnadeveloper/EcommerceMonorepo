@@ -118,7 +118,7 @@ test('live: items-path double-submit produces exactly one order; failure release
     const user = await db.collection('users').findOne({ email: 'e2e@test.local' });
     const product = await db.collection('products').findOne({ slug: 'almond-flour' });
     const addr = {
-      fullName: 'Guard Pin', phone: '9999999999', addressLine1: '3 Pin St',
+      fullName: 'Guard Pin', phone: '9999999999', addressLine1: `3 Pin St ${Date.now()}`,
       city: 'X', state: 'Y', postalCode: '600001', country: 'India',
     };
     const items = [{ productId: product._id.toString(), quantity: 1 }];
