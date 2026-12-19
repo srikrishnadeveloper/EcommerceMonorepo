@@ -89,6 +89,28 @@ exactly which integration is dead — check there first when something is off:
 - `STOREFRONT_URL` wrong → sitemap and customer email links point at the
   backend domain. Must be `https://nutrinuts-store-tan.vercel.app`.
 
+## After any backend redeploy — growth automation + customer analytics
+
+The 2026-12-19 wave revived machinery that was silently dead in production for
+its entire lifetime (price-drop alerts, abandoned-cart recovery) and customer
+analytics that counted zero new customers (users had no createdAt). After the
+NEXT redeploy lands these fixes, do exactly two things:
+
+1. **Backfill user timestamps (one time):**
+   ```
+   DATABASE="<production mongo uri>" node scripts/backfill-user-timestamps.js
+   ```
+   ObjectIds embed their creation second, so this is exact, not approximate.
+   Expect it to report most existing users backfilled; new registrations stamp
+   themselves from then on.
+
+2. **Verify the growth machinery honestly:** without `SENDGRID_API_KEY` every
+   email send no-ops (by design — the startup log warns about it) and the
+   utilities now log `attempted` vs `sent` separately. If logs ever show
+   attempts with zero sent, the email config is the gap, not the machinery.
+   A schema/query consistency test in CI now makes the underlying field-
+   mismatch class impossible to regress.
+
 ## Emergency facts
 
 - **Never un-suspend the old `ecommerce-monorepo-kzb8` service** — it is
