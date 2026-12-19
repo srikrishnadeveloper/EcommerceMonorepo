@@ -15,11 +15,74 @@ const { escapeHtml } = require('./htmlEscape');
 // when the product was above the threshold before this check — the flag is
 // persisted on the product so restarts do not re-send, and it clears when
 // stock is replenished above the threshold again.
+// Pure decision logic for per-variant low-stock crossings, separated so the
+// alert semantics are testable without mail infrastructure. Returns the
+// newly-low variants and the next full alerted-id set (including re-arms for
+// variants that recovered above the threshold).
+function computeVariantLowStock(fresh) {
+  const alerted = new Set((fresh.lowStockAlertedVariants || []).map(String));
+  const newlyLow = [];
+  for (const variant of fresh.variants || []) {
+    if (!variant || variant.inStock === false) continue;
+    const key = String(variant._id);
+    const available = Math.max(0, Number(variant.stockQuantity || 0) - Number(variant.reservedQuantity || 0));
+    if (available <= fresh.lowStockThreshold) {
+      if (!alerted.has(key)) newlyLow.push({ variant, available });
+      alerted.add(key);
+    } else {
+      alerted.delete(key);
+    }
+  }
+  return { newlyLow, nextAlerted: [...alerted] };
+}
+
 async function notifyLowStockIfCrossed(product) {
   try {
     if (!product?.trackInventory) return;
     const fresh = await Product.findById(product._id);
     if (!fresh || !fresh.trackInventory) return;
+
+    const Admin = require('../models/Admin');
+
+    if (fresh.hasVariants && Array.isArray(fresh.variants) && fresh.variants.length > 0) {
+      // Per-variant semantics: consumption moves VARIANT counters, so the
+      // base-level check never reflects what customers can actually buy. A
+      // variant product whose 250g size is plenty but 1kg is empty must alert
+      // for the 1kg — the binding constraint is per-variant.
+      const previousAlerted = (fresh.lowStockAlertedVariants || []).map(String).sort().join(',');
+      const { newlyLow, nextAlerted } = computeVariantLowStock(fresh);
+      const nextKey = [...nextAlerted].sort().join(',');
+      if (newlyLow.length === 0) {
+        if (previousAlerted !== nextKey) {
+          fresh.lowStockAlertedVariants = nextAlerted;
+          await fresh.save();
+        }
+        return;
+      }
+      const recipients = (await Admin.find({}).select('email').lean()).map((a) => a.email).filter(Boolean);
+      if (recipients.length === 0) return;
+      const lines = newlyLow.map(({ variant, available }) => {
+        const label = [variant.size, variant.color?.name || variant.color].filter(Boolean).join(' / ') || 'option';
+        return `${fresh.name} (${label}): ${available} unit(s) left`;
+      });
+      const result = await sendEmail({
+        email: recipients,
+        subject: `Low stock alert: ${fresh.name}`,
+        message: `${lines.join('\n')}\nAlert threshold: ${fresh.lowStockThreshold}. Restock from the admin panel.`,
+        html: `<p><strong>${escapeHtml(fresh.name)}</strong> is low on stock:</p><ul>${newlyLow.map(({ variant, available }) => {
+          const label = escapeHtml([variant.size, variant.color?.name || variant.color].filter(Boolean).join(' / ') || 'option');
+          return `<li>${label}: <strong>${available}</strong> unit(s) left</li>`;
+        }).join('')}</ul><p>Alert threshold: ${fresh.lowStockThreshold} per option. Restock from the admin panel to avoid unfulfillable orders.</p>`,
+      });
+      // Persist the alert state only after the send was attempted successfully:
+      // marking before sending means one email outage permanently silences the
+      // alert — exactly the invisible-shrink class in notification form.
+      if (result && result.success !== false) {
+        fresh.lowStockAlertedVariants = nextAlerted;
+        await fresh.save();
+      }
+      return;
+    }
 
     const available = fresh.getAvailableQuantity();
     if (available > fresh.lowStockThreshold) {
@@ -31,15 +94,10 @@ async function notifyLowStockIfCrossed(product) {
     }
     if (fresh.lowStockAlertedAt) return; // already alerted for this crossing
 
-    fresh.lowStockAlertedAt = new Date();
-    await fresh.save();
-
-    const Admin = require('../models/Admin');
-    const admins = await Admin.find({}).select('email').lean();
-    const recipients = admins.map((a) => a.email).filter(Boolean);
+    const recipients = (await Admin.find({}).select('email').lean()).map((a) => a.email).filter(Boolean);
     if (recipients.length === 0) return;
 
-    await sendEmail({
+    const result = await sendEmail({
       email: recipients,
       subject: `Low stock alert: ${fresh.name}`,
       message: `${fresh.name} has ${available} unit(s) left (threshold: ${fresh.lowStockThreshold}).`,
@@ -47,6 +105,10 @@ async function notifyLowStockIfCrossed(product) {
 <p>Available: <strong>${available}</strong> unit(s) — alert threshold: ${fresh.lowStockThreshold}.</p>
 <p>Restock it from the admin panel to avoid unfulfillable orders.</p>`,
     });
+    if (result && result.success !== false) {
+      fresh.lowStockAlertedAt = new Date();
+      await fresh.save();
+    }
   } catch (error) {
     console.error('Low stock notification failed:', error.message);
   }
@@ -428,6 +490,7 @@ async function restoreConsumedForCancelledOrder(order) {
 }
 
 module.exports = {
+  computeVariantLowStock,
   restoreConsumedForCancelledOrder,
   consumeReservationForFulfilledOrder,
   releaseReservationForCancelledOrder,

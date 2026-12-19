@@ -97,6 +97,14 @@ const productSchema = new Schema({
     type: Date,
     required: false
   },
+  // Variant-level low-stock alert state: variant ids the merchant has already
+  // been emailed about for the current low crossing. Product-level
+  // lowStockAlertedAt cannot express per-variant crossings — a variant product
+  // whose base counter never moves would alert once ever (or never).
+  lowStockAlertedVariants: {
+    type: [String],
+    default: []
+  },
   trackInventory: {
     type: Boolean,
     default: true
