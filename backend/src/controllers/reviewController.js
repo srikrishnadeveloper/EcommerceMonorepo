@@ -437,10 +437,19 @@ const getMyReviews = async (req, res) => {
 // @access  Private
 const canReviewProduct = async (req, res) => {
   try {
-    const { productId } = req.params;
+    const { productId: rawProductId } = req.params;
 
-    if (!mongoose.Types.ObjectId.isValid(productId)) {
-      return res.status(400).json({ success: false, message: 'Invalid product ID' });
+    // Slug-or-id resolution — same contract as getProductReviews: storefront
+    // product pages live at slug URLs, so eligibility checks arrive as slugs.
+    // Without this every can-review check 400'd, hiding write eligibility and
+    // polluting the console (found in evidence verification 2026-12-19).
+    let productId = rawProductId;
+    if (!mongoose.Types.ObjectId.isValid(rawProductId)) {
+      const bySlug = await Product.findOne({ slug: rawProductId }).select('_id').lean();
+      if (!bySlug) {
+        return res.status(400).json({ success: false, message: 'Invalid product ID' });
+      }
+      productId = bySlug._id;
     }
 
     // Check if user already reviewed

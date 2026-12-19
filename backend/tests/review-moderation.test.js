@@ -58,3 +58,20 @@ test('review moderation: pending invisible, approve publishes aggregate, reject 
     await mongoose.disconnect();
   }
 });
+
+// Static pin — the 2026-12-19 slug-resolution fix. Storefront product pages
+// live at slug URLs, so eligibility checks arrive as slugs; the controller
+// must resolve them BEFORE the ObjectId validity gate or every check 400s.
+test('canReviewProduct resolves slugs before the ObjectId gate', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '../src/controllers/reviewController.js'), 'utf8');
+  const fnStart = src.indexOf('const canReviewProduct');
+  assert.ok(fnStart > 0, 'canReviewProduct exists');
+  const body = src.slice(fnStart, fnStart + 3000);
+  const slugPos = body.indexOf('Product.findOne({ slug:');
+  const gatePos = body.indexOf('ObjectId.isValid(rawProductId)');
+  assert.ok(slugPos > 0, 'slug resolution present');
+  assert.ok(gatePos > 0, 'objectid gate present');
+  assert.ok(slugPos < gatePos + 400, 'resolution must wrap the gate, not follow rejection');
+  // the lookups downstream must use the RESOLVED id, not the raw param
+  assert.ok(!body.slice(slugPos).includes("'items.product': rawProductId"), 'order lookup must not use the raw param');
+});
