@@ -366,7 +366,10 @@ async function releaseReservationForCancelledOrder(order) {
   );
   if (!claim) return false;
   try {
-    await releaseOrderInventory(order);
+    // releaseOrderInventory reports per-item failures in an array rather than
+    // throwing — swallowing them here would silently leak the unreleased units.
+    const errors = await releaseOrderInventory(order);
+    if (errors.length > 0) throw new Error(errors.map((e) => e.message).join('; '));
     return true;
   } catch (error) {
     console.error(`CRITICAL: order ${order._id} cancellation cleared the reservation flag but inventory release failed — manual reconciliation required:`, error);
@@ -374,7 +377,59 @@ async function releaseReservationForCancelledOrder(order) {
   }
 }
 
+// Consume a fulfillment's reservation crash-safely. The naive sequence
+// consume-then-flag corrupts inventory when the process dies in between: the
+// units are already decremented while the order still says inventoryUpdated
+// is false, so the retry consumes them a second time — silent shrink. The
+// atomic flag claim FIRST makes a crash leave at worst an unconsumed order
+// whose flag a reconciliation pass can see, never a double decrement. A
+// failed consume releases the claim so the admin can retry after restocking.
+async function consumeReservationForFulfilledOrder(order) {
+  if (order.inventoryUpdated) return false;
+  const Order = require('../models/Order');
+  const claim = await Order.findOneAndUpdate(
+    { _id: order._id, inventoryUpdated: { $ne: true } },
+    { $set: { inventoryUpdated: true } }
+  );
+  if (!claim) return false;
+  try {
+    await consumeOrderInventory(order);
+    return true;
+  } catch (error) {
+    await Order.updateOne(
+      { _id: order._id },
+      { $set: { inventoryUpdated: false } }
+    ).catch(() => {});
+    throw error;
+  }
+}
+
+// Restore a cancelled fulfillment's consumed units crash-safely — same class
+// as the release/consume helpers: restore-then-clear-flags means a mid-process
+// death leaves the units restored while the order still says consumed, so the
+// retry restores them AGAIN (phantom stock). Claim both flags atomically
+// first; the worst case becomes a missing restore a later pass can perform.
+async function restoreConsumedForCancelledOrder(order) {
+  if (!order.inventoryUpdated) return false;
+  const Order = require('../models/Order');
+  const claim = await Order.findOneAndUpdate(
+    { _id: order._id, inventoryUpdated: true },
+    { $set: { inventoryUpdated: false, inventoryReserved: false } }
+  );
+  if (!claim) return false;
+  try {
+    const errors = await restoreConsumedOrderInventory(order);
+    if (errors.length > 0) throw new Error(errors.map((e) => e.message).join('; '));
+    return true;
+  } catch (error) {
+    console.error(`CRITICAL: order ${order._id} cancellation cleared consumption flags but stock restore failed — manual reconciliation required:`, error);
+    return false;
+  }
+}
+
 module.exports = {
+  restoreConsumedForCancelledOrder,
+  consumeReservationForFulfilledOrder,
   releaseReservationForCancelledOrder,
   reserveOrderInventory,
   consumeOrderInventory,

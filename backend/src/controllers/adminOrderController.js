@@ -11,9 +11,9 @@ const { OWNER_TZ, ownerLocalDaysAgo } = require('../utils/localDate');
 const { orderRecipient } = require('../utils/orderRecipient');
 const {
   reserveOrderInventory,
-  consumeOrderInventory,
-  restoreConsumedOrderInventory,
-  releaseOrderInventory,
+  consumeReservationForFulfilledOrder,
+  releaseReservationForCancelledOrder,
+  restoreConsumedForCancelledOrder,
   ensureProcessingReservation,
 } = require('../utils/orderInventory');
 const {
@@ -364,7 +364,7 @@ const updateOrderStatus = async (req, res) => {
 
     if ((status === 'shipped' && oldStatus === 'processing') || (status === 'shipped' && oldStatus === 'pending')) {
       try {
-        await consumeOrderInventory(order);
+        await consumeReservationForFulfilledOrder(order);
       } catch (inventoryError) {
         console.error('Stock update error:', inventoryError);
         await revertTransitionClaim();
@@ -392,14 +392,14 @@ const updateOrderStatus = async (req, res) => {
     if (status === 'cancelled') {
       // Release reserved inventory, or restore it when the stock was already consumed
       if (order.inventoryReserved && !order.inventoryUpdated) {
-        await releaseOrderInventory(order);
+        await releaseReservationForCancelledOrder(order);
         order.inventoryReserved = false;
       } else if (order.inventoryUpdated && !order.returnRequest?.restocked) {
         // A delivered order whose return was already approved has its units
         // back in stock through the RESTOCK path — cancelling it afterwards
         // must not restore the same units a second time (verified double-
         // inflation 2026-12-19: delivered+restocked+cancelled = phantom stock).
-        await restoreConsumedOrderInventory(order);
+        await restoreConsumedForCancelledOrder(order);
         order.inventoryUpdated = false;
         order.inventoryReserved = false;
       }
@@ -423,7 +423,7 @@ const updateOrderStatus = async (req, res) => {
       // terminal state, units permanently unpurchasable, invisible shrink.
       if (!order.inventoryUpdated && order.inventoryReserved) {
         try {
-          await consumeOrderInventory(order);
+          await consumeReservationForFulfilledOrder(order);
           order.inventoryUpdated = true;
         } catch (inventoryError) {
           await revertTransitionClaim();
@@ -804,7 +804,7 @@ const bulkUpdateStatus = async (req, res) => {
         }
 
         if ((status === 'shipped' && oldStatus === 'processing') || (status === 'shipped' && oldStatus === 'pending')) {
-          await consumeOrderInventory(order);
+          await consumeReservationForFulfilledOrder(order);
           order.inventoryUpdated = true;
           if (!order.shippingInfo) order.shippingInfo = {};
           if (!order.shippingInfo.shippedAt) order.shippingInfo.shippedAt = new Date();
@@ -812,12 +812,12 @@ const bulkUpdateStatus = async (req, res) => {
 
         if (status === 'cancelled') {
           if (order.inventoryReserved && !order.inventoryUpdated) {
-            await releaseOrderInventory(order);
+            await releaseReservationForCancelledOrder(order);
             order.inventoryReserved = false;
           } else if (order.inventoryUpdated && !order.returnRequest?.restocked) {
             // same double-restore guard as the single-update path: a restocked
             // return already brought these units back
-            await restoreConsumedOrderInventory(order);
+            await restoreConsumedForCancelledOrder(order);
             order.inventoryUpdated = false;
             order.inventoryReserved = false;
           }

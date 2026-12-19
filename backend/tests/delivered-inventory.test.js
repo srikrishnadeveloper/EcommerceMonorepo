@@ -14,6 +14,6 @@ test('direct delivery finalizes inventory consumption', () => {
   const deliveredIdx = src.indexOf("if (status === 'delivered')");
   assert.ok(deliveredIdx !== -1, 'delivered branch exists');
   const branch = src.slice(deliveredIdx, deliveredIdx + 1200);
-  assert.match(branch, /consumeOrderInventory/, 'consumption happens on delivery when never shipped');
+  assert.match(branch, /consumeReservationForFulfilledOrder|consumeOrderInventory/, 'consumption happens on delivery when never shipped');
   assert.match(branch, /!order\.inventoryUpdated/, 'guarded so shipped orders never double-consume');
 });

@@ -522,24 +522,22 @@ const verifyUPIPayment = async (req, res) => {
       // weight — before this fix every rejected payment leaked its inventory
       // reservation forever, shrinking sellable stock exactly like the
       // return-restock bug class.
-      try {
-        const { releaseOrderInventory } = require('../utils/orderInventory');
-        const releaseErrors = await releaseOrderInventory(order);
-        if (releaseErrors.length > 0) throw new Error(releaseErrors.map((e) => e.message).join('; '));
-        // Clear the reservation flag exactly like cancellation does — without
-        // this, a later cancel or the stale-reservation sweeper releases the
-        // same units a second time and INFLATES sellable stock.
-        if (order.inventoryReserved) {
-          order.inventoryReserved = false;
-          order.inventoryReservedAt = undefined;
-        }
-      } catch (releaseError) {
+      // Claim-first release, same as cancellation: releasing before clearing
+      // the flag means a process death in between leaves the units released
+      // while the order still claims a reservation — and rejected orders are
+      // exactly what the stale-reservation sweeper picks up, so the sweep
+      // would release the SAME units a second time and inflate sellable stock.
+      const hadReservation = !!order.inventoryReserved;
+      const { releaseReservationForCancelledOrder } = require('../utils/orderInventory');
+      const released = await releaseReservationForCancelledOrder(order);
+      order.inventoryReserved = false;
+      order.inventoryReservedAt = undefined;
+      if (hadReservation && !released) {
         // A release failure must not block the rejection itself — the order
         // timeline records it for manual cleanup.
-        console.error('Inventory release on payment rejection failed:', releaseError.message);
         order.timeline.push({
           action: 'Inventory Release Failed',
-          details: `Automatic reservation release failed after payment rejection: ${releaseError.message}`,
+          details: 'Automatic reservation release after payment rejection did not complete — manual stock reconciliation required.',
           performedAt: new Date(),
           performedBy: 'system',
           notificationSent: false

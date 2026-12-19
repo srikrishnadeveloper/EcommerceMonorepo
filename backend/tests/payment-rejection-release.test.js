@@ -13,12 +13,12 @@ const verifyStart = src.indexOf('const verifyUPIPayment');
 const body = src.slice(verifyStart, verifyStart + 12000);
 
 test('payment rejection releases the reservation', () => {
-  assert.match(body, /releaseOrderInventory/, 'release is invoked in the verify flow');
+  assert.match(body, /releaseReservationForCancelledOrder|releaseOrderInventory/, 'release is invoked in the verify flow');
 });
 
 test('release happens in the rejection branch, not the approval branch', () => {
   const elseIdx = body.indexOf('// Mark payment as failed');
-  const releaseIdx = body.indexOf('releaseOrderInventory');
+  const releaseIdx = Math.max(body.indexOf('releaseReservationForCancelledOrder'), body.indexOf('releaseOrderInventory'));
   assert.ok(elseIdx !== -1 && releaseIdx !== -1, 'both markers exist');
   assert.ok(Math.abs(releaseIdx - elseIdx) < 900, 'release sits inside the rejection branch');
 });
