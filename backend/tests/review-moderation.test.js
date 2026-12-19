@@ -21,7 +21,7 @@ test('review moderation: pending invisible, approve publishes aggregate, reject 
   try {
     await db.collection('users').insertOne({
       _id: uid, name: 'RM', email: `rm-${stamp}@test.local`, password: 'x',
-      isVerified: true, role: 'user', cart: [], wishlist: [], createdAt: new Date(), updatedAt: new Date()
+      emailVerified: true, role: 'user', cart: [], wishlist: [], createdAt: new Date(), updatedAt: new Date()
     });
     review = await Review.create({
       product: prod._id, user: uid, rating: 5, comment: 'moderation lifecycle probe',

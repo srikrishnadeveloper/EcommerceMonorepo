@@ -22,7 +22,7 @@ async function notifyPriceDrop(product, oldPrice, newPrice) {
   try {
     if (!product?._id || !(newPrice < oldPrice)) return;
     const User = require('../models/User');
-    const wishers = await User.find({ wishlist: product._id, isVerified: true })
+    const wishers = await User.find({ wishlist: product._id, emailVerified: true })
       .select('email name wishlist')
       .limit(500)
       .lean();
@@ -32,7 +32,7 @@ async function notifyPriceDrop(product, oldPrice, newPrice) {
     const productUrl = storefrontUrl ? `${storefrontUrl}/product/${product._id}` : null;
     const cutoff = new Date(Date.now() - COOLDOWN_MS);
 
-    let sent = 0;
+    let sent = 0, failed = 0;
     for (const wisher of wishers) {
       if (!wisher.email) continue;
       try {
@@ -47,7 +47,7 @@ async function notifyPriceDrop(product, oldPrice, newPrice) {
 
         const name = escapeHtml(product.name || 'Product');
         const pct = Math.round(((oldPrice - newPrice) / oldPrice) * 100);
-        await sendEmail({
+        const result = await sendEmail({
           email: wisher.email,
           subject: `Price drop: ${product.name} is now ₹${newPrice}`,
           message: `${product.name} dropped from ₹${oldPrice} to ₹${newPrice}.`,
@@ -60,12 +60,13 @@ async function notifyPriceDrop(product, oldPrice, newPrice) {
               <p style="color:#888;font-size:12px;">You received this because this product is on your wishlist. Remove it from your wishlist to stop these alerts for it.</p>
             </div>`,
         });
-        sent++;
+        if (result && result.success !== false) sent++; else failed++;
       } catch (sendError) {
+        failed++;
         console.error(`Price-drop email failed for user ${wisher._id}:`, sendError.message);
       }
     }
-    if (sent > 0) console.log(`Price-drop: emailed ${sent} wishlister(s) for ${product.name || product._id}`);
+    if (sent + failed > 0) console.log(`Price-drop: ${sent} email(s) sent, ${failed} not sent (check email config) for ${product.name || product._id}`);
   } catch (error) {
     console.error('Price-drop notification scan failed:', error.message);
   }

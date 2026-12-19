@@ -24,13 +24,15 @@ test('review requests: exactly-once per order, window bounds, prior-reviewer sup
   try {
     await db.collection('users').insertOne({
       _id: uid, name: 'RT', email: 'rr-pin@test.local', password: 'x',
-      isVerified: true, wishlist: [], role: 'user', cart: [], createdAt: new Date(), updatedAt: new Date()
+      emailVerified: true, wishlist: [], role: 'user', cart: [], createdAt: new Date(), updatedAt: new Date()
     });
     const { processReviewRequests } = require('../src/utils/reviewRequests');
 
     const eligible = await mk(5);
-    const sent = await processReviewRequests();
-    assert.ok(sent >= 1, 'delivered-5-days-ago triggers exactly one request');
+    const { attempted, sent } = await processReviewRequests();
+    assert.ok(attempted >= 1, 'delivered-5-days-ago triggers exactly one request');
+    // harness has no SMTP creds: send honestly no-ops, so sent counts actual emails (0 here)
+    assert.ok(sent <= attempted, 'sent can never exceed attempted');
     const flagged = await db.collection('orders').findOne({ _id: eligible });
     assert.ok(flagged.reviewRequestSentAt instanceof Date, 'per-order exactly-once flag recorded');
     await processReviewRequests();

@@ -21,7 +21,7 @@ test('behavioral: wisher gets exactly one alert; cooldown suppresses the second 
   try {
     await db.collection('users').insertOne({
       _id: uid, name: 'Drop Tester', email: 'droptest@test.local', password: 'x',
-      isVerified: true, wishlist: [oid], role: 'user', createdAt: new Date(), updatedAt: new Date()
+      emailVerified: true, wishlist: [oid], role: 'user', createdAt: new Date(), updatedAt: new Date()
     });
     const { notifyPriceDrop } = require('../src/utils/priceDropAlerts');
     const product = { _id: oid, name: 'Test Almonds', price: 400, slug: 'test-almonds' };

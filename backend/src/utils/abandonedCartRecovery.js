@@ -88,19 +88,19 @@ async function processAbandonedCarts(now = new Date()) {
   const maxAge = new Date(now.getTime() - MAX_AGE_MS);
 
   const candidates = await User.find({
-    isVerified: true,
+    emailVerified: true,
     cartUpdatedAt: { $lte: minAge, $gte: maxAge },
     'cart.0': { $exists: true },
   }).select('_id name email cart cartUpdatedAt').populate({ path: 'cart.product', select: 'name price slug', options: { lean: true } }).limit(BATCH_CAP).lean();
 
-  if (!candidates.length) return 0;
+  if (!candidates.length) return { attempted: 0, sent: 0 };
 
   const branding = await loadBranding();
   const baseUrl = (process.env.STOREFRONT_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '');
-  if (!baseUrl) return 0; // without a storefront URL the email's call-to-action is broken — skip rather than send a dead link
+  if (!baseUrl) return { attempted: 0, sent: 0 }; // without a storefront URL the email's call-to-action is broken — skip rather than send a dead link
   const cartUrl = safeHttpUrl(`${baseUrl}/cart`) || baseUrl;
   const orderCutoff = new Date(now.getTime() - MIN_AGE_MS);
-  let sent = 0;
+  let sent = 0, attempted = 0;
 
   for (const user of candidates) {
     try {
@@ -122,17 +122,18 @@ async function processAbandonedCarts(now = new Date()) {
         { upsert: true }
       );
 
-      await sendEmail({
+      attempted += 1;
+      const result = await sendEmail({
         email: user.email,
         subject: `You left something in your cart — ${branding.companyName}`,
         html: buildReminderEmail(user, items, branding, cartUrl),
       });
-      sent += 1;
+      if (result && result.success !== false) sent += 1;
     } catch (_) {
       // individual failure must not break the batch
     }
   }
-  return sent;
+  return { attempted, sent };
 }
 
 let sweeperStarted = false;
@@ -141,8 +142,8 @@ function startAbandonedCartSweeper() {
   sweeperStarted = true;
   const run = async () => {
     try {
-      const sent = await processAbandonedCarts();
-      if (sent) console.log(`Sent ${sent} abandoned-cart recovery email(s)`);
+      const { attempted, sent } = await processAbandonedCarts();
+      if (attempted) console.log(`Abandoned-cart recovery: ${attempted} attempt(s), ${sent} email(s) sent${sent < attempted ? ' — check email config' : ''}`);
     } catch (error) {
       console.error('Abandoned-cart sweeper error:', error);
     }

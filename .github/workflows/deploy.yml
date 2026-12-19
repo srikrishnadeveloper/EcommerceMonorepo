@@ -90,6 +90,18 @@ jobs:
           node scripts/smoke-rate-limit-keying.js
           echo "Backend smoke test passed"
 
+      # The behavioral growth-automation pins (price-drop, abandoned-cart,
+      # review-requests, back-in-stock) self-skip without DATABASE, and need the
+      # products the smoke step just seeded. This step is what makes the
+      # schema-field/query contract a CI gate — the isVerified/emailVerified
+      # mismatch (2026-12-19: two revenue features silently dead) passed unit
+      # tests because the fixtures mirror-imaged the bug.
+      - name: Run behavioral tests against seeded MongoDB
+        working-directory: ./backend
+        env:
+          DATABASE: mongodb://localhost:27017/ecommerce_ci
+        run: npm test
+
       # Verify Frontend builds
       - name: Install Frontend Dependencies
         working-directory: ./frontend

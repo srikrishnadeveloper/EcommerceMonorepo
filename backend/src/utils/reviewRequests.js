@@ -43,12 +43,12 @@ async function processReviewRequests(now = new Date()) {
     'shippingInfo.actualDelivery': { $lte: minAge, $gte: maxAge },
   }).populate('user', 'name email').populate('items.product', 'name slug').limit(BATCH_CAP);
 
-  if (!orders.length) return 0;
+  if (!orders.length) return { attempted: 0, sent: 0 };
 
   const branding = await loadBranding();
   const baseUrl = (process.env.STOREFRONT_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '');
-  if (!baseUrl) return 0; // dead call-to-action is worse than no email
-  let sent = 0;
+  if (!baseUrl) return { attempted: 0, sent: 0 }; // dead call-to-action is worse than no email
+  let sent = 0, attempted = 0;
 
   for (const order of orders) {
     try {
@@ -79,7 +79,8 @@ async function processReviewRequests(now = new Date()) {
       }).join('');
       const firstName = escapeHtml((customer.name || 'there').split(' ')[0]);
 
-      await sendEmail({
+      attempted += 1;
+      const result = await sendEmail({
         email: customer.email,
         subject: `How are you liking your order, ${firstName}?`,
         html: `
@@ -100,12 +101,12 @@ async function processReviewRequests(now = new Date()) {
             </div>
           </div>`,
       });
-      sent += 1;
+      if (result && result.success !== false) sent += 1;
     } catch (_) {
       // individual failure must not break the batch
     }
   }
-  return sent;
+  return { attempted, sent };
 }
 
 let sweeperStarted = false;
@@ -114,8 +115,8 @@ function startReviewRequestSweeper() {
   sweeperStarted = true;
   const run = async () => {
     try {
-      const sent = await processReviewRequests();
-      if (sent) console.log(`Sent ${sent} review-request email(s)`);
+      const { attempted, sent } = await processReviewRequests();
+      if (attempted) console.log(`Review requests: ${attempted} attempt(s), ${sent} email(s) sent${sent < attempted ? ' — check email config' : ''}`);
     } catch (error) {
       console.error('Review-request sweeper error:', error);
     }
