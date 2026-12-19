@@ -90,3 +90,22 @@ test('no horizontal overflow at mobile width', async ({ page }) => {
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('bulk email surface renders honest segment counts', async ({ page }) => {
+  await login(page);
+  const nav = page.locator('a, button').filter({ hasText: /bulk|email/i }).first();
+  if (!(await nav.count())) {
+    test.skip();
+    return;
+  }
+  await nav.click();
+  await page.waitForTimeout(2500);
+  const body = await page.textContent('body');
+  expect(body).not.toMatch(/something went wrong/i);
+  // the segments API feeds real counts — the high-value segment must carry
+  // the lifetime-value definition, not the dead single-order bar
+  if (body!.includes('High-Value')) {
+    expect(body).toMatch(/lifetime/i);
+    expect(body).not.toMatch(/50,000/);
+  }
+});
