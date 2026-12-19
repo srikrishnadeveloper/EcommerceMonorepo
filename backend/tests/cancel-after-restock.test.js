@@ -44,7 +44,9 @@ test('live: cancelling a delivered order whose return was restocked does not dou
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ username: 'uitest-admin', password: 'UiTest@12345' }),
     });
-    if (!login.ok) { console.log('admin login unavailable — skipping live pin'); return; }
+    // never skip silently: a missing fixture turning this pin green is the
+    // vacuous-pass trap — the CI fixture seeder must provide the admin
+    assert.equal(login.ok, true, `admin login must succeed (fixture seeded?) — got ${login.status}`)
     const token = (await login.json()).token;
 
     const res = await fetch(`${base}/admin/orders/${order._id}/status`, {

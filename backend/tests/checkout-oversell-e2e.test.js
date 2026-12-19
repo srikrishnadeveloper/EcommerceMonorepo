@@ -31,7 +31,8 @@ test('live: 10 concurrent checkouts over 3 units — exactly 3 win, zero oversel
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ email: 'e2e@test.local', password: 'E2eTest@12345' }),
     });
-    if (!login.ok) { console.log('customer fixture unavailable — skipping'); return; }
+    // never skip silently — a missing fixture turning this pin green is the vacuous-pass trap
+    assert.equal(login.ok, true, `customer fixture login must succeed — got ${login.status}`)
     const token = (await login.json()).token;
 
     const fire = (i) => fetch(`${base}/orders/items`, {
