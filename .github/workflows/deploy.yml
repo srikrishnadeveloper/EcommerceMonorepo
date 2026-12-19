@@ -220,7 +220,7 @@ jobs:
           # opt in explicitly through the designed escape hatch, otherwise
           # every browser order POST dies as a CORS 500 (root-caused 2026-12-19
           # from the collected backend log).
-          ALLOWED_ORIGINS: http://localhost:5177
+          ALLOWED_ORIGINS: http://localhost:5177,http://localhost:8091
         run: |
           node server.js > /tmp/e2e-backend.log 2>&1 &
           for i in $(seq 1 30); do
