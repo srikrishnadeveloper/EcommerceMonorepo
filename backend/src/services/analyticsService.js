@@ -95,7 +95,7 @@ class AnalyticsService {
   }
 
   // Revenue analytics
-  static async getRevenueMetrics(startDate, endDate, originalRevenue = false) {
+  static async getRevenueMetrics(startDate, endDate) {
     const pipeline = [
       {
         $match: {
@@ -106,20 +106,20 @@ class AnalyticsService {
       {
         $group: {
           _id: null,
-          totalRevenue: { $sum: originalRevenue ? { $sum: '$items.itemTotal' } : '$total' },
+          totalRevenue: { $sum: '$total' },
           collectedRevenue: {
             $sum: {
               $cond: [{ $eq: ['$paymentStatus', 'paid'] }, '$total', 0]
             }
           },
           totalOrders: { $sum: 1 },
-          averageOrderValue: { $avg: originalRevenue ? { $avg: '$items.itemTotal' } : '$total' },
+          averageOrderValue: { $avg: '$total' },
           totalShipping: { $sum: '$shipping' },
           totalRefunds: {
             $sum: {
               $cond: [
                 { $eq: ['$paymentStatus', 'refunded'] },
-                originalRevenue ? { $sum: '$items.itemTotal' } : '$total',
+                '$total',
                 0
               ]
             }

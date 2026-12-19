@@ -147,9 +147,9 @@ definitions. "Revenue" is not one thing in this codebase:
 | `/analytics/revenue` endpoint | `analyticsController.getRevenueAnalytics` | yes — same exclusion semantics | includes a linear-regression forecast, honestly labeled as forecast |
 
 Known latent issues (documented, not yet fixed — deliberate careful-pass items):
-1. `getRevenueMetrics(start, end, originalRevenue=true)` builds an invalid
-   nested `$sum: {$sum: ...}` accumulator — the originalRevenue path errors if
-   ever invoked with true. Check callers before relying on it.
+1. ~~`getRevenueMetrics` originalRevenue nested-`$sum` bug~~ — RESOLVED
+   2026-12-19: the never-invoked parameter was removed entirely (dead code
+   carrying an invalid accumulator).
 2. The Analytics.tsx traffic block computes uniqueVisitors from customer
    counts — a misleading proxy — but is NOT rendered anywhere (dead data).
 3. Three implementations should converge on one service with explicit
