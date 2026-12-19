@@ -233,6 +233,7 @@ const createDirectOrder = async (req, res) => {
 
 // Create order from current cart
 const createOrderFromCart = async (req, res) => {
+  let restoreCartOnFailure = null;
   try {
     const { shippingAddress } = req.body;
 
@@ -246,10 +247,49 @@ const createOrderFromCart = async (req, res) => {
       }
     }
 
-    const user = await User.findById(req.user.id).populate('cart.product');
-    if (!user) {
-      return res.status(400).json({ success: false, message: 'User not found' });
+    // Atomic cart claim: the FIRST concurrent checkout request empties the
+    // cart and receives its contents in one operation; a double-submit or
+    // second-tab duplicate sees an empty cart and stops here. Before this
+    // fix the flow read the cart, ordered, and cleared it afterwards — two
+    // concurrent submissions both passed the non-empty check and BOTH became
+    // orders whenever stock was plentiful (verified: the inventory atomics
+    // protect stock counts, never order duplication). The claimed contents
+    // are restored verbatim on any failure below, so a failed checkout never
+    // loses the customer's cart.
+    const claimed = await User.findOneAndUpdate(
+      { _id: req.user.id, 'cart.0': { $exists: true } },
+      { $set: { cart: [], cartUpdatedAt: new Date() } },
+      { new: false }
+    );
+    if (!claimed) {
+      const stillThere = await User.findById(req.user.id).select('_id');
+      if (!stillThere) {
+        return res.status(400).json({ success: false, message: 'User not found' });
+      }
+      return res.status(400).json({ success: false, message: 'Cart is empty' });
     }
+
+    // raw snapshot for restoration — populate() below mutates product refs
+    // into documents, which must never be written back into the cart array
+    const rawCartSnapshot = claimed.cart.map((item) => item.toObject());
+
+    let cartRestored = false;
+    const restoreClaimedCart = async () => {
+      if (cartRestored) return;
+      cartRestored = true;
+      try {
+        await User.updateOne(
+          { _id: req.user.id },
+          { $push: { cart: { $each: rawCartSnapshot } }, $set: { cartUpdatedAt: new Date() } }
+        );
+      } catch (restoreError) {
+        console.error('Cart restoration after failed checkout failed:', restoreError);
+      }
+    };
+    restoreCartOnFailure = restoreClaimedCart;
+
+    await claimed.populate('cart.product');
+    const user = claimed;
 
     if (!user.cart || user.cart.length === 0) {
       return res.status(400).json({ success: false, message: 'Cart is empty' });
@@ -259,6 +299,7 @@ const createOrderFromCart = async (req, res) => {
     const validCartItems = user.cart.filter(item => item.product && item.product._id);
 
     if (validCartItems.length === 0) {
+      await restoreClaimedCart();
       return res.status(400).json({ success: false, message: 'No valid items in cart' });
     }
 
@@ -266,12 +307,14 @@ const createOrderFromCart = async (req, res) => {
     for (const item of validCartItems) {
       const quantity = parseOrderQuantity(item.quantity);
       if (!quantity) {
+        await restoreClaimedCart();
         return res.status(400).json({
           success: false,
           message: `Invalid quantity for ${item.product.name || 'a cart item'}. Update the cart and try again.`
         });
       }
       if (!(await isProductPubliclyOrderable(item.product))) {
+        await restoreClaimedCart();
         return res.status(400).json({
           success: false,
           message: `${item.product.name || 'A cart item'} is no longer available`
@@ -279,6 +322,7 @@ const createOrderFromCart = async (req, res) => {
       }
       const inventoryError = validateOrderInventory(item.product, quantity, item.selectedSize, item.selectedColor);
       if (inventoryError) {
+        await restoreClaimedCart();
         return res.status(400).json({
           success: false,
           message: inventoryError
@@ -306,6 +350,7 @@ const createOrderFromCart = async (req, res) => {
 
     const couponResult = await redeemRequestedCoupon(req.body.couponCode, subtotal, { userId: req.user.id });
     if (couponResult.error) {
+      await restoreClaimedCart();
       return res.status(400).json({ success: false, message: couponResult.error });
     }
     const discount = couponResult.discount || 0;
@@ -338,6 +383,7 @@ const createOrderFromCart = async (req, res) => {
       order = await createOrderWithInventory(orderData);
     } catch (creationError) {
       await releaseCouponRedemption(couponResult.redemption);
+      await restoreClaimedCart();
       throw creationError;
     }
 
@@ -345,8 +391,9 @@ const createOrderFromCart = async (req, res) => {
     await order.populate('items.product', 'name images category');
     await order.populate('user', 'name email');
 
-    // Clear user cart after creating order
-    await User.findByIdAndUpdate(user._id, { cart: [] });
+    // the cart was already emptied by the atomic claim at the start — a
+    // second clearing write here could erase items the customer added in
+    // another tab while the order processed
 
     // Send order confirmation email
     try {
@@ -358,6 +405,9 @@ const createOrderFromCart = async (req, res) => {
 
     return res.status(201).json({ success: true, data: order });
   } catch (error) {
+    if (restoreCartOnFailure) {
+      await restoreCartOnFailure();
+    }
     console.error('Create order error:', error);
     return res.status(error.statusCode || 500).json({
       success: false,
