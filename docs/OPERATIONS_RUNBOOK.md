@@ -100,6 +100,15 @@ its entire lifetime (price-drop alerts, abandoned-cart recovery) and customer
 analytics that counted zero new customers (users had no createdAt). After the
 NEXT redeploy lands these fixes, do exactly these things:
 
+0. **Verify the redeploy actually landed (read-only, safe to run any time):**
+   ```
+   node scripts/verify-production-deploy.js
+   ```
+   Exit code 0 means production is verifiably running the current lineage
+   (health build-identity, sitemap origin, payment-verification validation,
+   review slug resolution). If the first check fails, the redeploy never
+   landed and nothing below matters yet.
+
 1. **Backfill user timestamps (one time):**
    ```
    DATABASE="<production mongo uri>" node scripts/backfill-user-timestamps.js
