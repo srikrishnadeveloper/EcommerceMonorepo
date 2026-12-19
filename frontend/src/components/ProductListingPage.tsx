@@ -661,7 +661,7 @@ const ProductListingPage: React.FC = () => {
 
       {/* Product Categories */}
       <div>
-        <h3 className="text-base lg:text-lg font-semibold text-black mb-4">Product categories</h3>
+        <h2 className="text-base lg:text-lg font-semibold text-black mb-4">Product categories</h2>
         <div className="space-y-2">
           {categories.map((category) => (
             <button
@@ -682,7 +682,7 @@ const ProductListingPage: React.FC = () => {
 
       {/* Price Range Filter */}
       <div>
-        <h3 className="text-base lg:text-lg font-semibold text-black mb-4">Price Range</h3>
+        <h2 className="text-base lg:text-lg font-semibold text-black mb-4">Price Range</h2>
         <div className="space-y-4">
           <div className="flex items-center gap-2">
             <input

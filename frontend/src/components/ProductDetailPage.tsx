@@ -597,7 +597,7 @@ const ProductDetailPage: React.FC = () => {
             {/* Color Selector - Always visible */}
             {hasColors && (
               <div className="space-y-2 lg:space-y-3 border-t pt-3 lg:pt-5">
-                <h3 className="text-sm lg:text-base font-medium text-black" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Color: <span className="font-normal capitalize">{selectedColor}</span></h3>
+                <p className="text-sm lg:text-base font-medium text-black" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Color: <span className="font-normal capitalize">{selectedColor}</span></p>
                 <div className="flex gap-1.5 lg:gap-2">
                   {currentProduct.colors!.map((color: Color) => (
                     <button
@@ -621,7 +621,7 @@ const ProductDetailPage: React.FC = () => {
             {/* Size Selector - Always visible */}
             {hasSizes && (
               <div className="space-y-2 lg:space-y-3 border-t pt-3 lg:pt-5">
-                <h3 className="text-sm lg:text-base font-medium text-black" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Size: <span className="font-normal">{selectedSize?.name || 'Select a size'}</span></h3>
+                <p className="text-sm lg:text-base font-medium text-black" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Size: <span className="font-normal">{selectedSize?.name || 'Select a size'}</span></p>
                 <div className="flex gap-1.5 lg:gap-2 flex-wrap">
                   {availableSizes.map((size: SizeOption) => (
                     <button
@@ -867,7 +867,7 @@ const ProductDetailPage: React.FC = () => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
             </svg>
             <div className="min-w-0">
-              <h4 className="font-semibold text-black text-xs sm:text-sm lg:text-base" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Delivery Time</h4>
+              <p className="font-semibold text-black text-xs sm:text-sm lg:text-base" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Delivery Time</p>
               <p className="text-xs lg:text-sm text-gray-600" style={{ fontFamily: "'Albert Sans', sans-serif" }}>3–7 day delivery across India</p>
             </div>
           </div>
@@ -876,7 +876,7 @@ const ProductDetailPage: React.FC = () => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
             </svg>
             <div className="min-w-0">
-              <h4 className="font-semibold text-black text-xs sm:text-sm lg:text-base" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Return Policy</h4>
+              <p className="font-semibold text-black text-xs sm:text-sm lg:text-base" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Return Policy</p>
               <p className="text-xs lg:text-sm text-gray-600" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Return within 30 days of purchase</p>
             </div>
           </div>
@@ -885,7 +885,7 @@ const ProductDetailPage: React.FC = () => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.031 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
             </svg>
             <div className="min-w-0">
-              <h4 className="font-semibold text-black text-xs sm:text-sm lg:text-base" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Secure checkout</h4>
+              <p className="font-semibold text-black text-xs sm:text-sm lg:text-base" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Secure checkout</p>
               <p className="text-xs lg:text-sm text-gray-600" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Encrypted payment and protected order data</p>
             </div>
           </div>
@@ -911,7 +911,7 @@ const ProductDetailPage: React.FC = () => {
           {/* Description Section */}
           {currentProduct.description && (
             <div className="border-t border-gray-200 pt-4 lg:pt-8" id="details-section">
-              <h3 className="text-base lg:text-xl font-bold text-black mb-2 lg:mb-4" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Description</h3>
+              <h2 className="text-base lg:text-xl font-bold text-black mb-2 lg:mb-4" style={{ fontFamily: "'Albert Sans', sans-serif" }}>Description</h2>
               <p className="text-gray-700 text-xs sm:text-sm lg:text-base leading-relaxed">{currentProduct.description}</p>
             </div>
           )}

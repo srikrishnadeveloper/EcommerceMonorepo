@@ -15,20 +15,27 @@ const axeSource = readFileSync(
   'utf8'
 );
 
-test('homepage has zero serious/critical accessibility violations', async ({ page }) => {
-  await page.goto('/');
-  // let the hot-deals carousel and dynamic sections finish rendering
-  await page.waitForTimeout(4000);
-  await page.evaluate(axeSource);
-  const results = await page.evaluate(async () => {
-    // @ts-ignore — axe injected above
-    return await axe.run(document, { resultTypes: ['violations'] });
+const MONEY_PATH_PAGES = ['/', '/products', '/cart', '/product/almond-flour'];
+
+for (const path of MONEY_PATH_PAGES) {
+  test(`${path} has zero serious/critical + no heading-order violations`, async ({ page }) => {
+    await page.goto(path);
+    // let the hot-deals carousel and dynamic sections finish rendering
+    await page.waitForTimeout(4000);
+    await page.evaluate(axeSource);
+    const results = await page.evaluate(async () => {
+      // @ts-ignore — axe injected above
+      return await axe.run(document, { resultTypes: ['violations'] });
+    });
+    const serious = results.violations.filter(
+      (v: any) =>
+        v.impact === 'serious' ||
+        v.impact === 'critical' ||
+        v.id === 'heading-order'
+    );
+    expect(
+      serious.map((v: any) => `${v.id} x${v.nodes.length}`),
+      `axe violations on ${path}`
+    ).toEqual([]);
   });
-  const serious = results.violations.filter(
-    (v: any) => v.impact === 'serious' || v.impact === 'critical'
-  );
-  expect(
-    serious.map((v: any) => `${v.id} x${v.nodes.length}`),
-    'serious/critical axe violations on the homepage'
-  ).toEqual([]);
-});
+}

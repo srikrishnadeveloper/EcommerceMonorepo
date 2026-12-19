@@ -117,7 +117,7 @@ const CartPage = () => {
 
         {!cart || cart.items.length === 0 ? (
           <div className="bg-white rounded-lg lg:rounded-xl border border-gray-200 p-6 lg:p-10 text-center">
-            <h3 className="text-lg md:text-xl lg:text-2xl text-black mb-2">Your cart is empty</h3>
+            <h2 className="text-lg md:text-xl lg:text-2xl text-black mb-2">Your cart is empty</h2>
             <p className="text-gray-500 text-sm lg:text-base mb-4 lg:mb-6">Start shopping to add items to your cart.</p>
             <Link
               to="/products"
