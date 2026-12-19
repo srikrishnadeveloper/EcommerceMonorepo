@@ -887,19 +887,25 @@ const getOrderAnalytics = async (req, res) => {
     const last7StartDate = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
     last7StartDate.setHours(0, 0, 0, 0);
     const totalAmount = { $sum: { $ifNull: ['$total', 0] } };
+    // Collected revenue — money actually received (paymentStatus 'paid').
+    // Order value and collected revenue are different truths: manual-UPI orders
+    // sit in pending_verification, and cancelled/failed orders never brought
+    // money in at all. The dashboard used to show one number that silently
+    // mixed all of it. Both figures are now exposed with precise labels.
+    const paidAmount = { $sum: { $cond: [{ $eq: ['$paymentStatus', 'paid'] }, { $ifNull: ['$total', 0] }, 0] } };
     // Previous window of identical length — the honest basis for the growth
     // indicator the UI shows (it used to render a hardcoded +8.2%).
     const windowMs = now.getTime() - startDate.getTime();
     const prevStartDate = new Date(startDate.getTime() - windowMs);
     const [totalAgg, periodAgg, prevPeriodAgg, statusAgg, paymentAgg, trendAgg] = await Promise.all([
-      Order.aggregate([{ $group: { _id: null, orders: { $sum: 1 }, revenue: totalAmount } }]),
+      Order.aggregate([{ $group: { _id: null, orders: { $sum: 1 }, revenue: totalAmount, collected: paidAmount } }]),
       Order.aggregate([
         { $match: { createdAt: { $gte: startDate } } },
-        { $group: { _id: null, orders: { $sum: 1 }, revenue: totalAmount } },
+        { $group: { _id: null, orders: { $sum: 1 }, revenue: totalAmount, collected: paidAmount } },
       ]),
       Order.aggregate([
         { $match: { createdAt: { $gte: prevStartDate, $lt: startDate } } },
-        { $group: { _id: null, orders: { $sum: 1 }, revenue: totalAmount } },
+        { $group: { _id: null, orders: { $sum: 1 }, revenue: totalAmount, collected: paidAmount } },
       ]),
       Order.aggregate([
         { $match: { createdAt: { $gte: startDate } } },
@@ -954,11 +960,17 @@ const getOrderAnalytics = async (req, res) => {
     res.json({
       success: true,
       data: {
-        totals: { totalOrders, totalRevenue, averageOrderValue },
+        totals: {
+          totalOrders,
+          totalRevenue,
+          averageOrderValue,
+          collectedRevenue: totalAgg[0]?.collected || 0
+        },
         period: {
           periodOrders: periodOrderCount,
           periodRevenue,
           periodAverageOrderValue,
+          periodCollectedRevenue: periodAgg[0]?.collected || 0,
           prevPeriodRevenue,
           revenueGrowthPct
         },

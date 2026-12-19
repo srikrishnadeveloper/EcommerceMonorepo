@@ -513,7 +513,7 @@ const OrderManagement: React.FC = () => {
         <div className="bg-card border border-border rounded-lg p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-muted-foreground">Total Revenue</p>
+              <p className="text-sm text-muted-foreground">Order Value</p>
               <p className="text-2xl font-bold text-foreground">{formatPrice(totalRevenue)}</p>
             </div>
             <DollarSign className="h-8 w-8 text-green-400" />

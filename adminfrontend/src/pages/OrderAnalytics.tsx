@@ -23,6 +23,7 @@ interface AnalyticsData {
     periodOrders: number;
     periodRevenue: number;
     periodAverageOrderValue: number;
+    periodCollectedRevenue?: number;
     prevPeriodRevenue?: number;
     revenueGrowthPct?: number | null;
   };
@@ -169,8 +170,13 @@ const OrderAnalytics: React.FC = () => {
         <div className="bg-card border border-border rounded-lg p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm text-muted-foreground">Total Revenue</p>
+              <p className="text-sm text-muted-foreground">Order Value</p>
               <p className="text-2xl font-bold text-foreground">{formatPrice(analyticsData.period.periodRevenue)}</p>
+              {analyticsData.period.periodCollectedRevenue != null && (
+                <p className="text-xs text-muted-foreground mt-1">
+                  {formatPrice(analyticsData.period.periodCollectedRevenue)} collected — rest is pending verification, COD, or unpaid
+                </p>
+              )}
               {analyticsData.period.revenueGrowthPct != null ? (
                 <div className="flex items-center mt-2">
                   {analyticsData.period.revenueGrowthPct >= 0
