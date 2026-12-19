@@ -42,7 +42,7 @@ interface DashboardApiData {
   orders?: { totalOrders?: number; statusDistribution?: Record<string, number> };
   conversion?: { conversionRate?: number; totalUsers?: number };
 }
-interface ProductsApiData { totalProducts?: number; lowStockCount?: number; outOfStockCount?: number; data?: { total?: number } }
+interface ProductsApiData { totalProducts?: number; lowStockCount?: number; outOfStockCount?: number; data?: { total?: number; totalProducts?: number; lowStockCount?: number; outOfStockCount?: number } }
 interface TooltipPayloadEntry { name?: string; value?: number; color?: string; dataKey?: string | number }
 
 interface AnalyticsMetrics {
