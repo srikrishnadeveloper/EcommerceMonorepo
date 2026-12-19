@@ -161,8 +161,29 @@ const createDirectOrder = async (req, res) => {
     const itemTotal = unitPrice * quantityValue;
     const subtotal = itemTotal;
 
+    // same idempotency guard as the other order-creation paths
+    const fingerprint = canonicalOrderFingerprint({
+      payer: `user:${req.user.id}`,
+      items: [{ productId, quantity: quantityValue, selectedColor, selectedSize }],
+      shippingAddress,
+    });
+    const guardAcquired = await acquireCheckoutGuard(fingerprint);
+    if (!guardAcquired) {
+      return res.status(409).json({
+        success: false,
+        message: 'This order is already being processed — check your orders before trying again'
+      });
+    }
+    let guardReleased = false;
+    const releaseGuard = async () => {
+      if (guardReleased) return;
+      guardReleased = true;
+      await releaseCheckoutGuard(fingerprint);
+    };
+
     const couponResult = await redeemRequestedCoupon(req.body.couponCode, subtotal, { userId: req.user.id });
     if (couponResult.error) {
+      await releaseGuard();
       return res.status(400).json({ success: false, message: couponResult.error });
     }
     const discount = couponResult.discount || 0;
@@ -202,6 +223,7 @@ const createDirectOrder = async (req, res) => {
       });
     } catch (creationError) {
       await releaseCouponRedemption(couponResult.redemption);
+      await releaseGuard();
       throw creationError;
     }
 
