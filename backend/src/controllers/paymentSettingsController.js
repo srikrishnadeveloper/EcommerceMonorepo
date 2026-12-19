@@ -314,11 +314,24 @@ const verifyUPIPayment = async (req, res) => {
   let claimOwned = false;
   try {
     const { orderId, verified, notes } = req.body;
-    
+
     if (!isObjectIdString(orderId)) {
       return res.status(400).json({
         success: false,
         message: 'A valid order ID is required'
+      });
+    }
+
+    // verified must be an explicit boolean. Before this guard, a malformed or
+    // typo'd request ({approved: true}, or a missing key) fell through to the
+    // REJECTION branch and permanently consumed the order's pending_verification
+    // state — verified live 2026-12-19: one wrong-key call rejected a real
+    // payment, and every subsequent legitimate verify bounced off 'not pending
+    // verification'. A typo must never move real money.
+    if (typeof verified !== 'boolean') {
+      return res.status(400).json({
+        success: false,
+        message: 'The verified flag is required and must be a boolean (true to approve, false to reject)'
       });
     }
     
