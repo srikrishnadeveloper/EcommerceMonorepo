@@ -1259,7 +1259,7 @@ const processRefund = async (req, res) => {
       });
     }
 
-    const order = await Order.findById(id).populate('user', 'name email');
+    let order = await Order.findById(id).populate('user', 'name email');
     if (!order) {
       return res.status(404).json({
         success: false,
@@ -1302,6 +1302,48 @@ const processRefund = async (req, res) => {
     // two 60% refunds both passed, the second OVERWROTE the first's record,
     // and 120% of the order total went out. Seed from the legacy single-shot
     // amount for orders refunded before cumulative tracking existed.
+    // Serialize refund processing per order with a leased atomic mutex:
+    // concurrent refunds (double-click, two admins) otherwise both pass the
+    // cumulative-cap validation on their own stale copies and BOTH fire the
+    // gateway/manual refund before either ledger write lands — direct money
+    // loss, the most severe race in the admin surface. The lease self-expires
+    // so a crashed request never wedges the order. Claim BEFORE the fresh
+    // read so everything downstream is authoritative.
+    const refundLockLease = new Date(Date.now() + 5 * 60 * 1000);
+    const refundClaim = await Order.findOneAndUpdate(
+      {
+        _id: id,
+        $or: [
+          { refundLockUntil: { $exists: false } },
+          { refundLockUntil: null },
+          { refundLockUntil: { $lt: new Date() } },
+        ],
+      },
+      { $set: { refundLockUntil: refundLockLease } }
+    );
+    if (!refundClaim) {
+      return res.status(409).json({
+        success: false,
+        message: 'Another refund is already being processed for this order — wait a moment and check the order before retrying'
+      });
+    }
+    let refundLockHeld = true;
+    const releaseRefundLock = async () => {
+      if (!refundLockHeld) return;
+      refundLockHeld = false;
+      await Order.updateOne({ _id: id }, { $unset: { refundLockUntil: 1 } }).catch(() => {});
+    };
+    try {
+    // Re-read inside the lock: all downstream validation and ledger math must
+    // use authoritative state, not the pre-claim copy.
+    order = await Order.findById(id).populate('user', 'name email');
+    if (!order || order.paymentStatus !== 'paid') {
+      return res.status(400).json({
+        success: false,
+        message: 'Order is no longer in a refundable state'
+      });
+    }
+
     const alreadyRefunded = order.refundInfo?.totalRefundedAmount || order.refundInfo?.amount || 0;
     if (alreadyRefunded + refundAmount > order.total) {
       return res.status(400).json({
@@ -1414,6 +1456,9 @@ const processRefund = async (req, res) => {
       },
       message: isFullRefund ? 'Refund processed successfully' : 'Partial refund processed successfully'
     });
+    } finally {
+      await releaseRefundLock();
+    }
   } catch (error) {
     console.error('Process refund error:', error);
     res.status(500).json({

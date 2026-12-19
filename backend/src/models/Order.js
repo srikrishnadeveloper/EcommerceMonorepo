@@ -209,6 +209,10 @@ const orderSchema = new mongoose.Schema(
         default: 0
       }
     },
+    // Lease for serializing refund processing per order — concurrent refunds
+    // otherwise both pass validation on stale copies and double-fire real money
+    // before either ledger write lands (race class closed 2026-12-19).
+    refundLockUntil: Date,
     refundInfo: {
       amount: Number,
       reason: String,
