@@ -19,4 +19,9 @@ describe('pagination truncation guard', () => {
   it('no merchandising fetch hits the bare /products endpoint', () => {
     expect(SRC).not.toMatch(/apiRequest\([`'"]\/products[`'"]\)/);
   });
+
+  it('catalog-wide client filters never call getProducts bare — the first page is not the catalog', () => {
+    // related-products carousels drew only from the first 10 catalog entries
+    expect(SRC).not.toMatch(/getProducts\(\)/);
+  });
 });

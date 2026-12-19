@@ -103,7 +103,9 @@ export const getRelatedProducts = async (productId, categoryId = null, limit = 8
 
   try {
     // Step 1: Get ALL products first
-    const allProducts = await getProducts();
+    // Catalog-wide filtering needs the bounded maximum — a bare call gets
+    // only the first page (10), silently shrinking the related pool.
+    const allProducts = await getProducts({ limit: 50 });
 
     if (!allProducts || allProducts.length === 0) {
       return [];
@@ -159,7 +161,9 @@ export const getRelatedProducts = async (productId, categoryId = null, limit = 8
   } catch {
     // Fallback: try to get all products
     try {
-      const allProducts = await getProducts();
+      // Catalog-wide filtering needs the bounded maximum — a bare call gets
+    // only the first page (10), silently shrinking the related pool.
+    const allProducts = await getProducts({ limit: 50 });
       const filtered = allProducts.filter(p => {
         const pid = (p._id || p.id || '').toString();
         return pid !== productId;
