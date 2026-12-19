@@ -33,12 +33,17 @@ const COLLECTIONS = ['orders', 'products', 'users', 'categories', 'siteconfigs',
         delete copy.otp;
         return copy;
       });
-      fs.writeFileSync(path.join(outdir, `${name}.json`), JSON.stringify(scrubbed));
+      // EJSON (extended JSON) preserves BSON types — ObjectId/Date round-trip
+      // exactly, which plain JSON would silently flatten to strings and break
+      // the app on restore. Format versioned in the manifest.
+      const { EJSON } = require('bson');
+      fs.writeFileSync(path.join(outdir, `${name}.json`), EJSON.stringify(scrubbed));
       manifest.collections[name] = docs.length;
     } catch (e) {
       manifest.collections[name] = `error: ${e.message}`;
     }
   }
+  manifest.format = 'ejson-v1';
   fs.writeFileSync(path.join(outdir, 'manifest.json'), JSON.stringify(manifest, null, 2));
   console.log('exported:', JSON.stringify(manifest.collections));
   await mongoose.disconnect();

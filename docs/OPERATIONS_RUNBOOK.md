@@ -155,3 +155,25 @@ Known latent issues (documented, not yet fixed — deliberate careful-pass items
 3. Three implementations should converge on one service with explicit
    orderValue vs collectedRevenue fields everywhere. The 2026-12-19 work
    started this in the order-analytics path only.
+
+
+## Disaster-recovery restore procedure (verified 2026-12-19)
+
+The nightly backup artifact is encrypted JSON+EJSON exports. To restore after
+a disaster:
+
+1. Download the backup artifact from the backup workflow run (Actions tab).
+2. Decrypt: `openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass pass:"$BACKUP_KEY" -in backup-YYYYMMDD.tar.gz.enc | tar xzf - -C restore-dir`
+3. Point DATABASE at the NEW empty database and run:
+   `DATABASE=<uri> node scripts/restore-mongo.js restore-dir`
+   The script refuses non-empty targets without `--force` — that refusal is
+   deliberate, do not bypass it unless you truly mean to merge.
+4. Verify the printed counts match the manifest (the script exits non-zero if
+   they don't).
+
+Format notes: backups since 2026-12-19 are `ejson-v1` (BSON types survive
+exactly — verified byte-identical round-trip except the intentional credential
+scrubbing: password hashes, reset tokens, OTPs and guest-access-token hashes
+are never exported). Older backups are plain JSON: ObjectIds and Dates are
+strings there and need manual type revival before import — treat legacy
+restores as a careful manual operation, not a script run.
