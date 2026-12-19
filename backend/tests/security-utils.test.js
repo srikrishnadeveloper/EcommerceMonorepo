@@ -743,6 +743,9 @@ test('email campaigns durably record per-recipient success and failure', async (
       sendEmail: async ({ email }) => email.startsWith('success')
         ? { success: true, messageId: 'message-1' }
         : { success: false, error: 'smtp rejected' },
+      // this test mocks the campaign model entirely and has no database
+      // connection — inject the suppression lookup the same way
+      findSuppressions: async () => [],
     });
 
     assert.equal(result.status, 'completed_with_errors');

@@ -26,13 +26,17 @@ test('live: 10 concurrent checkouts over 3 units — exactly 3 win, zero oversel
       stockQuantity: 3, reservedQuantity: 0, trackInventory: true, inStock: true,
     });
 
-    // customer login
+    // dedicated per-run customer: sharing the e2e fixture customer means the
+    // checkout-race test's cleanup (deleteMany by user) can delete THIS test's
+    // orders mid-flight when the files run concurrently — proven suite failure
+    const User = require('../src/models/User');
+    const email = `oversell${suffix}@test.local`;
+    await User.create({ name: 'Oversell', email, password: 'Oversell@12345', passwordConfirm: 'Oversell@12345', emailVerified: true });
     const login = await fetch(`${base}/auth/login`, {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: 'e2e@test.local', password: 'E2eTest@12345' }),
+      body: JSON.stringify({ email, password: 'Oversell@12345' }),
     });
-    // never skip silently — a missing fixture turning this pin green is the vacuous-pass trap
-    assert.equal(login.ok, true, `customer fixture login must succeed — got ${login.status}`)
+    assert.equal(login.ok, true, `dedicated customer login must succeed — got ${login.status}`);
     const token = (await login.json()).token;
 
     const fire = (i) => fetch(`${base}/orders/items`, {
@@ -62,6 +66,7 @@ test('live: 10 concurrent checkouts over 3 units — exactly 3 win, zero oversel
 
     await Order.deleteMany({ 'items.product': product._id });
     await Product.deleteOne({ _id: product._id });
+    await User.deleteOne({ email });
   } finally {
     await mongoose.disconnect();
   }

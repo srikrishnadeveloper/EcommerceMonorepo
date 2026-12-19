@@ -16,7 +16,7 @@ const recipientSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['pending', 'sent', 'failed'],
+    enum: ['pending', 'sent', 'failed', 'suppressed'],
     default: 'pending',
   },
   attempts: {

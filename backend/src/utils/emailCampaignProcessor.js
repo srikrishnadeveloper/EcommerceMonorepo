@@ -1,4 +1,6 @@
 const EmailCampaign = require('../models/EmailCampaign');
+const EmailSuppression = require('../models/EmailSuppression');
+const { appendUnsubscribeFooter } = require('./unsubscribe');
 const { sendEmail } = require('./email');
 const { escapeHtml } = require('./htmlEscape');
 const crypto = require('crypto');
@@ -109,13 +111,30 @@ async function processEmailCampaign(campaignId, options = {}) {
         .slice(index, index + BATCH_SIZE)
         .filter((recipient) => recipient.status === 'pending');
 
+      // Suppression enforcement at send time — the non-bypassable layer.
+      // Even if a campaign was created before someone unsubscribed, they must
+      // never receive the blast.
+      const batchEmails = batch.map((recipient) => recipient.email);
+      const findSuppressions = options.findSuppressions || (
+        async (emails) => EmailSuppression.find({ email: { $in: emails } }).select('email').lean()
+      );
+      const suppressedRows = batchEmails.length ? await findSuppressions(batchEmails) : [];
+      const suppressed = new Set(suppressedRows.map((row) => row.email));
+
       await Promise.all(batch.map(async (recipient) => {
+        if (suppressed.has(recipient.email)) {
+          recipient.status = 'suppressed';
+          recipient.error = undefined;
+          // fall through to markRecipient — the suppression must be persisted
+          // or a resumed campaign reprocesses this recipient forever
+        } else {
         recipient.attempts += 1;
         try {
           let personalizedHtml = campaign.html;
           if (recipient.name) {
             personalizedHtml = personalizedHtml.replace(/{{name}}/g, escapeHtml(recipient.name));
           }
+          personalizedHtml = appendUnsubscribeFooter(personalizedHtml, recipient.email);
 
           const result = await withTimeout(deliverEmail({
             email: recipient.email,
@@ -137,6 +156,7 @@ async function processEmailCampaign(campaignId, options = {}) {
           recipient.status = 'failed';
           recipient.error = recipientErrorMessage(error);
         }
+        }
 
         await markRecipient(campaignId, recipient.email, {
           status: recipient.status,
@@ -156,7 +176,10 @@ async function processEmailCampaign(campaignId, options = {}) {
     if (!finalCampaign) throw new Error('Email campaign disappeared during processing');
     finalCampaign.failed = finalCampaign.recipients.filter((recipient) => recipient.status === 'failed').length;
     finalCampaign.sent = finalCampaign.recipients.filter((recipient) => recipient.status === 'sent').length;
-    finalCampaign.status = finalCampaign.sent === 0 && finalCampaign.total > 0
+    // suppressed recipients are deliberately unsent, not failures — a campaign
+    // whose entire list unsubscribed is completed, not failed
+    const suppressedCount = finalCampaign.recipients.filter((recipient) => recipient.status === 'suppressed').length;
+    finalCampaign.status = finalCampaign.sent === 0 && suppressedCount === 0 && finalCampaign.total > 0
       ? 'failed'
       : finalCampaign.failed > 0
         ? 'completed_with_errors'
