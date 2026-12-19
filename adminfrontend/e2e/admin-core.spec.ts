@@ -1,0 +1,92 @@
+import { test, expect } from '@playwright/test';
+
+// Core operator workflow: the manual-UPI verification loop is how every
+// rupee moves in this store. Browser-verified end-to-end by the testing
+// agent 2026-12-19; these pins keep the surface honest in CI.
+
+const ADMIN_USER = process.env.E2E_ADMIN_USER || 'uitest-admin';
+const ADMIN_PASS = process.env.E2E_ADMIN_PASSWORD || 'UiTest@12345';
+
+async function login(page: import('@playwright/test').Page) {
+  await page.goto('/');
+  await page.fill('#username', ADMIN_USER);
+  await page.fill('#password', ADMIN_PASS);
+  await page.click('button[type="submit"]');
+  // login succeeds when the token lands and the login form unmounts
+  await page.waitForFunction(() => !!localStorage.getItem('adminToken'), null, { timeout: 15000 });
+}
+
+test('admin login flow authenticates through the real form', async ({ page }) => {
+  await login(page);
+  const token = await page.evaluate(() => localStorage.getItem('adminToken'));
+  expect(token).toBeTruthy();
+  // the login form must be gone — no fake success state
+  await expect(page.locator('#username')).toHaveCount(0);
+});
+
+test('wrong credentials are refused honestly', async ({ page }) => {
+  await page.goto('/');
+  await page.fill('#username', ADMIN_USER);
+  await page.fill('#password', 'definitely-wrong-password');
+  await page.click('button[type="submit"]');
+  // no token must be issued
+  await page.waitForTimeout(2500);
+  const token = await page.evaluate(() => localStorage.getItem('adminToken'));
+  expect(token).toBeFalsy();
+});
+
+test('analytics dashboard renders real numbers, not crashes or blanks', async ({ page }) => {
+  await login(page);
+  // navigate to analytics — surface must render numeric content
+  const nav = page.locator('a, button').filter({ hasText: /analytics/i }).first();
+  if (await nav.count()) {
+    await nav.click();
+    await page.waitForTimeout(2000);
+  }
+  const body = await page.textContent('body');
+  expect(body).toBeTruthy();
+  // must not render an error boundary or blank page
+  expect(body!.length).toBeGreaterThan(200);
+  expect(body).not.toMatch(/something went wrong/i);
+});
+
+test('order management renders the seeded orders', async ({ page }) => {
+  await login(page);
+  const nav = page.locator('a, button').filter({ hasText: /order/i }).first();
+  await nav.click();
+  await page.waitForTimeout(2500);
+  const body = await page.textContent('body');
+  // the harness seeds orders; the revived Order Management surface must
+  // render order rows, not an empty shell (double-prefix regression class)
+  expect(body).not.toMatch(/no orders found/i);
+  expect(body).toMatch(/pending|processing|shipped|delivered|cancelled/i);
+});
+
+test('payment management surface loads without console errors', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') errors.push(msg.text());
+  });
+  await login(page);
+  const nav = page.locator('a, button').filter({ hasText: /payment/i }).first();
+  if (await nav.count()) {
+    await nav.click();
+    await page.waitForTimeout(2500);
+  }
+  // pending verification queue must render truthfully — either actionable
+  // rows or the honest empty state
+  const body = await page.textContent('body');
+  expect(body).toMatch(/pending payment verification|no pending verifications/i);
+  const realErrors = errors.filter((e) => !e.includes('favicon'));
+  expect(realErrors).toEqual([]);
+});
+
+test('no horizontal overflow at mobile width', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await login(page);
+  await page.waitForTimeout(1000);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});

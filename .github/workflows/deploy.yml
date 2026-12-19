@@ -202,6 +202,10 @@ jobs:
         working-directory: ./frontend
         run: npm ci
 
+      - name: Install adminfrontend dependencies
+        working-directory: ./adminfrontend
+        run: npm ci
+
       - name: Start backend
         working-directory: ./backend
         env:
@@ -247,6 +251,18 @@ jobs:
           done
           curl -fsS http://localhost:5177 >/dev/null
 
+      - name: Start admin dev server
+        working-directory: ./adminfrontend
+        env:
+          ADMIN_PROXY_TARGET: http://localhost:5099
+        run: |
+          npx vite --port 8091 --strictPort > /tmp/e2e-admin-vite.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:8091 >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://localhost:8091 >/dev/null
+
       - name: Install playwright chromium
         working-directory: ./frontend
         run: npx playwright install chromium --with-deps
@@ -266,12 +282,17 @@ jobs:
           E2E_API_ORIGIN: http://localhost:5099
         run: npx playwright test --reporter=line
 
+      - name: Run admin playwright suite
+        working-directory: ./adminfrontend
+        run: npx playwright test --reporter=line
+
       - name: Collect server logs
         if: failure()
         run: |
           mkdir -p e2e-logs
           cp /tmp/e2e-backend.log e2e-logs/backend.log 2>/dev/null || echo "no backend log" > e2e-logs/backend.log
           cp /tmp/e2e-vite.log e2e-logs/vite.log 2>/dev/null || echo "no vite log" > e2e-logs/vite.log
+          cp /tmp/e2e-admin-vite.log e2e-logs/admin-vite.log 2>/dev/null || echo "no admin vite log" > e2e-logs/admin-vite.log
 
       - name: Upload failure artifacts
         if: failure()
@@ -280,6 +301,7 @@ jobs:
           name: playwright-failures
           path: |
             frontend/test-results/
+            adminfrontend/test-results/
             e2e-logs/
           retention-days: 7
 
