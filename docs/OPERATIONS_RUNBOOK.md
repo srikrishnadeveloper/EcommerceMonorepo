@@ -98,7 +98,7 @@ exactly which integration is dead — check there first when something is off:
 The 2026-12-19 wave revived machinery that was silently dead in production for
 its entire lifetime (price-drop alerts, abandoned-cart recovery) and customer
 analytics that counted zero new customers (users had no createdAt). After the
-NEXT redeploy lands these fixes, do exactly two things:
+NEXT redeploy lands these fixes, do exactly these things:
 
 1. **Backfill user timestamps (one time):**
    ```
