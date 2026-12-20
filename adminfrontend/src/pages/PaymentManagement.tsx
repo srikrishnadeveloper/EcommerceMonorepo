@@ -672,10 +672,10 @@ const PaymentManagement: React.FC = () => {
                     </div>
 
                     <div className="mt-4">
-                      <label className="block text-sm font-medium text-foreground mb-2">
+                      <label htmlFor="f-verification-notes-for-rejecti" className="block text-sm font-medium text-foreground mb-2">
                         Verification Notes (for rejection)
                       </label>
-                      <textarea
+                      <textarea id="f-verification-notes-for-rejecti"
                         value={verificationNotes}
                         onChange={(e) => setVerificationNotes(e.target.value)}
                         placeholder="Enter reason if rejecting payment..."

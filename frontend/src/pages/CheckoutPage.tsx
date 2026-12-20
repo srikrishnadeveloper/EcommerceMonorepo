@@ -659,10 +659,10 @@ const CheckoutPage: React.FC = () => {
               <div className="space-y-4">
                 {savedAddresses.length > 0 && (
                   <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                    <label htmlFor="f-use-a-saved-address" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
                       Use a saved address
                     </label>
-                    <select
+                    <select id="f-use-a-saved-address"
                       className="w-full h-11 px-3 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-black"
                       defaultValue=""
                       onChange={(e) => {

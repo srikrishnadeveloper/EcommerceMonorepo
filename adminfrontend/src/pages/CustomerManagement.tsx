@@ -696,8 +696,8 @@ const CustomerManagement: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="text-sm font-medium text-muted-foreground">Status</label>
-                  <select
+                  <label htmlFor="f-status" className="text-sm font-medium text-muted-foreground">Status</label>
+                  <select id="f-status"
                     value={selectedInquiry.status}
                     onChange={(e) => {
                       updateInquiryStatus(selectedInquiry._id, e.target.value);

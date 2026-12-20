@@ -395,10 +395,10 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               <h3 className="text-lg font-semibold text-foreground mb-4">Order Status</h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-muted-foreground mb-2">
+                  <label htmlFor="f-order-status" className="block text-sm font-medium text-muted-foreground mb-2">
                     Order Status
                   </label>
-                  <select
+                  <select id="f-order-status"
                     value={newStatus}
                     onChange={(e) => setNewStatus(e.target.value as typeof order.status)}
                     className="w-full px-3 py-2 bg-background border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-foreground"
@@ -448,10 +448,10 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                   )}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-muted-foreground mb-2">
+                  <label htmlFor="f-payment-status" className="block text-sm font-medium text-muted-foreground mb-2">
                     Payment Status
                   </label>
-                  <select
+                  <select id="f-payment-status"
                     value={newPaymentStatus}
                     onChange={(e) => setNewPaymentStatus(e.target.value as typeof order.paymentStatus)}
                     className="w-full px-3 py-2 bg-background border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-foreground"

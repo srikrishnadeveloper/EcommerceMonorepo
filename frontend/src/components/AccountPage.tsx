@@ -641,8 +641,8 @@ const AccountPage = () => {
             
             <form onSubmit={handleAddressSubmit} className="space-y-3 sm:space-y-4">
               <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">Address Label *</label>
-                <select
+                <label htmlFor="f-address-label" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">Address Label *</label>
+                <select id="f-address-label"
                   value={addressFormData.label}
                   onChange={(e) => setAddressFormData(prev => ({...prev, label: e.target.value as 'home' | 'work' | 'other'}))}
                   className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 rounded"

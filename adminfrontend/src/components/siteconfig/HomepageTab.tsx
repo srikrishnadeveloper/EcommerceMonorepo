@@ -253,9 +253,9 @@ const HomepageTab: React.FC<HomepageTabProps> = ({
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-foreground mb-1">Icon</label>
+                <label htmlFor="f-icon" className="block text-sm font-medium text-foreground mb-1">Icon</label>
                 <div className="flex gap-2 items-center">
-                  <select
+                  <select id="f-icon"
                     value={feature.icon}
                     onChange={(e) => updateConfig(`homepage.featuresSection.features.${index}.icon`, e.target.value)}
                     className="flex-1 px-3 py-2 border border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-gray-800 text-white [&>option]:bg-gray-800 [&>option]:text-white"
