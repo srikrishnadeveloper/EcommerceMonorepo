@@ -635,6 +635,7 @@ const ProductDetailPage: React.FC = () => {
                           : 'border-gray-300 hover:border-gray-400 text-gray-700'
                       }`}
                       style={{ fontFamily: "'Albert Sans', sans-serif" }}
+                      aria-pressed={selectedSize?.name === size.name}
                     >
                       {size.name}{size.price > 0 && ` - ₹${size.price}`}
                     </button>
