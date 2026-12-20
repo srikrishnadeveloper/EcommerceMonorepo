@@ -69,3 +69,40 @@ test('admin hub has zero serious/critical/heading/region violations on every pag
   }
   expect(allViolations, 'axe violations across admin pages').toEqual([]);
 });
+
+// Modal-open states are separate render paths the surface scan never covers —
+// the first modal probe (2026-12-21) found a critical nameless icon button, a
+// failing-contrast discount badge, and absent dialog semantics invisible to
+// every surface scan. Pin the flagship operator modal open.
+test('product edit modal open state has zero serious/critical violations', async ({ page }) => {
+  await page.goto('/');
+  await page.fill('input[name="username"], input[type="text"]', 'uitest-admin');
+  await page.fill('input[type="password"]', 'UiTest@12345');
+  await page.click('button[type="submit"]');
+  await page.waitForTimeout(3500);
+  await page.getByRole('button', { name: /^Products$/i }).first().click();
+  await page.waitForTimeout(2500);
+  const row = page.locator('tr, [class*="card"], [class*="row"]').filter({ hasText: 'Almond Flour' }).first();
+  await row.locator('button').filter({ hasText: /edit/i }).first().click();
+  await page.waitForTimeout(2000);
+  // Anti-vacuity: the modal must genuinely be open — scanning the surface
+  // underneath instead would pass vacuously.
+  const nameInput = page.locator('input[name="name"]');
+  await expect(nameInput).toHaveValue('Almond Flour');
+  // Dialog semantics: screen readers need role=dialog + aria-modal to
+  // understand the context shift — pin the structure, not just the scan.
+  const dialog = page.locator('[role="dialog"][aria-modal="true"]');
+  expect(await dialog.count(), 'modal must expose dialog semantics').toBeGreaterThan(0);
+  await page.evaluate(axeSource);
+  const results = await page.evaluate(async () => {
+    // @ts-ignore — injected above
+    return await axe.run(document, { resultTypes: ['violations'] });
+  });
+  const serious = results.violations.filter(
+    (v: any) => v.impact === 'serious' || v.impact === 'critical' || v.id === 'heading-order'
+  );
+  expect(
+    serious.map((v: any) => `${v.id} x${v.nodes.length}`),
+    'axe violations in modal-open state'
+  ).toEqual([]);
+});

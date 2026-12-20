@@ -647,7 +647,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                         
                         {/* Discount Badge */}
                         {product.originalPrice > product.price && (
-                          <div className="absolute top-2 left-2 z-20 bg-red-500 text-white px-3 py-1 rounded-md text-sm font-semibold">
+                          <div className="absolute top-2 left-2 z-20 bg-red-600 text-white px-3 py-1 rounded-md text-sm font-semibold">
                             {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF
                           </div>
                         )}

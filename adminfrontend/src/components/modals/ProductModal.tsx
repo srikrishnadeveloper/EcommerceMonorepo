@@ -419,11 +419,11 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
   };
 
   return (
-    <div className="fixed inset-0 bg-gray-900 z-50 flex flex-col">
+    <div className="fixed inset-0 bg-gray-900 z-50 flex flex-col" role="dialog" aria-modal="true" aria-label={product ? 'Edit product' : 'Create product'}>
       <div className="bg-white dark:bg-gray-800 flex-1 overflow-hidden flex flex-col">
         <div className="flex justify-between items-center px-8 py-5 border-b bg-gray-50 dark:bg-gray-900">
           <h2 className="text-2xl font-bold">{product ? 'Edit Product' : 'Create Product'}</h2>
-          <Button variant="ghost" size="icon" onClick={onClose}>
+          <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close product editor">
             <X className="h-6 w-6" />
           </Button>
         </div>
@@ -655,6 +655,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                               size="sm"
                               variant="ghost"
                               className="text-red-500 hover:text-red-700 hover:bg-red-50 h-10 w-10 p-0"
+                              aria-label="Remove image"
                             >
                               <Trash2 className="h-5 w-5" />
                             </Button>
