@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CHECKOUT_DRAFT_VERSION,
@@ -91,4 +93,23 @@ describe('checkout draft privacy helpers', () => {
     expect(sessionStorage.getItem('checkout-draft:user:a')).toBeNull();
     expect(sessionStorage.getItem('checkout-draft:user:b')).toBe('b');
   });
+
+  it('keeps every auth-erasure funnel wired to the shared draft eraser', () => {
+    const root = process.cwd();
+    const files = [
+      'src/services/authService.js',
+      'src/services/addressService.ts',
+      'src/services/orderService.js',
+      'src/pages/LogoutPage.jsx',
+      'src/components/AccountPage.tsx',
+    ];
+    for (const file of files) {
+      const source = fs.readFileSync(path.join(root, file), 'utf8');
+      expect(source, file).toContain('clearCheckoutDraft');
+    }
+
+    const checkout = fs.readFileSync(path.join(root, 'src/pages/CheckoutPage.tsx'), 'utf8');
+    expect(checkout.match(/clearCheckoutDraft\(draftOwnerKey\)/g)).toHaveLength(3);
+  });
+
 });
