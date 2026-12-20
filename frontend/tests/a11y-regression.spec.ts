@@ -56,16 +56,20 @@ for (const path of MONEY_PATH_PAGES) {
 // produces an empty scan report, so each page must carry real text.
 const AUTH_PAGES = ['/account', '/orders', '/checkout'];
 test.describe('authenticated money-path pages', () => {
-  test.beforeEach(async ({ page }) => {
-    await page.goto('/login');
-    await page.fill('input[type="email"]', process.env.E2E_USER_EMAIL || 'e2e@test.local');
-    await page.fill('input[type="password"]', process.env.E2E_USER_PASSWORD || 'E2eTest@12345');
-    await page.click('button[type="submit"]');
+  // The suite is pre-authenticated through playwright's storageState (see
+  // playwright.config.ts) — logging in again inside the test misbehaves:
+  // an already-authenticated session never leaves /login on submit, which
+  // is exactly what red CI showed 2026-12-20. The pin that matters is that
+  // the injected session is VALID — verify once, loudly, before scanning.
+  test.beforeAll(async ({ browser }) => {
+    const page = await browser.newPage();
+    await page.goto('/account');
     await page.waitForTimeout(3000);
-    // Auth-confirmed pin: a failed login leaves us on /login, and every
-    // "authenticated" scan below would silently cover the login page
-    // instead — green over the wrong DOM. Fail loudly instead.
-    expect(page.url(), 'fixture customer login must succeed').not.toContain('/login');
+    const body = await page.locator('body').innerText();
+    await page.close();
+    if (!/My Account|Dashboard/.test(body)) {
+      throw new Error('storage-state session is not authenticated — run tests/setup/create-storage-state.js first; scanning without it would cover the login page vacuously');
+    }
   });
 
   for (const path of AUTH_PAGES) {
