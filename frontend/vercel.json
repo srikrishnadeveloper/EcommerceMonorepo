@@ -15,6 +15,17 @@
       "destination": "https://backend-ghv0.onrender.com/sitemap.xml"
     },
     {
+      "source": "/product/:id",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|TelegramBot|Slackbot|facebookexternalhit|Twitterbot|LinkedInBot).*"
+        }
+      ],
+      "destination": "/api/product-og?id=:id"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
