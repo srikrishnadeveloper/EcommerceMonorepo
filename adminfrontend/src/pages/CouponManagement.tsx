@@ -244,7 +244,7 @@ const CouponManagement: React.FC = () => {
                   </button>
                 </td>
                 <td className="px-4 py-3">
-                  <button onClick={() => deleteCoupon(coupon)} className="text-red-400 hover:text-red-300">
+                  <button onClick={() => deleteCoupon(coupon)} className="text-red-400 hover:text-red-300" aria-label={`Delete coupon ${coupon.code}`}>
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </td>

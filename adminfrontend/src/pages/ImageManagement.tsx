@@ -324,6 +324,7 @@ const ImageManagement: React.FC = () => {
           <div className="flex items-center gap-2">
             <Filter className="h-4 w-4 text-muted-foreground" />
             <select
+              aria-label="Filter by folder"
               value={selectedDirectory}
               onChange={(e) => setSelectedDirectory(e.target.value)}
               className="h-10 rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
@@ -382,7 +383,7 @@ const ImageManagement: React.FC = () => {
       ) : filteredImages.length === 0 ? (
         <div className="text-center py-20 bg-card rounded-xl border">
           <ImageIcon className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-medium text-foreground mb-2">No images found</h3>
+          <p className="text-lg font-medium text-foreground mb-2">No images found</p>
           <p className="text-muted-foreground">
             {searchTerm || selectedDirectory !== 'all'
               ? 'Try adjusting your filters'

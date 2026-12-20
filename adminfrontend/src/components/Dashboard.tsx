@@ -757,6 +757,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                             size="sm" 
                             className="text-red-400 hover:text-red-300 hover:bg-red-500/10 border border-red-500/20"
                             onClick={() => handleDeleteProduct(product)}
+                            aria-label={`Delete product ${product.name}`}
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>

@@ -512,6 +512,7 @@ const PaymentManagement: React.FC = () => {
                     upiSettings: { ...prev.upiSettings, instructions: e.target.value }
                   }))}
                   rows={3}
+                  aria-label="UPI payment instructions"
                   className="w-full px-4 py-2 bg-input border border-border rounded-md text-foreground resize-none"
                 />
               </div>

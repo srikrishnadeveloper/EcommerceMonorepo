@@ -561,6 +561,7 @@ const OrderManagement: React.FC = () => {
 
             {/* Status Filter */}
             <select
+              aria-label="Filter orders by status"
               value={statusFilter}
               onChange={(e) => handleFilterChange('status', e.target.value)}
               className="px-3 py-2 bg-background border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-foreground"
@@ -575,6 +576,7 @@ const OrderManagement: React.FC = () => {
 
             {/* Payment Filter */}
             <select
+              aria-label="Filter orders by payment status"
               value={paymentFilter}
               onChange={(e) => handleFilterChange('payment', e.target.value)}
               className="px-3 py-2 bg-background border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-foreground"
@@ -667,6 +669,7 @@ const OrderManagement: React.FC = () => {
                     checked={selectedOrders.length === orders.length && orders.length > 0}
                     onChange={handleSelectAll}
                     className="rounded border-border"
+                    aria-label="Select all orders"
                   />
                 </th>
                 <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground">Order ID</th>
@@ -712,6 +715,7 @@ const OrderManagement: React.FC = () => {
                         checked={selectedOrders.includes(order._id)}
                         onChange={() => handleOrderSelect(order._id)}
                         className="rounded border-border"
+                        aria-label={`Select order ${order.orderNumber || order._id}`}
                       />
                     </td>
                     <td className="py-4 px-4">

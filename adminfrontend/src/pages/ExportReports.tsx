@@ -294,14 +294,16 @@ const ExportReports: React.FC = () => {
       <div className="flex flex-wrap items-center gap-3 bg-card border border-border rounded-lg p-4 mb-2">
         <span className="text-gray-400 text-sm font-medium">Date Range:</span>
         <input
+          aria-label="Start date"
           type="date"
           value={startDate}
           onChange={(e) => setStartDate(e.target.value)}
           className="bg-gray-700 text-white text-sm rounded px-3 py-1.5 border border-gray-600 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
           style={{ colorScheme: 'dark' }}
         />
-        <span className="text-gray-500 text-sm">to</span>
+        <span className="text-gray-300 text-sm">to</span>
         <input
+          aria-label="End date"
           type="date"
           value={endDate}
           onChange={(e) => setEndDate(e.target.value)}
@@ -319,6 +321,7 @@ const ExportReports: React.FC = () => {
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <input
+          aria-label="Wiki digest date"
             type="date"
             value={wikiDate}
             onChange={(e) => setWikiDate(e.target.value)}

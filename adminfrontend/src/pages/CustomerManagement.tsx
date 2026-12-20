@@ -321,7 +321,7 @@ const CustomerManagement: React.FC = () => {
 
       {/* Filters */}
       <div className="flex items-center space-x-4">
-        <select
+        <select aria-label="Sort customers by"
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value)}
           className="px-3 py-2 bg-input border border-border rounded-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
@@ -331,7 +331,7 @@ const CustomerManagement: React.FC = () => {
           <option value="email">Email</option>
           <option value="totalSpent">Total Spent</option>
         </select>
-        <select
+        <select aria-label="Sort direction"
           value={sortOrder}
           onChange={(e) => setSortOrder(e.target.value)}
           className="px-3 py-2 bg-input border border-border rounded-sm text-foreground focus:outline-none focus:ring-2 focus:ring-ring"

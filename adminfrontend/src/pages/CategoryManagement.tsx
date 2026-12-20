@@ -351,7 +351,7 @@ const CategoryManagement: React.FC = () => {
           
           <div>
             <label className="block text-sm font-medium text-muted-foreground mb-1">Status</label>
-            <select
+            <select aria-label="Filter categories by status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as 'all' | 'active' | 'disabled')}
               className="w-full px-3 py-2 bg-background border border-border rounded-md text-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
@@ -403,6 +403,7 @@ const CategoryManagement: React.FC = () => {
                   checked={selectedCategories.length === filteredCategories.length && filteredCategories.length > 0}
                   onChange={handleSelectAll}
                   className="rounded border-border text-primary focus:ring-ring bg-background"
+                  aria-label="Select all categories"
                 />
               </th>
               <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">
@@ -450,6 +451,7 @@ const CategoryManagement: React.FC = () => {
                     checked={selectedCategories.includes(category._id)}
                     onChange={() => handleSelectCategory(category._id)}
                     className="rounded border-border text-primary focus:ring-ring bg-background"
+                    aria-label={`Select category ${category.name}`}
                   />
                 </td>
                 <td className="px-4 py-4 whitespace-nowrap">

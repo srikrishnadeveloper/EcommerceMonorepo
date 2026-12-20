@@ -200,7 +200,7 @@ const AboutUsManagement: React.FC = () => {
           </Button>
           <div>
             <h1 className="text-2xl font-bold">About Us Page</h1>
-            <p className="text-gray-500 text-sm">Manage your About Us page content</p>
+            <p className="text-muted-foreground text-sm">Manage your About Us page content</p>
           </div>
         </div>
         <div className="flex space-x-3">
@@ -208,7 +208,7 @@ const AboutUsManagement: React.FC = () => {
             <Eye className="h-4 w-4 mr-2" />
             Preview
           </Button>
-          <Button onClick={handleSave} disabled={saving} className="bg-blue-600 hover:bg-blue-700">
+          <Button onClick={handleSave} disabled={saving} className="bg-blue-600 hover:bg-blue-700 text-white">
             <Save className="h-4 w-4 mr-2" />
             {saving ? 'Saving...' : 'Save Changes'}
           </Button>
@@ -252,7 +252,7 @@ const AboutUsManagement: React.FC = () => {
                 onChange={(e) => updateField('storyImage', e.target.value)}
                 placeholder="/images/about/story.jpg"
               />
-              <p className="text-xs text-gray-500 mt-1">Leave empty to show placeholder</p>
+              <p className="text-xs text-muted-foreground mt-1">Leave empty to show placeholder</p>
             </div>
 
             <div>
@@ -273,7 +273,7 @@ const AboutUsManagement: React.FC = () => {
                       rows={3}
                       className="flex-1"
                     />
-                    <Button
+                    <Button aria-label="Remove paragraph"
                       type="button"
                       size="sm"
                       variant="destructive"
@@ -339,7 +339,7 @@ const AboutUsManagement: React.FC = () => {
               <div key={index} className="p-4 border rounded-lg bg-gray-50 dark:bg-gray-700">
                 <div className="flex justify-between items-center mb-3">
                   <span className="font-medium">Value {index + 1}</span>
-                  <Button
+                  <Button aria-label="Remove value"
                     type="button"
                     size="sm"
                     variant="destructive"
@@ -352,6 +352,7 @@ const AboutUsManagement: React.FC = () => {
                   <div>
                     <Label>Icon</Label>
                     <select
+                      aria-label={`Icon for value ${index + 1}`}
                       value={value.icon}
                       onChange={(e) => updateValue(index, 'icon', e.target.value)}
                       className="w-full px-3 py-2 border rounded-md"
@@ -420,7 +421,7 @@ const AboutUsManagement: React.FC = () => {
                     placeholder="Happy Customers"
                   />
                 </div>
-                <Button
+                <Button aria-label="Remove stat"
                   type="button"
                   size="sm"
                   variant="destructive"
