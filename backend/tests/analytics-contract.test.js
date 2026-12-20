@@ -30,3 +30,14 @@ test('ordering-customer counts are never mislabeled as total registered customer
   const body = src.slice(custIdx, custIdx + 900);
   assert.ok(!body.includes('totalCustomers:'), 'no mislabeled totalCustomers field in customer analytics response');
 });
+
+test('revenue-by-payment-method groups on the real nested field, never the phantom top-level one', () => {
+  // The Order schema carries paymentInfo.method; there is no top-level
+  // paymentMethod field. Grouping on the phantom bucketed every order under
+  // null — the owner's UPI/COD/online revenue split was one meaningless lump.
+  const idx = src.indexOf('paymentMethodPipeline');
+  assert.ok(idx !== -1);
+  const body = src.slice(idx, idx + 700);
+  assert.match(body, /_id: '\$paymentInfo\.method'/, 'groups on paymentInfo.method');
+  assert.ok(!body.includes("_id: '$paymentMethod'"), 'phantom field never regresses');
+});
