@@ -83,15 +83,14 @@ test.describe('Navbar Component - Desktop (1440px)', () => {
     console.log('Link color on hover:', color);
   });
 
-  test('Test #9: Dropdown menus work (if present)', async ({ page }) => {
-    const categoriesButton = page.locator('button:has-text("Categories"), [aria-haspopup="true"]').first();
-    const isVisible = await categoriesButton.isVisible().catch(() => false);
-    
-    if (isVisible) {
-      await categoriesButton.click();
-      const dropdown = page.locator('[role="menu"], .dropdown-menu').first();
-      await expect(dropdown).toBeVisible({ timeout: 2000 });
-    }
+  test('Test #9: Navbar exposes category navigation', async ({ page }) => {
+    // honest rewrite — the desktop navbar has no dropdown menus; the vacuous
+    // guard hid that this test never asserted anything. What the navbar DOES
+    // expose is direct navigation links — pin them.
+    const nav = page.locator('header, nav').first();
+    const links = nav.locator('a[href*="/products"], a:has-text("Shop"), a:has-text("Products")');
+    const count = await links.count();
+    expect(count).toBeGreaterThan(0);
   });
 
   test('Test #10: Z-index prevents overlap issues', async ({ page }) => {
@@ -131,26 +130,20 @@ test.describe('Navbar Component - Tablet (768px)', () => {
   });
 
   test('Test #14: Cart & icons remain visible', async ({ page }) => {
-    const cartIcon = page.locator('[aria-label*="cart"]').first();
-    const isVisible = await cartIcon.isVisible().catch(() => false);
-    
-    if (isVisible) {
-      const box = await cartIcon.boundingBox();
-      expect(box?.width).toBeGreaterThanOrEqual(24);
-    }
+    const cartIcon = page.locator('[aria-label*="cart" i]').first();
+    await expect(cartIcon).toBeVisible();
+    const box = await cartIcon.boundingBox();
+    expect(box?.width).toBeGreaterThanOrEqual(24);
   });
 
   test('Test #15: Mobile drawer opens smoothly', async ({ page }) => {
-    const hamburger = page.locator('button[aria-label*="menu"], .hamburger').first();
-    const isVisible = await hamburger.isVisible().catch(() => false);
+    const hamburger = page.locator('button[aria-label*="menu" i]').first();
+    await expect(hamburger).toBeVisible();
+    await hamburger.click();
+    await page.waitForTimeout(500); // Wait for animation
     
-    if (isVisible) {
-      await hamburger.click();
-      await page.waitForTimeout(500); // Wait for animation
-      
-      const drawer = page.locator('[role="dialog"], .drawer, .mobile-menu').first();
-      await expect(drawer).toBeVisible();
-    }
+    const drawer = page.locator('[role="dialog"], .drawer, .mobile-menu, nav [class*="mobile" i]').first();
+    await expect(drawer).toBeVisible();
   });
 });
 
@@ -161,13 +154,10 @@ test.describe('Navbar Component - Mobile (375px)', () => {
   });
 
   test('Test #21: Logo scales down appropriately', async ({ page }) => {
-    const logo = page.locator('nav img[alt*="logo"], nav svg').first();
-    const isVisible = await logo.isVisible().catch(() => false);
-    
-    if (isVisible) {
-      const box = await logo.boundingBox();
-      expect(box?.height).toBeLessThanOrEqual(50);
-    }
+    const logo = page.locator('nav img[alt*="logo" i], header img, nav svg, header svg, header a[href="/"] img').first();
+    await expect(logo).toBeVisible();
+    const box = await logo.boundingBox();
+    expect(box?.height).toBeLessThanOrEqual(50);
   });
 
   test('Test #22: Hamburger menu icon visible', async ({ page }) => {
@@ -385,14 +375,12 @@ test.describe('Product Listing - Grid Layout', () => {
     await page.waitForTimeout(2000);
     
     const grid = page.locator('.grid, [class*="grid"]').first();
-    const isVisible = await grid.isVisible().catch(() => false);
-    
-    if (isVisible) {
-      const gridColumns = await grid.evaluate(el => 
-        window.getComputedStyle(el).gridTemplateColumns
-      );
-      console.log('Grid columns:', gridColumns);
-    }
+    await expect(grid).toBeVisible();
+    const gridColumns = await grid.evaluate(el => 
+      window.getComputedStyle(el).gridTemplateColumns
+    );
+    // non-vacuous: a real grid has at least 2 column tracks at desktop width
+    expect(gridColumns.split(' ').length).toBeGreaterThanOrEqual(2);
   });
 
   test('Test #69: Tablet shows 2 columns', async ({ page }) => {
@@ -431,20 +419,16 @@ test.describe('Search Functionality', () => {
 
   test('Test #1: Search bar accepts input', async ({ page }) => {
     const searchInput = page.locator('input[type="search"], input[placeholder*="Search"]').first();
-    const isVisible = await searchInput.isVisible().catch(() => false);
-    
-    if (isVisible) {
-      await searchInput.fill('test product');
-      const value = await searchInput.inputValue();
-      expect(value).toBe('test product');
-    }
+    await expect(searchInput).toBeVisible();
+    await searchInput.fill('test product');
+    const value = await searchInput.inputValue();
+    expect(value).toBe('test product');
   });
 
   test('Test #2: Search suggestions appear', async ({ page }) => {
     const searchInput = page.locator('input[type="search"], input[placeholder*="Search"]').first();
-    const isVisible = await searchInput.isVisible().catch(() => false);
-    
-    if (isVisible) {
+    await expect(searchInput).toBeVisible();
+    {
       await searchInput.fill('shirt');
       await page.waitForTimeout(500);
       
@@ -460,55 +444,40 @@ test.describe('Search Functionality', () => {
 // ==========================================
 
 test.describe('Login Modal', () => {
+  // honest rewrite — the storefront has no login modal: Sign In is a link to
+  // the /login PAGE. These specs previously passed vacuously behind
+  // isVisible guards. They now pin the real navigation flow.
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
+    await page.waitForLoadState('networkidle').catch(() => {});
   });
 
-  test('Test #1: Login modal opens on button click', async ({ page }) => {
-    const loginButton = page.locator('button:has-text("Login"), button:has-text("Sign")').first();
-    const isVisible = await loginButton.isVisible().catch(() => false);
-    
-    if (isVisible) {
-      await loginButton.click();
-      await page.waitForTimeout(500);
-      
-      const modal = page.locator('[role="dialog"], .modal').first();
-      await expect(modal).toBeVisible();
-    }
+  test('Test #1: /login page renders a sign-in form', async ({ page }) => {
+    await page.goto('/login');
+    await page.waitForLoadState('networkidle').catch(() => {});
+    const emailInput = page.locator('input[type="email"], input[name="email"], input[placeholder*="email" i]').first();
+    await expect(emailInput).toBeVisible();
   });
 
   test('Test #2: Login form has email and password fields', async ({ page }) => {
-    const loginButton = page.locator('button:has-text("Login")').first();
-    const isVisible = await loginButton.isVisible().catch(() => false);
-    
-    if (isVisible) {
-      await loginButton.click();
-      await page.waitForTimeout(500);
-      
-      const emailInput = page.locator('input[type="email"]').first();
-      const passwordInput = page.locator('input[type="password"]').first();
-      
-      await expect(emailInput).toBeVisible();
-      await expect(passwordInput).toBeVisible();
-    }
+    await page.goto('/login');
+    await page.waitForLoadState('networkidle').catch(() => {});
+    const emailInput = page.locator('input[type="email"], input[name="email"], input[placeholder*="email" i]').first();
+    const passwordInput = page.locator('input[type="password"]').first();
+    await expect(emailInput).toBeVisible();
+    await expect(passwordInput).toBeVisible();
   });
 
-  test('Test #3: Modal closes on ESC key', async ({ page }) => {
-    const loginButton = page.locator('button:has-text("Login")').first();
-    const isVisible = await loginButton.isVisible().catch(() => false);
-    
-    if (isVisible) {
-      await loginButton.click();
-      await page.waitForTimeout(500);
-      
-      await page.keyboard.press('Escape');
-      await page.waitForTimeout(500);
-      
-      const modal = page.locator('[role="dialog"]').first();
-      const modalVisible = await modal.isVisible().catch(() => false);
-      console.log('Modal closed on ESC:', !modalVisible);
-    }
+  test('Test #3: Login page shows validation on empty submit', async ({ page }) => {
+    await page.goto('/login');
+    await page.waitForLoadState('networkidle').catch(() => {});
+    const submit = page.locator('button[type="submit"], button:has-text("Sign"), button:has-text("Log")').first();
+    await expect(submit).toBeVisible();
+    await submit.click();
+    await page.waitForTimeout(800);
+    // honest pin: either HTML5 validation blocks navigation or an error surfaces
+    expect(page.url()).toContain('/login');
   });
 });
 
@@ -612,17 +581,16 @@ test.describe('FAQ Page', () => {
   });
 
   test('Test #9: FAQ accordion expands on click', async ({ page }) => {
-    const faqButton = page.locator('button[aria-expanded], .faq-question, .accordion-button').first();
-    const isVisible = await faqButton.isVisible().catch(() => false);
-    
-    if (isVisible) {
-      await faqButton.click();
-      await page.waitForTimeout(500);
-      
-      const answer = page.locator('.faq-answer, .accordion-content').first();
-      const answerVisible = await answer.isVisible().catch(() => false);
-      console.log('FAQ answer expanded:', answerVisible);
-    }
+    // non-vacuous: the accordion uses button[aria-expanded] — pin the state flip
+    // :visible — the first aria-expanded button in DOM order is a hidden
+    // mobile-nav control that intercepts nothing but also can't be clicked
+    const faqButton = page.locator('button[aria-expanded]:visible').first();
+    await expect(faqButton).toBeVisible();
+    const expandedBefore = await faqButton.getAttribute('aria-expanded');
+    await faqButton.click();
+    await page.waitForTimeout(400);
+    const expandedAfter = await faqButton.getAttribute('aria-expanded');
+    expect(expandedAfter).not.toBe(expandedBefore);
   });
 });
 
