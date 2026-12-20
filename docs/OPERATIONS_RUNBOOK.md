@@ -14,7 +14,7 @@ The Vercel team is on the free Hobby-class plan: **100 deployments per rolling 2
 
 ## Disaster-recovery backups
 
-Atlas M0 (free tier) has **no automated backups** — without this pipeline one bad write loses every order. `.github/workflows/backup.yml` exports the critical collections nightly (midnight IST), encrypts them with AES-256, and stores them as a 30-day artifact. Passwords, password-confirmation residue, OTP/reset material, access-token hashes, and credential-shaped nested keys are scrubbed recursively at export time.
+Atlas M0 (free tier) has **no automated backups** — without this pipeline one bad write loses every order. `.github/workflows/backup.yml` exports the critical collections (including durable Mongo-backed catalog images) nightly (midnight IST), encrypts them with AES-256, and stores them as a 30-day artifact. Passwords, password-confirmation residue, OTP/reset material, access-token hashes, and credential-shaped nested keys are scrubbed recursively at export time.
 
 **To enable (one-time):** repo Settings → Secrets → Actions:
 - `BACKUP_DATABASE_URI` — the production MongoDB connection string (same one Render uses)
@@ -249,6 +249,9 @@ Format notes: backups since 2026-12-19 are `ejson-v1` (BSON types survive
 exactly — verified byte-identical round-trip except the intentional credential
 scrubbing). Password hashes, password-confirmation residue, reset tokens, OTPs,
 guest-access-token hashes, and credential-shaped nested keys are never exported.
+Durable Mongo-backed catalog images are included because admin uploads are
+business assets; ephemeral/security collections such as pending verifications, checkout guards, token
+blacklists, and admin credentials remain excluded deliberately.
 Known-safe security metadata such as `passwordChangedAt` is preserved so restored
 password-change JWT invalidation keeps working. Older backups are plain JSON:
 ObjectIds and Dates are strings there and need manual type revival before

@@ -1,6 +1,7 @@
 // Disaster-recovery export of the production database. Atlas M0 (free tier)
 // has NO automated backups — one bad write or account issue loses every order,
-// product and customer record. This exports the critical collections as EJSON,
+// product, customer record, and durable catalog image. This exports the critical
+// collections as EJSON,
 // which the workflow then encrypts before storing as an artifact.
 //
 // Usage: DATABASE=mongodb+srv://... node scripts/backup-mongo.js <outdir>
@@ -9,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const { EJSON } = require('bson');
 
-const COLLECTIONS = ['orders', 'products', 'users', 'categories', 'siteconfigs', 'contactinquiries', 'reviews', 'coupons'];
+const COLLECTIONS = ['orders', 'products', 'users', 'categories', 'siteconfigs', 'contactinquiries', 'reviews', 'coupons', 'images'];
 
 // Never export password hashes/confirmation residue, OTP material,
 // access-token hashes, or credential-shaped nested keys — the backup is for

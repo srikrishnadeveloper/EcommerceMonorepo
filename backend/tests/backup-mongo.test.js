@@ -4,10 +4,16 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const {
+  COLLECTIONS,
   scrubBackupDocument,
   collectionErrors,
   backupExitCode,
 } = require('../scripts/backup-mongo');
+
+test('backup collection contract includes durable catalog images', () => {
+  assert.equal(COLLECTIONS.includes('images'), true, 'Mongo-backed catalog images are durable business assets and must enter disaster-recovery exports');
+  assert.deepEqual(COLLECTIONS, [...new Set(COLLECTIONS)], 'collection contract must not duplicate collections');
+});
 
 test('backup scrub removes every credential and OTP field while preserving business data', () => {
   const source = {
