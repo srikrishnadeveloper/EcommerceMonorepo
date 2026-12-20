@@ -44,7 +44,7 @@ test.describe('Guest checkout', () => {
     await page.fill('input[name="firstName"]', 'Guest');
     await page.fill('input[name="lastName"]', 'Browser');
     await page.fill('input[name="phone"]', '9876543210');
-    await page.fill('input[name="email"]', 'guest-e2e@test.local');
+    await page.fill('input[name="email"]', `guest-e2e-${Date.now()}@test.local`);
     await page.fill('input[name="address"], textarea[name="address"]', '1 Test Street');
     await page.fill('input[name="city"]', 'Chennai');
     await page.fill('input[name="state"]', 'Tamil Nadu');
@@ -68,12 +68,17 @@ test.describe('Guest checkout', () => {
   });
 
   test('guest order API: capability-token security boundary', async ({ request }) => {
+    const apiGuestEmail = `guest-api-e2e-${Date.now()}@test.local`;
     // Mirror of the harness probe: create a real guest order through the API,
     // then prove the access boundary in both directions.
     const productsRes = await request.get(`${API_ORIGIN}/api/products?limit=50`);
     const productsBody = await productsRes.json();
-    const product = (productsBody.data || []).find((p: any) => p.inStock !== false);
-    expect(product, 'an in-stock product must exist in the harness').toBeTruthy();
+    // Pin to the suite's own fixture: shared-DB test pollution is real —
+    // adversarial fixtures from other suites (e.g. a 3-stock oversell probe
+    // with 2 units reserved) are valid in-stock products, and ordering two
+    // units of one correctly 400s. "Any in-stock product" is not a fixture.
+    const product = (productsBody.data || []).find((p: any) => p.slug === 'almond-flour' && p.inStock !== false);
+    expect(product, 'the almond-flour fixture product must exist in the harness').toBeTruthy();
 
     const createRes = await request.post(`${API_ORIGIN}/api/orders/guest`, {
       data: {
@@ -87,7 +92,7 @@ test.describe('Guest checkout', () => {
           country: 'India',
           phone: '9876543210',
         },
-        customerEmail: 'guest-api-e2e@test.local',
+        customerEmail: apiGuestEmail,
         customerName: 'Guest API',
         customerPhone: '9876543210',
       },
@@ -103,7 +108,7 @@ test.describe('Guest checkout', () => {
     expect(order.guestAccessToken).toBeTruthy();
 
     const id = order._id;
-    const email = 'guest-api-e2e@test.local';
+    const email = apiGuestEmail;
 
     // no token — refused
     const noToken = await request.get(`${API_ORIGIN}/api/orders/guest/${id}?email=${encodeURIComponent(email)}`);

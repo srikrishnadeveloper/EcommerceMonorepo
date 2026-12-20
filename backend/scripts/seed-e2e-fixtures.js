@@ -55,7 +55,12 @@ async function seed() {
     const { inStock, stockQuantity, ...insertRest } = p;
     await Product.findOneAndUpdate(
       { slug: p.slug },
-      { $set: { inStock, stockQuantity }, $setOnInsert: insertRest },
+      // reservedQuantity must reset too: abandoned e2e orders leave
+      // reservations behind, so available stock (stock - reserved) otherwise
+      // shrinks on every reseeded run until the fixture quietly unbuyables
+      // itself. In a throwaway CI database there is no legitimate reservation
+      // to preserve.
+      { $set: { inStock, stockQuantity, reservedQuantity: 0 }, $setOnInsert: insertRest },
       { upsert: true, returnDocument: 'after', runValidators: false }
     );
   }
