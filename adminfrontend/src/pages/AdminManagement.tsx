@@ -168,7 +168,7 @@ const AdminManagement: React.FC = () => {
         {/* Credential rotation — the incident-response path for a leaked
             password. Built 2026-12-20: no rotation surface existed at all. */}
         <div className="bg-card border border-border rounded-lg p-6 mb-6">
-          <h3 className="text-lg font-semibold text-foreground mb-1">Change Your Password</h3>
+          <h2 className="text-lg font-semibold text-foreground mb-1">Change Your Password</h2>
           <p className="text-sm text-muted-foreground mb-4">
             Rotating signs out every other session immediately, including any an attacker holds.
           </p>
@@ -217,7 +217,7 @@ const AdminManagement: React.FC = () => {
         {/* Create Form */}
         {showCreateForm && (
           <div className="bg-card border border-border rounded-lg p-6 mb-6">
-            <h3 className="text-lg font-semibold text-foreground mb-4">Create New Admin</h3>
+            <h2 className="text-lg font-semibold text-foreground mb-4">Create New Admin</h2>
             <form onSubmit={handleCreate} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>

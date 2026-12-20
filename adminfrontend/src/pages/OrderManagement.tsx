@@ -715,7 +715,7 @@ const OrderManagement: React.FC = () => {
                         checked={selectedOrders.includes(order._id)}
                         onChange={() => handleOrderSelect(order._id)}
                         className="rounded border-border"
-                        aria-label={`Select order ${order.orderNumber || order._id}`}
+                        aria-label={`Select order ${order._id.slice(-8).toUpperCase()}`}
                       />
                     </td>
                     <td className="py-4 px-4">
