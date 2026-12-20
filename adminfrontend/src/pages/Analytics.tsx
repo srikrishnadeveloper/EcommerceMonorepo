@@ -30,7 +30,7 @@ interface RevenueTimeSeriesItem { _id: { year: number; month?: number; day?: num
 interface PaymentMethodStat { _id: string; orders?: number }
 interface RevenueApiData { timeSeries?: RevenueTimeSeriesItem[]; paymentMethods?: PaymentMethodStat[] }
 interface TopSellingProduct { name?: string; quantitySold?: number; revenue?: number }
-interface RecentOrder { orderId?: string; _id?: string; customerName?: string; total?: number; status?: string; createdAt?: string; shippingAddress?: { fullName?: string }; user?: { name?: string } }
+interface RecentOrder { orderId?: string; _id?: string; customerName?: string; total?: number; status?: string; createdAt?: string; shippingAddress?: { fullName?: string }; user?: { name?: string }; guestEmail?: string }
 interface OrdersByHourItem { hour?: number; _id?: number; orders?: number; count?: number }
 interface OrdersApiData { recentOrders?: RecentOrder[]; ordersByHour?: OrdersByHourItem[] }
 interface TopCustomer { customerInfo?: { name?: string; email?: string }; name?: string; email?: string; totalSpent?: number; orderCount?: number }
@@ -197,7 +197,7 @@ const Analytics: React.FC = () => {
           
           ordersData.recentOrders = ordersArray.slice(0, 5).map((order: RecentOrder) => ({
             orderId: order.orderId || order._id,
-            customerName: order.shippingAddress?.fullName || order.user?.name || 'Unknown',
+            customerName: order.shippingAddress?.fullName || order.user?.name || order.guestEmail || 'Unknown',
             total: order.total,
             status: order.status,
             createdAt: order.createdAt
@@ -269,7 +269,10 @@ const Analytics: React.FC = () => {
     // Get recent orders
     const recentOrders = ordersData?.recentOrders?.map((order) => ({
       id: `ORD-${(order.orderId || order._id || '').toString().slice(-8).toUpperCase()}`,
-      customer: order.customerName || 'Unknown',
+      // the schema never had a customerName field — every row rendered 'Unknown'.
+      // Derive from what the order actually carries: recipient name, account name,
+      // or the guest email — in that order of specificity.
+      customer: order.shippingAddress?.fullName || order.user?.name || order.guestEmail || 'Unknown',
       amount: order.total || 0,
       status: order.status || 'pending',
       date: order.createdAt ? getTimeAgo(new Date(order.createdAt)) : 'Recently'
