@@ -321,7 +321,7 @@ const CartPage = () => {
       {/* Clear Cart Confirmation Modal */}
       {showClearConfirm && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-5 max-w-md w-full mx-4">
+          <div role="dialog" aria-modal="true" aria-label="Clear cart confirmation" className="bg-white rounded-lg p-5 max-w-md w-full mx-4">
             <h3 className="text-base font-semibold mb-3">Clear Cart?</h3>
             <p className="text-gray-600 text-sm mb-4">
               Are you sure you want to clear your cart? This action cannot be undone.

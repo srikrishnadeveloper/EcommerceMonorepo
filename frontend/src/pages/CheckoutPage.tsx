@@ -950,7 +950,7 @@ const CheckoutPage: React.FC = () => {
       {/* Success Popup Modal */}
       {showSuccessPopup && orderSuccessData && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-8 text-center shadow-2xl animate-in zoom-in-95 duration-300">
+          <div role="dialog" aria-modal="true" aria-label="Order confirmation" className="bg-white rounded-2xl max-w-md w-full p-8 text-center shadow-2xl animate-in zoom-in-95 duration-300">
             {/* Success Icon */}
             <div className="mx-auto flex items-center justify-center h-20 w-20 rounded-full bg-green-100 mb-6">
               <svg className="h-10 w-10 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
