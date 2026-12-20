@@ -45,3 +45,4 @@ The repo is a Render Blueprint — redeploy from scratch:
 - `NODE_ENV` must stay `production` on Render: the backend refuses demo mode and picks strict CORS/CSP based on it.
 - Never commit `.env` — the blueprint marks secrets `sync: false` deliberately.
 - Vercel git integration for the storefront projects is currently disconnected (deploys must be triggered via the Vercel dashboard or API). Reconnecting is a dashboard-only action: Project Settings → Git → Connect.
+- Product social-sharing meta is injected client-side (rendering crawlers like Google see correct product cards). Non-rendering crawlers — WhatsApp, Telegram, Slack link expansion — still receive the generic store card from the static `index.html`, because no server-side meta injection exists for `/product/*` routes. Closing that gap is an architectural task (edge/serverless meta injection backed by the product API), not a content fix.

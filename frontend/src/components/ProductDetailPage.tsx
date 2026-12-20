@@ -94,6 +94,61 @@ function injectProductJsonLd(product: Product) {
   document.head.appendChild(script);
 }
 
+// Product-specific social-sharing meta. The SPA's static index.html carries
+// the generic store og:* tags, so shared product links preview as the
+// homepage — no product name, no product image. Updating them client-side
+// covers rendering crawlers (Google executes JS); non-rendering crawlers
+// (WhatsApp/Telegram link expansion) still see the generic card — closing
+// that gap needs server-side meta injection, documented in the runbook.
+const PRODUCT_META_KEYS = ['og:title', 'og:description', 'og:image', 'og:url', 'og:type', 'twitter:title', 'twitter:description', 'twitter:image'];
+
+const originalMetaContent = new Map<string, string | null>();
+
+function setMetaTag(selector: string, attr: 'property' | 'name', key: string, content: string) {
+  let el = document.head.querySelector(`meta[${attr}="${key}"]`) as HTMLMetaElement | null;
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
+    if (!originalMetaContent.has(key)) originalMetaContent.set(key, null);
+  } else if (!originalMetaContent.has(key)) {
+    // Remember the generic store-level content exactly once — cleanup must
+    // RESTORE it, because removing the element entirely would leave the
+    // rest of the site with no sharing meta at all.
+    originalMetaContent.set(key, el.getAttribute('content'));
+  }
+  el.setAttribute('content', content);
+  el.dataset.productInjected = 'true';
+}
+
+function injectProductMeta(product: Product, canonicalUrl: string) {
+  const productUrl = canonicalUrl;
+  const description = (product.description || '').slice(0, 200);
+  const image = product.images?.[0] ? getImageUrl(product.images[0]) : '';
+  const absoluteImage = image.startsWith('http') ? image : `${window.location.origin}${image}`;
+  setMetaTag('', 'property', 'og:title', `${product.name} — NutriNuts`);
+  setMetaTag('', 'property', 'og:description', description);
+  if (image) setMetaTag('', 'property', 'og:image', absoluteImage);
+  setMetaTag('', 'property', 'og:url', productUrl);
+  setMetaTag('', 'property', 'og:type', 'product');
+  setMetaTag('', 'name', 'twitter:title', `${product.name} — NutriNuts`);
+  setMetaTag('', 'name', 'twitter:description', description);
+  if (image) setMetaTag('', 'name', 'twitter:image', absoluteImage);
+}
+
+function removeProductMeta() {
+  document.head.querySelectorAll('meta[data-product-injected="true"]').forEach((el) => {
+    const key = el.getAttribute('property') || el.getAttribute('name') || '';
+    const original = originalMetaContent.get(key);
+    if (original == null) {
+      el.remove();
+    } else {
+      el.setAttribute('content', original);
+      delete (el as HTMLMetaElement).dataset.productInjected;
+    }
+  });
+}
+
 const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -126,6 +181,7 @@ const ProductDetailPage: React.FC = () => {
             document.head.appendChild(link);
           }
           link.href = canonicalUrl;
+          injectProductMeta(prod, canonicalUrl);
           // Use categoryId field for proper category matching
           const catId = prod.categoryId || null;
           const rel = await getRelatedProducts((prod._id || prod.id || '').toString(), catId, 12);
@@ -141,6 +197,7 @@ const ProductDetailPage: React.FC = () => {
       isActive = false;
       document.getElementById('product-jsonld')?.remove();
       document.getElementById('product-canonical')?.remove();
+      removeProductMeta();
     };
   }, [id]);
 
