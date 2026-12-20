@@ -54,3 +54,19 @@
     width: 100%;
   }
 }
+
+/* Vestibular accessibility: operators who set reduced-motion (vestibular
+   disorders, motion sensitivity) must not be hit by the spinner/pulse/
+   transition layers — 82 usages across the admin surfaces. The universal
+   duration-collapse guard is the canonical pattern: content still appears,
+   just without motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
