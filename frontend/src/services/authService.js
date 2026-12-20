@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { clearCheckoutDraft } from '../utils/checkoutDraft.ts';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
@@ -13,6 +14,7 @@ const api = axios.create({
 const clearAuthStorage = () => {
   localStorage.removeItem('token');
   localStorage.removeItem('user');
+  clearCheckoutDraft();
 };
 
 const parseJwtPayload = (token) => {
@@ -209,6 +211,7 @@ class AuthService {
     api.post('/auth/logout').catch(() => {});
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    clearCheckoutDraft();
     // Clear remember me data on logout
     localStorage.removeItem('rememberMe');
     localStorage.removeItem('rememberedEmail');

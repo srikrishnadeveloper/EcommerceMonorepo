@@ -5,6 +5,7 @@ import { Address, AddressFormData } from '../types/Address';
 import LogoutConfirmation from './LogoutConfirmation';
 import Toast from './Toast';
 import DialogPanel from './DialogPanel';
+import { clearCheckoutDraft } from '../utils/checkoutDraft';
 
 interface UserData {
   _id: string;
@@ -189,6 +190,7 @@ const AccountPage = () => {
         if (response.status === 401) {
           localStorage.removeItem('token');
           localStorage.removeItem('user');
+          clearCheckoutDraft();
           navigate('/login');
           return;
         }
@@ -406,6 +408,7 @@ const AccountPage = () => {
   const handleLogout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    clearCheckoutDraft();
     window.dispatchEvent(new Event('auth:changed'));
     navigate('/');
   };

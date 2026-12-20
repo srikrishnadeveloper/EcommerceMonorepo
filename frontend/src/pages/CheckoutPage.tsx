@@ -8,6 +8,7 @@ import cartService from '../services/cartService';
 import addressService from '../services/addressService';
 import { Address } from '../types/Address';
 import DialogPanel from '../components/DialogPanel';
+import { CHECKOUT_DRAFT_KEY, clearCheckoutDraft } from '../utils/checkoutDraft';
 
 interface CartItem {
   _id: string;
@@ -179,7 +180,6 @@ const CheckoutPage: React.FC = () => {
   // survives refresh within the session but dies with the browser, so a
   // shared device does not inherit the previous customer's address. Cleared
   // on successful order.
-  const CHECKOUT_DRAFT_KEY = 'checkout-draft';
   useEffect(() => {
     try {
       const raw = window.sessionStorage.getItem(CHECKOUT_DRAFT_KEY);
@@ -505,7 +505,7 @@ const CheckoutPage: React.FC = () => {
               }
 
               cartService.clearCart();
-              try { window.sessionStorage.removeItem(CHECKOUT_DRAFT_KEY); } catch { /* best-effort */ }
+              clearCheckoutDraft();
               window.dispatchEvent(new Event('cart:changed'));
               navigate('/order-confirmation', {
                 state: {
@@ -542,7 +542,7 @@ const CheckoutPage: React.FC = () => {
 
         // Clear cart after successful order
         cartService.clearCart();
-        try { window.sessionStorage.removeItem(CHECKOUT_DRAFT_KEY); } catch { /* best-effort */ }
+        clearCheckoutDraft();
         window.dispatchEvent(new Event('cart:changed'));
 
         // Navigate directly to order confirmation page
@@ -556,7 +556,7 @@ const CheckoutPage: React.FC = () => {
       // UPI payment flow: navigate to UPI payment page (QR scanner + GPay/PhonePe deep-link)
       if (paymentMethod === 'upi') {
         cartService.clearCart();
-        try { window.sessionStorage.removeItem(CHECKOUT_DRAFT_KEY); } catch { /* best-effort */ }
+        clearCheckoutDraft();
         window.dispatchEvent(new Event('cart:changed'));
 
         navigate('/upi-payment', {

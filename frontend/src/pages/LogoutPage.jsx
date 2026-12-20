@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import authService from '../services/authService';
 import LogoutConfirmation from '../components/LogoutConfirmation.tsx';
+import { clearCheckoutDraft } from '../utils/checkoutDraft.ts';
 
 const LogoutPage = () => {
   const [showConfirmation, setShowConfirmation] = useState(false);
@@ -21,6 +22,7 @@ const LogoutPage = () => {
     authService.clearLocalAuth?.();
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    clearCheckoutDraft();
     window.dispatchEvent(new Event('auth:changed'));
     setShowConfirmation(false);
     navigate('/');
