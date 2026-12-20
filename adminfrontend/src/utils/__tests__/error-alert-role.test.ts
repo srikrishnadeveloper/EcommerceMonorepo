@@ -9,12 +9,12 @@ const readSrc = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8')
 describe('admin error announcements', () => {
   it('error banners carry role="alert"', () => {
     const files = [
-      '../pages/CategoryManagement.tsx',
-      '../pages/Analytics.tsx',
-      '../components/SiteConfigPanel.tsx',
-      '../components/modals/ProductModal.tsx',
-      '../components/modals/ImageSelectorModal.tsx',
-      '../components/siteconfig/JsonTab.tsx',
+      '../../pages/CategoryManagement.tsx',
+      '../../pages/Analytics.tsx',
+      '../../components/SiteConfigPanel.tsx',
+      '../../components/modals/ProductModal.tsx',
+      '../../components/modals/ImageSelectorModal.tsx',
+      '../../components/siteconfig/JsonTab.tsx',
     ];
     for (const f of files) {
       const src = readSrc(f);
