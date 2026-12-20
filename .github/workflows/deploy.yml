@@ -417,9 +417,25 @@ jobs:
             --token="$VERCEL_TOKEN"
 
       - name: Deployment Status
+        env:
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          RENDER_BACKEND_SERVICE_ID: ${{ secrets.RENDER_BACKEND_SERVICE_ID }}
+          RENDER_FRONTEND_SERVICE_ID: ${{ secrets.RENDER_FRONTEND_SERVICE_ID }}
+          RENDER_ADMIN_SERVICE_ID: ${{ secrets.RENDER_ADMIN_SERVICE_ID }}
         run: |
-          echo "✅ Deployment triggered! Check status at:"
-          echo "   Backend: https://dashboard.render.com/web/${{ secrets.RENDER_BACKEND_SERVICE_ID }}"
-          echo "   Frontend: https://dashboard.render.com/static/${{ secrets.RENDER_FRONTEND_SERVICE_ID }}"
-          echo "   Admin: https://dashboard.render.com/static/${{ secrets.RENDER_ADMIN_SERVICE_ID }}"
-          echo "   Admin Vercel: https://vercel.com/nawaabidryfruits-projects/adminfrontend-pi"
+          {
+            echo "## Deployment trigger truth"
+            missing=""
+            [ -z "$RENDER_API_KEY" ] && missing="$missing RENDER_API_KEY"
+            [ -z "$RENDER_BACKEND_SERVICE_ID" ] && missing="$missing RENDER_BACKEND_SERVICE_ID"
+            [ -z "$RENDER_FRONTEND_SERVICE_ID" ] && missing="$missing RENDER_FRONTEND_SERVICE_ID"
+            [ -z "$RENDER_ADMIN_SERVICE_ID" ] && missing="$missing RENDER_ADMIN_SERVICE_ID"
+            if [ -n "$missing" ]; then
+              echo "- Render trigger secrets missing:$missing — this workflow did not trigger those Render deployments."
+              echo "- Render autoDeploy may still apply only if the service itself is configured correctly; this workflow cannot prove that."
+            else
+              echo "- Render deploy trigger API calls completed. A trigger is not proof that the deployment finished or is serving this commit."
+            fi
+            echo "- Authoritative production currency evidence is the production-staleness guard plus the live /api/health build identity."
+            echo "- Admin Vercel deployment, when configured, likewise requires public probing before claiming the new revision is live."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
