@@ -13,6 +13,7 @@ import ProductReviews from './ProductReviews';
 import wishlistService from '../services/wishlistService';
 import { handleImageError, getImageUrl } from '../utils/imageUrl';
 import { displayCategory } from '../utils/displayCategory';
+import { resolveInitialPrice } from '../utils/variantPricing';
 
 interface ArrowIconProps {
   className?: string;
@@ -71,7 +72,7 @@ function injectProductJsonLd(product: Product) {
     brand: { '@type': 'Brand', name: 'NutriNuts' },
     offers: {
       '@type': 'Offer',
-      price: product.price,
+      price: resolveInitialPrice(product),
       priceCurrency: 'INR',
       availability: product.inStock
         ? 'https://schema.org/InStock'
