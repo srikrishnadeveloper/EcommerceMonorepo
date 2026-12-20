@@ -32,6 +32,48 @@ const AdminManagement: React.FC = () => {
   const [pwForm, setPwForm] = useState({ current: '', next: '', confirm: '' });
   const [pwSubmitting, setPwSubmitting] = useState(false);
 
+  interface CompressRow { name: string; outcome: string; reason?: string; before: number; after?: number }
+  interface CompressReport {
+    mode: string; scanned: number; converted: number; skipped: number; failed: number;
+    totalBeforeBytes: number; totalAfterBytes: number; savingsPercent: number;
+    results: CompressRow[];
+  }
+  const [compressing, setCompressing] = useState(false);
+  const [compressReport, setCompressReport] = useState<CompressReport | null>(null);
+
+  const runCompression = async (apply: boolean) => {
+    setCompressing(true);
+    try {
+      const res = await authFetch('/admin/media/compress-library', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ apply })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.message || 'Compression run failed');
+        return;
+      }
+      setCompressReport(data.data);
+      if (apply) {
+        toast.success(`Compressed ${data.data.converted} images — library ${data.data.savingsPercent}% smaller`);
+      } else {
+        toast.success(`Dry run: ${data.data.converted} images would compress`);
+      }
+    } catch {
+      toast.error('Compression run failed');
+    } finally {
+      setCompressing(false);
+    }
+  };
+
+  const formatBytes = (n: number) => {
+    if (!Number.isFinite(n) || n < 0) return '—';
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KiB`;
+    return `${(n / 1024 / 1024).toFixed(1)} MiB`;
+  };
+
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (pwForm.next !== pwForm.confirm) {
@@ -212,6 +254,58 @@ const AdminManagement: React.FC = () => {
               </Button>
             </div>
           </form>
+        </div>
+
+        {/* Image library compression — the runbook shell step as an audited
+            UI action. Dry-run first; apply is explicit because it rewrites
+            every oversized image in the library. */}
+        <div className="bg-card border border-border rounded-lg p-6 mb-6">
+          <h2 className="text-lg font-semibold text-foreground mb-1">Image Library Compression</h2>
+          <p className="text-sm text-muted-foreground mb-4">
+            Recompresses the MongoDB image library (webp, max 1600px). Run the dry run first — apply rewrites the library in place.
+          </p>
+          <div className="flex gap-2 mb-4">
+            <Button type="button" variant="outline" disabled={compressing} onClick={() => runCompression(false)}>
+              {compressing ? 'Running…' : 'Dry Run'}
+            </Button>
+            <Button
+              type="button"
+              disabled={compressing || !compressReport || compressReport.mode !== 'dry-run' || compressReport.converted === 0}
+              onClick={() => runCompression(true)}
+            >
+              Apply Compression
+            </Button>
+          </div>
+          {compressReport && (
+            <div className="text-sm">
+              <p className="text-foreground mb-2">
+                {compressReport.mode === 'dry-run' ? 'Dry run' : 'Applied'}: {compressReport.converted} {compressReport.mode === 'dry-run' ? 'would convert' : 'converted'},
+                {' '}{compressReport.skipped} already optimal, {compressReport.failed} failed —
+                library {formatBytes(compressReport.totalBeforeBytes)} → {formatBytes(compressReport.totalAfterBytes)}
+                {' '}({compressReport.savingsPercent}% smaller)
+              </p>
+              {compressReport.converted > 0 && (
+                <div className="max-h-48 overflow-y-auto border border-border rounded">
+                  <table className="w-full">
+                    <tbody className="divide-y divide-border">
+                      {compressReport.results
+                        .filter((r) => r.outcome === 'converted' || r.outcome === 'would-convert' || r.outcome === 'failed')
+                        .map((r) => (
+                          <tr key={r.name}>
+                            <td className="px-3 py-1.5 text-foreground font-mono text-xs">{r.name}</td>
+                            <td className="px-3 py-1.5 text-muted-foreground text-xs">
+                              {r.outcome === 'failed'
+                                ? `failed — ${r.reason}`
+                                : `${formatBytes(r.before)} → ${r.after != null ? formatBytes(r.after) : '—'}`}
+                            </td>
+                          </tr>
+                        ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Create Form */}

@@ -291,6 +291,7 @@ const { publicRouter: couponPublicRoutes, adminRouter: couponAdminRoutes } = req
 app.use('/api/coupons', contactLimiter, couponPublicRoutes);
 app.use('/api/admin/coupons', couponAdminRoutes);
 app.use('/api/admin/wiki-export', require('./src/routes/wikiExportRoutes'));
+app.use('/api/admin/media', require('./src/routes/mediaMaintenanceRoutes'));
 app.use('/api/admin/reviews', require('./src/routes/adminReviewRoutes'));
 app.use('/api/admin-auth', adminAuthRoutes);
 
