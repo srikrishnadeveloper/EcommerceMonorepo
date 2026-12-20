@@ -502,6 +502,7 @@ const ProductListingPage: React.FC = () => {
                         className={`w-4 h-4 rounded-full border shadow-sm ring-1 ring-gray-200 hover:scale-110 transition-transform ${color.name.toLowerCase() === 'white' ? 'border-gray-300' : 'border-white'}`}
                         style={{ backgroundColor: getColorValue(color) }}
                         title={color.name}
+                        aria-label={`Available in ${color.name}`}
                         onClick={(e) => e.preventDefault()}
                       />
                     ))}
@@ -514,6 +515,7 @@ const ProductListingPage: React.FC = () => {
                   onClick={handleAddToWishlist}
                   className={`p-2 rounded-full transition-colors ${inWishlist ? 'bg-red-100 text-red-600' : 'bg-gray-100 hover:bg-gray-200'}`}
                   title={inWishlist ? 'In Wishlist' : 'Add to Wishlist'}
+                  aria-label={inWishlist ? `${product.name} is in your wishlist` : `Add ${product.name} to wishlist`}
                 >
                   <svg className="w-4 h-4" fill={inWishlist ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
@@ -549,10 +551,11 @@ const ProductListingPage: React.FC = () => {
             <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
             
             {/* Quick Actions */}
-            <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-x-2 group-hover:translate-x-0">
+            <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-all duration-300 translate-x-2 group-hover:translate-x-0 group-focus-within:translate-x-0">
               <button
                 onClick={handleAddToWishlist}
                 title={inWishlist ? 'In Wishlist' : 'Add to Wishlist'}
+                aria-label={inWishlist ? `${product.name} is in your wishlist` : `Add ${product.name} to wishlist`}
                 className={`w-10 h-10 rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm transition-all ${
                   inWishlist 
                     ? 'bg-red-500 text-white' 
@@ -567,6 +570,7 @@ const ProductListingPage: React.FC = () => {
                 onClick={handleAddToCart}
                 disabled={inCart}
                 title={inCart ? 'In Cart' : 'Add to Cart'}
+                aria-label={inCart ? `${product.name} is in your cart` : `Add ${product.name} to cart`}
                 className={`w-10 h-10 rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm transition-all ${
                   inCart 
                     ? 'bg-green-500 text-white cursor-default' 
