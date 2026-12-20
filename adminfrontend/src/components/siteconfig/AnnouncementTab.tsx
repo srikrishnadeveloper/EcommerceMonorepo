@@ -128,7 +128,7 @@ const AnnouncementTab: React.FC<AnnouncementTabProps> = ({
             ))}
 
             {currentAnnouncements.length === 0 && (
-              <div className="text-center py-8 text-gray-500 border-2 border-dashed border-gray-200 rounded-lg">
+              <div className="text-center py-8 text-gray-400 border-2 border-dashed border-gray-200 rounded-lg">
                 <Plus className="h-8 w-8 mx-auto mb-2 text-gray-400" />
                 <p className="font-medium">No announcements yet</p>
                 <p className="text-sm">Click "Add Message" to create your first announcement.</p>

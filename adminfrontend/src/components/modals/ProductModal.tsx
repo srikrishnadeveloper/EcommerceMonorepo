@@ -588,7 +588,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                       onCheckedChange={() => handleCheckboxChange('hotDeal')}
                     />
                     <Label htmlFor="hotDeal">Hot Deals</Label>
-                    <span className="text-xs text-gray-500">(Syncs with homepage)</span>
+                    <span className="text-xs text-gray-400">(Syncs with homepage)</span>
                   </div>
                 </div>
               </div>
@@ -602,7 +602,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                   <div className="flex items-center justify-between mb-6">
                     <div>
                       <h3 className="text-xl font-bold text-gray-800 dark:text-white">Color Variants</h3>
-                      <p className="text-sm text-gray-500 mt-1">Click images to select/deselect • Drag selected images to reorder</p>
+                      <p className="text-sm text-gray-400 mt-1">Click images to select/deselect • Drag selected images to reorder</p>
                     </div>
                     <Button type="button" onClick={addColor} size="sm" className="bg-blue-600 hover:bg-blue-700 text-white">
                       <Plus className="h-4 w-4 mr-1" />
@@ -733,7 +733,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                             ) : (
                               <div className="text-center py-8 bg-gray-100 dark:bg-gray-900 rounded-lg border-2 border-dashed border-gray-300">
                                 <ImageIcon className="w-10 h-10 text-gray-300 mx-auto mb-2" />
-                                <p className="text-sm text-gray-500 font-medium">No product images available</p>
+                                <p className="text-sm text-gray-400 font-medium">No product images available</p>
                                 <p className="text-xs text-gray-400">Go to Images tab to upload images first</p>
                               </div>
                             )}
@@ -761,7 +761,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                   <div className="flex items-center justify-between mb-4">
                     <div>
                       <h3 className="text-lg font-bold text-gray-800 dark:text-white">Sizes & Prices</h3>
-                      <p className="text-sm text-gray-500 mt-1">Add size options with their prices (e.g., 250g, 500g, 1kg)</p>
+                      <p className="text-sm text-gray-400 mt-1">Add size options with their prices (e.g., 250g, 500g, 1kg)</p>
                     </div>
                     <Button type="button" onClick={addSize} size="sm" className="bg-blue-600 hover:bg-blue-700 text-white">
                       <Plus className="h-4 w-4 mr-1" />
@@ -772,7 +772,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                     {(formData.sizes || []).map((size, index: number) => (
                       <div key={index} className="flex items-center gap-3 p-3 bg-white dark:bg-gray-800 rounded-lg border">
                         <div className="flex-1">
-                          <Label className="text-xs text-gray-500 mb-1 block">Size Name</Label>
+                          <Label className="text-xs text-gray-400 mb-1 block">Size Name</Label>
                           <Input
                             placeholder="250g, 500g, 1kg, S, M, L..."
                             value={size.name || ''}
@@ -781,7 +781,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                           />
                         </div>
                         <div className="w-32">
-                          <Label className="text-xs text-gray-500 mb-1 block">Price (₹)</Label>
+                          <Label className="text-xs text-gray-400 mb-1 block">Price (₹)</Label>
                           <Input
                             type="number"
                             min="0"
@@ -992,7 +992,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                   placeholder="Enter valid JSON..."
                 />
 
-                <div className="text-sm text-gray-500">
+                <div className="text-sm text-gray-400">
                   Edit the JSON directly to modify all product properties. Changes will be reflected in the form.
                 </div>
               </div>

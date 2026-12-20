@@ -162,7 +162,7 @@ const ImageSelectorModal: React.FC<Props> = ({ isOpen, onClose, onSelect }) => {
               <Upload className="w-4 h-4" />
               {uploading ? 'Uploading...' : 'Upload'}
             </button>
-            <button onClick={onClose} className="text-gray-500 hover:text-gray-800">
+            <button onClick={onClose} className="text-gray-400 hover:text-gray-800">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -189,7 +189,7 @@ const ImageSelectorModal: React.FC<Props> = ({ isOpen, onClose, onSelect }) => {
             <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
               <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
               <p className="text-gray-600 mb-2">No images found</p>
-              <p className="text-sm text-gray-500 mb-4">Drag and drop images here or click upload to get started</p>
+              <p className="text-sm text-gray-400 mb-4">Drag and drop images here or click upload to get started</p>
               <button
                 onClick={() => fileInputRef.current?.click()}
                 className="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700"
@@ -243,7 +243,7 @@ const ImageSelectorModal: React.FC<Props> = ({ isOpen, onClose, onSelect }) => {
                           <span className="truncate mr-2" title={img.name}>{img.name}</span>
                           <span>{humanSize(img.size)}</span>
                         </div>
-                        <div className="px-2 pb-2 text-[11px] text-gray-500">{dim ? `${dim.w}×${dim.h}` : '—'}</div>
+                        <div className="px-2 pb-2 text-[11px] text-gray-400">{dim ? `${dim.w}×${dim.h}` : '—'}</div>
                       </button>
 
                       {/* Delete button */}

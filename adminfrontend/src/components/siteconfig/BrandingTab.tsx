@@ -33,7 +33,7 @@ const BrandingTab: React.FC<BrandingTabProps> = ({
         <h3 className="text-lg font-semibold text-foreground">Logo Settings</h3>
         <div className="space-y-3">
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">Logo URL <span className="text-xs text-gray-500">(Recommended: 140 x 21)</span></label>
+            <label className="block text-sm font-medium text-foreground mb-1">Logo URL <span className="text-xs text-gray-400">(Recommended: 140 x 21)</span></label>
             <div className="flex gap-2">
               <Input
                 value={config.branding?.logo?.url || ''}

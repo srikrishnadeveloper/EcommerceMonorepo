@@ -28,7 +28,7 @@ const ProductPagesTab: React.FC<ProductPagesTabProps> = ({ config, updateConfig 
               placeholder="Premium Dry Fruits & Nuts"
               className="w-full"
             />
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-gray-400 mt-1">
               Main heading displayed on the product listing page
             </p>
           </div>
@@ -45,7 +45,7 @@ const ProductPagesTab: React.FC<ProductPagesTabProps> = ({ config, updateConfig 
               className="w-full"
               rows={3}
             />
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-gray-400 mt-1">
               Subtitle or description text shown below the page title
             </p>
           </div>

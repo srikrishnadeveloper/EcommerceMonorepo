@@ -258,7 +258,7 @@ const ExportReports: React.FC = () => {
       case 'sales':
         return 'text-orange-500';
       default:
-        return 'text-gray-500';
+        return 'text-gray-400';
     }
   };
 

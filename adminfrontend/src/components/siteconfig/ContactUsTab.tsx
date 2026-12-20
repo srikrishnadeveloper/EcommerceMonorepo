@@ -228,7 +228,7 @@ const ContactUsTab: React.FC<ContactUsTabProps> = ({
           ))}
           
           {(!contactUs.socialMedia || contactUs.socialMedia.length === 0) && (
-            <div className="text-center py-8 text-gray-500">
+            <div className="text-center py-8 text-gray-400">
               No social media links added yet. Click "Add Social Media" to get started.
             </div>
           )}

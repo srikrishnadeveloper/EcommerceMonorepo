@@ -227,7 +227,7 @@ const AboutUsTab: React.FC = () => {
           </div>
 
           <div>
-            <Label htmlFor="storyImage">Story Image <span className="text-xs text-gray-500">(Recommended: 1500 x 1024)</span></Label>
+            <Label htmlFor="storyImage">Story Image <span className="text-xs text-gray-400">(Recommended: 1500 x 1024)</span></Label>
             <div className="flex gap-2">
               <Input
                 id="storyImage"

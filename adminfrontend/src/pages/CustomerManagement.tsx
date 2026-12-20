@@ -538,7 +538,7 @@ const CustomerManagement: React.FC = () => {
                     {inquiries.filter(i => i.status === 'archived').length}
                   </p>
                 </div>
-                <Archive className="h-8 w-8 text-gray-500" />
+                <Archive className="h-8 w-8 text-gray-400" />
               </div>
             </div>
           </div>

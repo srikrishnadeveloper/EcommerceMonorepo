@@ -149,12 +149,12 @@ const ProductSelectorModal: React.FC<ProductSelectorModalProps> = ({
                     <div className="flex items-center gap-2 mb-2">
                       <span className="font-semibold">₹{product.price}</span>
                       {hasDiscount && (
-                        <span className="text-gray-500 line-through text-sm">
+                        <span className="text-gray-400 line-through text-sm">
                           ₹{product.originalPrice}
                         </span>
                       )}
                     </div>
-                    <div className="text-xs text-gray-500">
+                    <div className="text-xs text-gray-400">
                       {product.category} • {product.inStock ? 'In Stock' : 'Out of Stock'}
                     </div>
                   </div>

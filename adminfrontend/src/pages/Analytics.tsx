@@ -558,7 +558,7 @@ const Analytics: React.FC = () => {
           </div>
           
           {revenueByDay.length === 0 ? (
-            <div className="flex items-center justify-center h-[300px] text-gray-500">
+            <div className="flex items-center justify-center h-[300px] text-gray-400">
               <div className="text-center">
                 <IndianRupee className="h-12 w-12 mx-auto mb-3 opacity-50" />
                 <p>No revenue data available</p>
@@ -617,7 +617,7 @@ const Analytics: React.FC = () => {
           <p className="text-sm text-gray-400 mb-4">Distribution by status</p>
           
           {orderStatusData.length === 0 ? (
-            <div className="flex items-center justify-center h-[200px] text-gray-500">
+            <div className="flex items-center justify-center h-[200px] text-gray-400">
               <div className="text-center">
                 <ShoppingCart className="h-10 w-10 mx-auto mb-2 opacity-50" />
                 <p className="text-sm">No order data</p>
