@@ -266,7 +266,6 @@ app.use('/api/reviews', (req, res, next) => {
 });
 
 app.use('/api/products', productRoutes);
-app.use('/', require('./src/routes/sitemapRoutes'));
 app.use('/api/categories', categoryRoutes);
 app.use('/api/siteconfig', siteConfigRoutes);
 app.use('/api/auth', authRoutes);
@@ -426,7 +425,7 @@ connectDatabase().then(() => {
     if (!process.env.SENDGRID_API_KEY) envWarnings.push('SENDGRID_API_KEY missing — all order/owner/cancellation emails silently no-op');
     if (!process.env.RAZORPAY_KEY_ID || !process.env.RAZORPAY_KEY_SECRET) envWarnings.push('Razorpay keys missing — online payments unavailable, manual UPI/COD only');
     if (!process.env.CLOUDINARY_CLOUD_NAME && !process.env.CLOUDINARY_URL) envWarnings.push('Cloudinary not configured — image uploads use Mongo storage only');
-    if (!process.env.STOREFRONT_URL && !process.env.FRONTEND_URL) envWarnings.push('STOREFRONT_URL unset — sitemap/email links fall back to the request host (backend domain!)');
+    if (!process.env.STOREFRONT_URL && !process.env.FRONTEND_URL) envWarnings.push('STOREFRONT_URL/FRONTEND_URL unset — customer email storefront links are omitted; set one even if legacy STOREFRONT_ORIGIN is present');
     for (const w of envWarnings) console.warn(`⚠️  STARTUP WARNING: ${w}`);
     if (envWarnings.length === 0) console.log('Startup env check: all critical integrations configured');
     console.log(`🖼️ Images served from: ${sharedImagesPath} at /api/images`);

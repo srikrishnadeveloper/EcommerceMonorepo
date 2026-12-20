@@ -94,8 +94,10 @@ exactly which integration is dead — check there first when something is off:
   pending notifications flow the first scan after the key is set — no backlog
   is ever burned.
 - Razorpay keys missing → online payments disappear, manual UPI/COD only.
-- `STOREFRONT_URL` wrong → sitemap and customer email links point at the
-  backend domain. Must be `https://nutrinuts-store-tan.vercel.app`.
+- `STOREFRONT_URL`/`FRONTEND_URL` wrong → customer email links point at the
+  wrong origin, and the dynamic sitemap inherits that same canonical storefront
+  origin. `STOREFRONT_ORIGIN` is accepted only as a legacy alias. Must be
+  `https://nutrinuts-store-tan.vercel.app`.
 
 ## After any backend redeploy — growth automation + customer analytics
 

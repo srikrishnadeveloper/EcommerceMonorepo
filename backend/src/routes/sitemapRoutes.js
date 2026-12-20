@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const Product = require('../models/Product');
 const Category = require('../models/Category');
+const { resolveStorefrontOrigin } = require('../utils/storefrontOrigin');
 
 // Dynamic sitemap so search engines index the real catalog, not a frozen
 // snapshot — product URLs derive from live inventory. Core routes are static
@@ -33,7 +34,7 @@ router.get('/sitemap.xml', async (req, res) => {
       res.set('Cache-Control', 'public, max-age=3600');
       return res.send(cachedXml);
     }
-    const origin = process.env.STOREFRONT_ORIGIN || 'https://nutrinuts-store-tan.vercel.app';
+    const origin = resolveStorefrontOrigin();
     // Same visibility rule as the public catalog: only products in active
     // categories are reachable, so only those belong in the sitemap.
     const activeCategories = await Category.find({ status: 'active' }).select('_id').lean();

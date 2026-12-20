@@ -42,3 +42,21 @@ test('sitemap failures are honest 500s, never empty 200 xml', () => {
   assert.match(src, /res\.status\(500\)/, 'failure path exists');
   assert.ok(!src.includes("res.status(500).send('')"), 'no vacuous success-shaped failure');
 });
+test('sitemap router is mounted exactly once before the static storefront fallback', () => {
+  const mounts = server.match(/require\('\.\/src\/routes\/sitemapRoutes'\)/g) || [];
+  assert.equal(mounts.length, 1, 'duplicate mounts create contradictory ownership of the route');
+  assert.ok(server.indexOf('sitemapRoutes') < server.indexOf('express.static(frontendDistPath)'), 'sitemap must win before SPA fallback');
+});
+
+test('storefront origin resolution honors documented env vars before compatibility alias', () => {
+  const { resolveStorefrontOrigin, DEFAULT_STOREFRONT_ORIGIN } = require('../src/utils/storefrontOrigin');
+  assert.equal(resolveStorefrontOrigin({}), DEFAULT_STOREFRONT_ORIGIN);
+  assert.equal(resolveStorefrontOrigin({ STOREFRONT_URL: 'https://store.example/' }), 'https://store.example');
+  assert.equal(resolveStorefrontOrigin({ FRONTEND_URL: 'https://front.example' }), 'https://front.example');
+  assert.equal(resolveStorefrontOrigin({ STOREFRONT_ORIGIN: 'https://origin.example' }), 'https://origin.example');
+  assert.equal(resolveStorefrontOrigin({
+    STOREFRONT_URL: 'https://store.example',
+    FRONTEND_URL: 'https://front.example',
+    STOREFRONT_ORIGIN: 'https://origin.example',
+  }), 'https://store.example');
+});
