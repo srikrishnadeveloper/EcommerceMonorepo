@@ -69,6 +69,10 @@ The customer purchase path now uses a subject-specific visual system instead of 
 - 🏷️ Coupon codes with automatic discounts
 - ⚡ Guest checkout — no account required, token-secured order tracking
 - 🔍 Full-text product search with SEO-optimized catalog pages
+- 🔔 Back-in-stock notifications — shoppers subscribe on out-of-stock products and are emailed when inventory returns
+- 📉 Price-drop alerts on wishlisted products, with cooldown protection against repeated edits
+- 🛒 Abandoned-cart recovery emails with safe, token-scoped checkout links
+- ⭐ Post-delivery review-request emails
 
 </td>
 <td width="50%">
@@ -86,6 +90,8 @@ The customer purchase path now uses a subject-specific visual system instead of 
 - 🎨 Dynamic site configuration
 - 📧 Email template customization
 - 👮 Role-based access control
+- 📧 Lifecycle email campaigns with suppression lists and unsubscribe footers
+- 🔑 Admin password rotation from the Admin Management UI — rotating a password instantly invalidates every pre-rotation session token
 
 </td>
 </tr>
