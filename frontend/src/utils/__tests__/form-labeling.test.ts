@@ -33,4 +33,21 @@ describe('form labeling invariants', () => {
     expect(src).toContain('id="acct-firstName"');
     expect(src).toContain('htmlFor="acct-firstName"');
   });
+
+  it('selects pair labels too — the saved-address picker was decorative-labeled', () => {
+    const src = read('pages/CheckoutPage.tsx');
+    const ids = [...src.matchAll(/<select id="(f-[^"]+)"/g)].map((m) => m[1]);
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) {
+      expect(src).toContain(`htmlFor="${id}"`);
+    }
+  });
+
+  it('validation errors announce — silent red text leaves screen-reader users unaware of failure', () => {
+    const src = read('components/AccountPage.tsx');
+    const errorRenders = [...src.matchAll(/\{addressErrors\.[a-zA-Z]+ && <p /g)];
+    expect(errorRenders.length).toBeGreaterThan(0);
+    const alerts = [...src.matchAll(/\{addressErrors\.[a-zA-Z]+ && <p role="alert"/g)];
+    expect(alerts.length).toBe(errorRenders.length);
+  });
 });
