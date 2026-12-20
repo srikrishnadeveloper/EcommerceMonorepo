@@ -11,11 +11,13 @@ const { EJSON } = require('bson');
 
 const COLLECTIONS = ['orders', 'products', 'users', 'categories', 'siteconfigs', 'contactinquiries', 'reviews', 'coupons'];
 
-// Never export password hashes, OTP material, or access-token hashes — the
-// backup is for business continuity, not credential transport. Six-digit OTP
-// hashes remain trivially brute-forceable because their input space is small.
+// Never export password hashes/confirmation residue, OTP material,
+// access-token hashes, or credential-shaped nested keys — the backup is for
+// business continuity, not credential transport. Six-digit OTP hashes remain
+// trivially brute-forceable because their input space is small.
 const CREDENTIAL_FIELDS = [
   'password',
+  'passwordConfirm',
   'guestAccessTokenHash',
   'passwordResetToken',
   'passwordResetExpires',
@@ -24,12 +26,44 @@ const CREDENTIAL_FIELDS = [
   'verificationOTPExpires',
 ];
 
-function scrubBackupDocument(document) {
-  const copy = { ...document };
-  for (const field of CREDENTIAL_FIELDS) {
-    delete copy[field];
+// Site configuration and legacy user documents can carry credential-shaped
+// keys below the document root. Mirror the public-config sensitive-key shape
+// here as defense in depth: backups are encrypted customer-data artifacts, but
+// they are still not a credential-transport mechanism. Exact OTP/reset fields
+// are covered through CREDENTIAL_FIELDS at every depth.
+const SENSITIVE_CREDENTIAL_KEY = /(?:password|passwd|secret|token|api[_-]?key|private[_-]?key|client[_-]?secret|refresh[_-]?token|access[_-]?token)/i;
+
+function isPlainObject(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+// passwordChangedAt is not credential material: it is the timestamp that
+// invalidates JWTs issued before a password change. Dropping it during restore
+// would silently weaken session invalidation, so preserve that known-safe
+// security metadata while still scrubbing actual password/reset/OTP material.
+const PRESERVED_SECURITY_METADATA = new Set(['passwordChangedAt']);
+
+function isCredentialKey(key) {
+  if (PRESERVED_SECURITY_METADATA.has(key)) return false;
+  return CREDENTIAL_FIELDS.includes(key) || SENSITIVE_CREDENTIAL_KEY.test(key);
+}
+
+function scrubBackupValue(value) {
+  if (Array.isArray(value)) return value.map(scrubBackupValue);
+  if (!isPlainObject(value)) return value;
+
+  const copy = {};
+  for (const [key, child] of Object.entries(value)) {
+    if (isCredentialKey(key)) continue;
+    copy[key] = scrubBackupValue(child);
   }
   return copy;
+}
+
+function scrubBackupDocument(document) {
+  return scrubBackupValue(document);
 }
 
 function collectionErrors(collections) {
@@ -99,6 +133,8 @@ module.exports = {
   COLLECTIONS,
   CREDENTIAL_FIELDS,
   scrubBackupDocument,
+  scrubBackupValue,
+  isCredentialKey,
   collectionErrors,
   backupExitCode,
   exportBackup,

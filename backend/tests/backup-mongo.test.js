@@ -14,6 +14,7 @@ test('backup scrub removes every credential and OTP field while preserving busin
     _id: 'user-1',
     email: 'customer@example.com',
     password: 'hash',
+    passwordConfirm: 'plaintext-confirm',
     guestAccessTokenHash: 'hash',
     passwordResetToken: 'hash',
     passwordResetExpires: new Date(0),
@@ -27,6 +28,7 @@ test('backup scrub removes every credential and OTP field while preserving busin
 
   for (const field of [
     'password',
+    'passwordConfirm',
     'guestAccessTokenHash',
     'passwordResetToken',
     'passwordResetExpires',
@@ -39,6 +41,45 @@ test('backup scrub removes every credential and OTP field while preserving busin
   assert.equal(scrubbed.email, source.email);
   assert.deepEqual(scrubbed.cart, source.cart);
   assert.equal(source.password, 'hash', 'scrubbing must not mutate the source document');
+});
+
+
+test('backup scrub recursively removes credential-shaped keys without corrupting BSON values', () => {
+  const objectId = new (require('bson').ObjectId)();
+  const createdAt = new Date('2026-01-02T03:04:05.000Z');
+  const source = {
+    _id: objectId,
+    createdAt,
+    passwordChangedAt: createdAt,
+    security: {
+      passwordResetToken: 'nested-reset',
+      apiKey: 'nested-api-key',
+      normalSetting: 'keep-me',
+      nested: {
+        clientSecret: 'nested-client-secret',
+        refreshToken: 'nested-refresh-token',
+        safe: ['keep-array-entry'],
+      },
+    },
+    integrations: {
+      sendgridApiKey: 'sendgrid-key',
+      publicToken: 'token-value',
+      normalSetting: 'keep-me-too',
+    },
+  };
+
+  const scrubbed = scrubBackupDocument(source);
+
+  assert.equal(scrubbed._id, objectId, 'ObjectId instances must survive by reference/type');
+  assert.equal(scrubbed.createdAt, createdAt, 'Date instances must survive by reference/type');
+  assert.equal(scrubbed.passwordChangedAt, createdAt, 'passwordChangedAt is security metadata, not credential material');
+  assert.equal(scrubbed.security.normalSetting, 'keep-me');
+  assert.equal(scrubbed.integrations.normalSetting, 'keep-me-too');
+  assert.deepEqual(scrubbed.security.nested, { safe: ['keep-array-entry'] });
+  for (const container of [scrubbed.security, scrubbed.security.nested, scrubbed.integrations]) {
+    assert.deepEqual(Object.keys(container).filter((key) => /password|secret|token|api[_-]?key/i.test(key)), []);
+  }
+  assert.equal(source.security.passwordResetToken, 'nested-reset', 'recursive scrubbing must not mutate the source document');
 });
 
 test('collection export errors make the backup exit nonzero', () => {
