@@ -664,7 +664,7 @@ const Analytics: React.FC = () => {
           <div className="flex items-center gap-3">
             <AlertTriangle className="h-6 w-6 text-yellow-500" />
             <div>
-              <h4 className="text-yellow-400 font-medium">Inventory Alerts</h4>
+              <h3 className="text-yellow-400 font-medium">Inventory Alerts</h3>
               <p className="text-yellow-300/80 text-sm">
                 {products.lowStockProducts} products low on stock • {products.outOfStockProducts} products out of stock
               </p>
