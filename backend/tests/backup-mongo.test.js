@@ -1,0 +1,65 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const {
+  scrubBackupDocument,
+  collectionErrors,
+  backupExitCode,
+} = require('../scripts/backup-mongo');
+
+test('backup scrub removes every credential and OTP field while preserving business data', () => {
+  const source = {
+    _id: 'user-1',
+    email: 'customer@example.com',
+    password: 'hash',
+    guestAccessTokenHash: 'hash',
+    passwordResetToken: 'hash',
+    passwordResetExpires: new Date(0),
+    otp: 'hash',
+    verificationOTP: 'hash',
+    verificationOTPExpires: new Date(0),
+    cart: [{ product: 'product-1', quantity: 2 }],
+  };
+
+  const scrubbed = scrubBackupDocument(source);
+
+  for (const field of [
+    'password',
+    'guestAccessTokenHash',
+    'passwordResetToken',
+    'passwordResetExpires',
+    'otp',
+    'verificationOTP',
+    'verificationOTPExpires',
+  ]) {
+    assert.equal(Object.hasOwn(scrubbed, field), false, `${field} must not enter backups`);
+  }
+  assert.equal(scrubbed.email, source.email);
+  assert.deepEqual(scrubbed.cart, source.cart);
+  assert.equal(source.password, 'hash', 'scrubbing must not mutate the source document');
+});
+
+test('collection export errors make the backup exit nonzero', () => {
+  const manifest = {
+    collections: {
+      orders: 12,
+      users: 'error: network timeout',
+    },
+  };
+
+  assert.deepEqual(collectionErrors(manifest.collections), ['users (error: network timeout)']);
+  assert.equal(backupExitCode(manifest), 1);
+  assert.equal(backupExitCode({ collections: { orders: 12, users: 4 } }), 0);
+});
+
+test('backend ignore rules are plain UTF-8 and protect local secret files', () => {
+  const ignorePath = path.join(__dirname, '..', '.gitignore');
+  const bytes = fs.readFileSync(ignorePath);
+  assert.equal(bytes.includes(0), false, '.gitignore must not be UTF-16/null-byte encoded');
+  const text = bytes.toString('utf8');
+  assert.match(text, /^config\.env$/m);
+  assert.match(text, /^\.env$/m);
+  assert.doesNotMatch(text, /^package-lock\.json$/m, 'tracked lockfiles must not be ignore rules');
+});
