@@ -25,15 +25,19 @@ test('behavioral: wisher gets exactly one alert; cooldown suppresses the second 
     });
     const { notifyPriceDrop } = require('../src/utils/priceDropAlerts');
     const product = { _id: oid, name: 'Test Almonds', price: 400, slug: 'test-almonds' };
-    // first drop — alert records (email send itself fails silently without SMTP: fine)
-    await notifyPriceDrop(product, 500, 400);
+    // The scan pre-flights SMTP config now — without credentials nothing is
+    // consumed (correct production behavior). These pins exercise the
+    // alert/cooldown logic, so inject a working sender.
+    const fakeSender = async () => ({ success: true });
+    // first drop — alert records
+    await notifyPriceDrop(product, 500, 400, { sendEmail: fakeSender });
     const first = await db.collection('pricedropalerts').findOne({ user: uid, product: oid });
     assert.ok(first, 'alert record created for the wisher');
     assert.ok(first.lastNotifiedAt instanceof Date, 'cooldown timestamp recorded');
     // second drop seconds later — cooldown must suppress re-notification:
     // the timestamp must NOT advance
     const t1 = first.lastNotifiedAt.getTime();
-    await notifyPriceDrop(product, 400, 350);
+    await notifyPriceDrop(product, 400, 350, { sendEmail: fakeSender });
     const second = await db.collection('pricedropalerts').findOne({ user: uid, product: oid });
     assert.strictEqual(second.lastNotifiedAt.getTime(), t1, 'cooldown suppressed re-alert');
   } finally {

@@ -83,7 +83,8 @@ const loadBranding = async () => {
   }
 };
 
-async function processAbandonedCarts(now = new Date()) {
+async function processAbandonedCarts(now = new Date(), options = {}) {
+  const deliverEmail = options.sendEmail || sendEmail;
   const minAge = new Date(now.getTime() - MIN_AGE_MS);
   const maxAge = new Date(now.getTime() - MAX_AGE_MS);
 
@@ -98,6 +99,14 @@ async function processAbandonedCarts(now = new Date()) {
   const branding = await loadBranding();
   const baseUrl = (process.env.STOREFRONT_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '');
   if (!baseUrl) return { attempted: 0, sent: 0 }; // without a storefront URL the email's call-to-action is broken — skip rather than send a dead link
+  // Without SMTP credentials every send is a guaranteed no-op — but the
+  // cooldown is recorded BEFORE sending, so each scan would burn a week of
+  // nudges without a single email leaving. Skip honestly instead; nothing is
+  // consumed and reminders flow the first scan after email is configured.
+  if (!options.sendEmail && !process.env.SENDGRID_API_KEY) {
+    console.log('Abandoned-cart: skipping scan — SENDGRID_API_KEY not configured; nothing consumed');
+    return { attempted: 0, sent: 0 };
+  }
   const cartUrl = safeHttpUrl(`${baseUrl}/cart`) || baseUrl;
   const orderCutoff = new Date(now.getTime() - MIN_AGE_MS);
   let sent = 0, attempted = 0;
@@ -123,7 +132,7 @@ async function processAbandonedCarts(now = new Date()) {
       );
 
       attempted += 1;
-      const result = await sendEmail({
+      const result = await deliverEmail({
         email: user.email,
         subject: `You left something in your cart — ${branding.companyName}`,
         html: buildReminderEmail(user, items, branding, cartUrl),

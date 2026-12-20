@@ -28,21 +28,24 @@ test('review requests: exactly-once per order, window bounds, prior-reviewer sup
     });
     const { processReviewRequests } = require('../src/utils/reviewRequests');
 
+    // The scan pre-flights SMTP config now — without credentials nothing is
+    // consumed (correct production behavior). These pins exercise the
+    // eligibility/exactly-once logic, so inject a working sender.
+    const fakeSender = async () => ({ success: true });
     const eligible = await mk(5);
-    const { attempted, sent } = await processReviewRequests();
+    const { attempted, sent } = await processReviewRequests(new Date(), { sendEmail: fakeSender });
     assert.ok(attempted >= 1, 'delivered-5-days-ago triggers exactly one request');
-    // harness has no SMTP creds: send honestly no-ops, so sent counts actual emails (0 here)
     assert.ok(sent <= attempted, 'sent can never exceed attempted');
     const flagged = await db.collection('orders').findOne({ _id: eligible });
     assert.ok(flagged.reviewRequestSentAt instanceof Date, 'per-order exactly-once flag recorded');
-    await processReviewRequests();
+    await processReviewRequests(new Date(), { sendEmail: fakeSender });
     const count = await db.collection('orders').countDocuments({ user: uid, reviewRequestSentAt: { $exists: true } });
     assert.strictEqual(count, 1, 'no order is ever asked twice');
 
     const fresh = await mk(1);
     const stale = await mk(15);
     const before = await db.collection('orders').countDocuments({ user: uid, reviewRequestSentAt: { $exists: true } });
-    await processReviewRequests();
+    await processReviewRequests(new Date(), { sendEmail: fakeSender });
     const after = await db.collection('orders').countDocuments({ user: uid, reviewRequestSentAt: { $exists: true } });
     assert.strictEqual(after - before, 0, 'neither 1-day nor 15-day deliveries are contacted');
     void fresh; void stale;

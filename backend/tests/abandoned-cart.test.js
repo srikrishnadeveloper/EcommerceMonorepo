@@ -19,16 +19,20 @@ test('abandoned-cart recovery: eligibility window, cooldown, and recent-order su
       cartUpdatedAt: dayAgo, createdAt: new Date(), updatedAt: new Date()
     });
     const { processAbandonedCarts, AbandonedCartReminder } = require('../src/utils/abandonedCartRecovery');
-    const { attempted, sent } = await processAbandonedCarts();
+    // The scan pre-flights SMTP config now — without credentials nothing is
+    // consumed (correct production behavior). These behavioral pins exercise
+    // the eligibility/cooldown logic, so inject a working sender.
+    const fakeSender = async () => ({ success: true });
+    const { attempted, sent } = await processAbandonedCarts(new Date(), { sendEmail: fakeSender });
     assert.ok(attempted >= 1, 'idle 26h cart triggers a recovery attempt');
-    assert.ok(sent <= attempted, 'sent counts actual emails only (0 without SMTP creds)');
+    assert.ok(sent <= attempted, 'sent never exceeds attempts');
     assert.ok(await AbandonedCartReminder.findOne({ user: uid }).lean(), 'cooldown recorded');
-    assert.strictEqual((await processAbandonedCarts()).attempted, 0, 'immediate rerun suppressed by cooldown');
+    assert.strictEqual((await processAbandonedCarts(new Date(), { sendEmail: fakeSender })).attempted, 0, 'immediate rerun suppressed by cooldown');
 
     // fresh carts are not abandonment — still browsing
     await db.collection('users').updateOne({ _id: uid }, { $set: { cartUpdatedAt: new Date(Date.now() - 2 * 60 * 60 * 1000) } });
     await AbandonedCartReminder.deleteOne({ user: uid });
-    assert.strictEqual((await processAbandonedCarts()).attempted, 0, '2h-old cart is not abandonment');
+    assert.strictEqual((await processAbandonedCarts(new Date(), { sendEmail: fakeSender })).attempted, 0, '2h-old cart is not abandonment');
 
     // a buyer who ordered recently must never get nudged
     await db.collection('users').updateOne({ _id: uid }, { $set: { cartUpdatedAt: dayAgo } });
@@ -38,7 +42,7 @@ test('abandoned-cart recovery: eligibility window, cooldown, and recent-order su
       shippingAddress: { fullName: 'T', addressLine1: 'x', city: 'c', state: 's', postalCode: '600001', phone: '9999999999' },
       createdAt: new Date(), updatedAt: new Date()
     });
-    assert.strictEqual((await processAbandonedCarts()).attempted, 0, 'recent buyer is never nudged');
+    assert.strictEqual((await processAbandonedCarts(new Date(), { sendEmail: fakeSender })).attempted, 0, 'recent buyer is never nudged');
   } finally {
     await db.collection('users').deleteOne({ _id: uid });
     await db.collection('orders').deleteMany({ user: uid });

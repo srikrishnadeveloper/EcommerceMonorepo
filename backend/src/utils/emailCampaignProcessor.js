@@ -89,6 +89,13 @@ async function processEmailCampaign(campaignId, options = {}) {
   const deliverEmail = options.sendEmail || sendEmail;
   const campaign = await EmailCampaign.findById(campaignId);
   if (!campaign) throw new Error('Email campaign not found');
+  // Pre-flight: with no SMTP credentials every recipient would churn to
+  // terminal 'failed' — the campaign destroyed without a single email leaving.
+  // Refuse honestly instead; the campaign stays intact for the first run
+  // after email is configured. Injected senders (tests) bypass the check.
+  if (!options.sendEmail && !process.env.SENDGRID_API_KEY) {
+    throw new Error('Email is not configured (SENDGRID_API_KEY missing) — campaign left intact');
+  }
   if (campaign.status === 'completed' || campaign.status === 'completed_with_errors') {
     return campaign;
   }

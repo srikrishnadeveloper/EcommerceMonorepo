@@ -9,13 +9,24 @@ const { escapeHtml } = require('./htmlEscape');
 //    the send so a retry/crash can never double-email;
 //  - per-recipient failure isolated: one bad address can't block the rest;
 //  - never throws into the inventory path that triggered it.
-async function notifyBackInStock(product) {
+async function notifyBackInStock(product, options = {}) {
+  const deliverEmail = options.sendEmail || sendEmail;
   try {
     if (!product?._id || !product.trackInventory) return;
     const available = typeof product.getAvailableQuantity === 'function'
       ? product.getAvailableQuantity()
       : Math.max(0, (product.stockQuantity || 0) - (product.reservedQuantity || 0));
     if (available <= 0 || !product.inStock) return;
+
+    // Pre-flight: without SMTP credentials every send is a guaranteed no-op,
+    // so consuming the subscriptions would permanently burn them — customers
+    // never emailed AND never retryable once email is configured. Skip the
+    // scan honestly instead; subscriptions stay pending and flow the first
+    // time a scan runs with working email.
+    if (!options.sendEmail && !process.env.SENDGRID_API_KEY) {
+      console.log(`Back-in-stock: skipping ${product.name || product._id} — SENDGRID_API_KEY not configured; subscriptions left pending`);
+      return;
+    }
 
     const pending = await BackInStockSubscription.find({ product: product._id, notifiedAt: null }).limit(200);
     if (pending.length === 0) return;
@@ -35,7 +46,7 @@ async function notifyBackInStock(product) {
         if (claimed.modifiedCount === 0) continue;
 
         const name = escapeHtml(sub.productName || product.name || 'Product');
-        const result = await sendEmail({
+        const result = await deliverEmail({
           email: sub.email,
           subject: `Back in stock: ${sub.productName || product.name}`,
           message: `${sub.productName || product.name} is available again.`,

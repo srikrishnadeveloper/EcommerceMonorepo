@@ -32,7 +32,8 @@ const loadBranding = async () => {
   }
 };
 
-async function processReviewRequests(now = new Date()) {
+async function processReviewRequests(now = new Date(), options = {}) {
+  const deliverEmail = options.sendEmail || sendEmail;
   const minAge = new Date(now.getTime() - MIN_AGE_MS);
   const maxAge = new Date(now.getTime() - MAX_AGE_MS);
 
@@ -48,6 +49,14 @@ async function processReviewRequests(now = new Date()) {
   const branding = await loadBranding();
   const baseUrl = (process.env.STOREFRONT_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '');
   if (!baseUrl) return { attempted: 0, sent: 0 }; // dead call-to-action is worse than no email
+  // reviewRequestSentAt is written BEFORE the send — exactly-once per order —
+  // so with no SMTP credentials every scan permanently burns the one review
+  // request each order will ever get. Skip honestly; nothing is consumed and
+  // requests flow the first scan after email is configured.
+  if (!options.sendEmail && !process.env.SENDGRID_API_KEY) {
+    console.log('Review-requests: skipping scan — SENDGRID_API_KEY not configured; nothing consumed');
+    return { attempted: 0, sent: 0 };
+  }
   let sent = 0, attempted = 0;
 
   for (const order of orders) {
@@ -80,7 +89,7 @@ async function processReviewRequests(now = new Date()) {
       const firstName = escapeHtml((customer.name || 'there').split(' ')[0]);
 
       attempted += 1;
-      const result = await sendEmail({
+      const result = await deliverEmail({
         email: customer.email,
         subject: `How are you liking your order, ${firstName}?`,
         html: `

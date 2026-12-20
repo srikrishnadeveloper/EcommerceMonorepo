@@ -18,7 +18,8 @@ const COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000; // 30 days per product per user
 // Notify wishlisters when a product's price decreases. Wishlist membership is
 // itself the opt-in — saving "for later" IS the demand signal — so no extra
 // signup UI is needed. Never throws into the product-update path.
-async function notifyPriceDrop(product, oldPrice, newPrice) {
+async function notifyPriceDrop(product, oldPrice, newPrice, options = {}) {
+  const deliverEmail = options.sendEmail || sendEmail;
   try {
     if (!product?._id || !(newPrice < oldPrice)) return;
     const User = require('../models/User');
@@ -27,6 +28,14 @@ async function notifyPriceDrop(product, oldPrice, newPrice) {
       .limit(500)
       .lean();
     if (wishers.length === 0) return;
+
+    // Same consumption trap as the other lifecycle scans: the cooldown is
+    // written BEFORE the send, so with no SMTP credentials every scan would
+    // burn wishlist alerts without a single email leaving. Skip honestly.
+    if (!options.sendEmail && !process.env.SENDGRID_API_KEY) {
+      console.log(`Price-drop: skipping ${product.name || product._id} — SENDGRID_API_KEY not configured; alerts left pending`);
+      return;
+    }
 
     const storefrontUrl = (process.env.STOREFRONT_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '');
     const productUrl = storefrontUrl ? `${storefrontUrl}/product/${product._id}` : null;
@@ -47,7 +56,7 @@ async function notifyPriceDrop(product, oldPrice, newPrice) {
 
         const name = escapeHtml(product.name || 'Product');
         const pct = Math.round(((oldPrice - newPrice) / oldPrice) * 100);
-        const result = await sendEmail({
+        const result = await deliverEmail({
           email: wisher.email,
           subject: `Price drop: ${product.name} is now ₹${newPrice}`,
           message: `${product.name} dropped from ₹${oldPrice} to ₹${newPrice}.`,
