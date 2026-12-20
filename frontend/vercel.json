@@ -50,7 +50,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'sha256-YbwmcqUD2voUSCXUZ+6vgbkxC2YqgocM8i87Dj04kOU=' 'sha256-VAkuw4ctrmebIhkqx3Hsrf+MifJm+G1JLGMyZPYkhHA=' https://*.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.razorpay.com; frame-src blob: https://*.razorpay.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+          "value": "default-src 'self'; script-src 'self' 'sha256-KTe8CAm5wIs0vyy+AFLvEIuVMRYTRZStoDzgtvMsP4E=' 'sha256-VAkuw4ctrmebIhkqx3Hsrf+MifJm+G1JLGMyZPYkhHA=' https://*.razorpay.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.razorpay.com; frame-src blob: https://*.razorpay.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
         }
       ]
     }
