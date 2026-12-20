@@ -7,7 +7,7 @@
         "subheading": "Handpicked almonds, cashews, pistachios and dates packed fresh for everyday nutrition.",
         "button": "Shop the collection",
         "buttonLink": "/products",
-        "image": "/images/hero-1.png",
+        "image": "/hero-1.webp",
         "textColor": "#241812"
       },
       {
@@ -16,7 +16,7 @@
         "subheading": "Medjool and Ajwa dates with no added sugar — a cleaner pantry staple for busy days.",
         "button": "Explore dates",
         "buttonLink": "/products",
-        "image": "/images/hero-5.png",
+        "image": "/hero-5.webp",
         "textColor": "#241812"
       },
       {
@@ -25,7 +25,7 @@
         "subheading": "Roasted, glazed and mixed dry-fruit blends for mindful snacking at home or work.",
         "button": "Browse snacks",
         "buttonLink": "/products",
-        "image": "/images/hero-4.png",
+        "image": "/hero-4.webp",
         "textColor": "#241812"
       }
     ]
