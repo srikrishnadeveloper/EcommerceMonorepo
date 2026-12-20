@@ -125,6 +125,19 @@ NEXT redeploy lands these fixes, do exactly these things:
    SENDGRID_API_KEY + EMAIL_FROM are set; then place one small test order
    (or trigger a password reset) and confirm the email actually arrives.
 
+1.7 **Compress the legacy image library (one time):**
+   ```
+   DATABASE="<production mongo uri>" node scripts/compress-image-library.js
+   DATABASE="<production mongo uri>" node scripts/compress-image-library.js --apply
+   ```
+   The seeded catalog images predate upload compression — they serve as
+   0.5-1.7 MiB PNG originals, dominating every page load on mobile data.
+   The first command is a dry run (reports per-image savings); the second
+   writes webp in place under the SAME filenames, so product records need
+   no changes and even the stale backend serves them correctly (Content-Type
+   comes from the database record, not the extension). Verified 72-79%
+   smaller on real catalog fixtures; idempotent — safe to re-run.
+
 2. **Backfill product URL slugs (one time):**
    ```
    DATABASE="<production mongo uri>" node scripts/backfill-product-slugs.js
