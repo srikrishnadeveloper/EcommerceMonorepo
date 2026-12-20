@@ -266,6 +266,7 @@ app.use('/api/reviews', (req, res, next) => {
 });
 
 app.use('/api/products', productRoutes);
+app.use('/', require('./src/routes/sitemapRoutes'));
 app.use('/api/categories', categoryRoutes);
 app.use('/api/siteconfig', siteConfigRoutes);
 app.use('/api/auth', authRoutes);
