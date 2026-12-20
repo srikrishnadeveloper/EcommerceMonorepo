@@ -436,10 +436,10 @@ const UPIPaymentPage: React.FC = () => {
                 <h3 className="font-semibold text-sm sm:text-base text-gray-900">Confirm Payment</h3>
               </div>
               <div className="p-4 sm:p-6">
-                <label className="block text-xs sm:text-sm text-gray-600 mb-2">
+                <label htmlFor="f-transactionId" className="block text-xs sm:text-sm text-gray-600 mb-2">
                   UPI Transaction ID (UTR)
                 </label>
-                <input
+                <input id="f-transactionId"
                   type="text"
                   value={transactionId}
                   onChange={(e) => {

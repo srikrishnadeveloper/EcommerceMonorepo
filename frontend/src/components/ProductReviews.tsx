@@ -189,7 +189,7 @@ const ProductReviews: React.FC<{ productId: string }> = ({ productId }) => {
               </button>
             ))}
           </div>
-          <input
+          <input aria-label="Review title"
             type="text"
             placeholder="Review title (optional)"
             value={title}

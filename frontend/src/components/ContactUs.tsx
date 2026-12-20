@@ -243,7 +243,7 @@ const ContactUs: React.FC = () => {
                 {/* Name and Email Row */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 lg:gap-4">
                   <div>
-                    <input
+                    <input aria-label="Name"
                       type="text"
                       name="name"
                       placeholder="Name *"
@@ -254,7 +254,7 @@ const ContactUs: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <input
+                    <input aria-label="Email"
                       type="email"
                       name="email"
                       placeholder="Email *"
@@ -268,7 +268,7 @@ const ContactUs: React.FC = () => {
 
                 {/* Phone Number */}
                 <div>
-                  <input
+                  <input aria-label="Phone number"
                     type="tel"
                     name="phone"
                     placeholder="Phone Number *"

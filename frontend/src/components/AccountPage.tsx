@@ -654,8 +654,8 @@ const AccountPage = () => {
               </div>
               
               <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">Full Name *</label>
-                <input
+                <label htmlFor="addr-fullName" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">Full Name *</label>
+                <input id="addr-fullName"
                   type="text"
                   value={addressFormData.fullName}
                   onChange={(e) => setAddressFormData(prev => ({...prev, fullName: e.target.value}))}
@@ -665,8 +665,8 @@ const AccountPage = () => {
               </div>
               
               <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">Phone *</label>
-                <input
+                <label htmlFor="addr-phone" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">Phone *</label>
+                <input id="addr-phone"
                   type="tel"
                   value={addressFormData.phone}
                   onChange={(e) => setAddressFormData(prev => ({...prev, phone: e.target.value}))}
@@ -698,8 +698,8 @@ const AccountPage = () => {
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">City *</label>
-                  <input
+                  <label htmlFor="addr-city" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">City *</label>
+                  <input id="addr-city"
                     type="text"
                     value={addressFormData.city}
                     onChange={(e) => setAddressFormData(prev => ({...prev, city: e.target.value}))}
@@ -708,8 +708,8 @@ const AccountPage = () => {
                   {addressErrors.city && <p className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.city}</p>}
                 </div>
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">State *</label>
-                  <input
+                  <label htmlFor="addr-state" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">State *</label>
+                  <input id="addr-state"
                     type="text"
                     value={addressFormData.state}
                     onChange={(e) => setAddressFormData(prev => ({...prev, state: e.target.value}))}
@@ -721,8 +721,8 @@ const AccountPage = () => {
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">Postal Code *</label>
-                  <input
+                  <label htmlFor="addr-postalCode" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">Postal Code *</label>
+                  <input id="addr-postalCode"
                     type="text"
                     value={addressFormData.postalCode}
                     onChange={(e) => setAddressFormData(prev => ({...prev, postalCode: e.target.value}))}
@@ -731,8 +731,8 @@ const AccountPage = () => {
                   {addressErrors.postalCode && <p className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.postalCode}</p>}
                 </div>
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">Country</label>
-                  <input
+                  <label htmlFor="addr-country" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">Country</label>
+                  <input id="addr-country"
                     type="text"
                     value={addressFormData.country}
                     onChange={(e) => setAddressFormData(prev => ({...prev, country: e.target.value}))}
@@ -780,10 +780,10 @@ const AccountPage = () => {
       <form onSubmit={handleAccountSubmit} className="max-w-2xl">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 mb-4 sm:mb-6">
           <div>
-            <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+            <label htmlFor="acct-firstName" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
               First Name *
             </label>
-            <input
+            <input id="acct-firstName"
               type="text"
               value={accountForm.firstName}
               onChange={(e) => setAccountForm({...accountForm, firstName: e.target.value})}
@@ -791,10 +791,10 @@ const AccountPage = () => {
             />
           </div>
           <div>
-            <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+            <label htmlFor="acct-lastName" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
               Last Name *
             </label>
-            <input
+            <input id="acct-lastName"
               type="text"
               value={accountForm.lastName}
               onChange={(e) => setAccountForm({...accountForm, lastName: e.target.value})}
@@ -804,10 +804,10 @@ const AccountPage = () => {
         </div>
         
         <div className="mb-4 sm:mb-6 lg:mb-8">
-          <label className="block text-xs sm:text-sm lg:text-base font-medium text-gray-700 mb-1 sm:mb-2">
+          <label htmlFor="acct-displayName" className="block text-xs sm:text-sm lg:text-base font-medium text-gray-700 mb-1 sm:mb-2">
             Display Name *
           </label>
-          <input
+          <input id="acct-displayName"
             type="text"
             value={accountForm.displayName}
             onChange={(e) => setAccountForm({...accountForm, displayName: e.target.value})}
@@ -816,10 +816,10 @@ const AccountPage = () => {
         </div>
 
         <div className="mb-6 sm:mb-8 lg:mb-10">
-          <label className="block text-xs sm:text-sm lg:text-base font-medium text-gray-700 mb-1 sm:mb-2">
+          <label htmlFor="acct-email" className="block text-xs sm:text-sm lg:text-base font-medium text-gray-700 mb-1 sm:mb-2">
             Email Address *
           </label>
-          <input
+          <input id="acct-email"
             type="email"
             value={accountForm.email}
             onChange={(e) => setAccountForm({...accountForm, email: e.target.value})}
@@ -830,10 +830,10 @@ const AccountPage = () => {
         <h3 className="text-base sm:text-lg lg:text-xl font-semibold mb-3 sm:mb-4">Password Change</h3>
         
         <div className="mb-4 sm:mb-6">
-          <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+          <label htmlFor="acct-currentPassword" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
             Current Password (leave blank to leave unchanged)
           </label>
-          <input
+          <input id="acct-currentPassword"
             type="password"
             value={accountForm.currentPassword}
             onChange={(e) => setAccountForm({...accountForm, currentPassword: e.target.value})}
@@ -842,10 +842,10 @@ const AccountPage = () => {
         </div>
 
         <div className="mb-4 sm:mb-6">
-          <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+          <label htmlFor="acct-newPassword" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
             New Password (leave blank to leave unchanged)
           </label>
-          <input
+          <input id="acct-newPassword"
             type="password"
             value={accountForm.newPassword}
             onChange={(e) => setAccountForm({...accountForm, newPassword: e.target.value})}
@@ -854,10 +854,10 @@ const AccountPage = () => {
         </div>
 
         <div className="mb-6 sm:mb-8">
-          <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
+          <label htmlFor="acct-confirmPassword" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
             Confirm New Password
           </label>
-          <input
+          <input id="acct-confirmPassword"
             type="password"
             value={accountForm.confirmPassword}
             onChange={(e) => setAccountForm({...accountForm, confirmPassword: e.target.value})}

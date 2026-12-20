@@ -682,12 +682,12 @@ const CheckoutPage: React.FC = () => {
                 {/* Name Row */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                    <label htmlFor="checkout-firstName" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
                       First Name<span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
-                      name="firstName"
+                      id="checkout-firstName" name="firstName"
                       autoComplete="given-name"
                       value={billingDetails.firstName}
                       onChange={(e) => handleInputChange('firstName', e.target.value)}
@@ -695,12 +695,12 @@ const CheckoutPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                    <label htmlFor="checkout-lastName" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
                       Last Name<span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
-                      name="lastName"
+                      id="checkout-lastName" name="lastName"
                       autoComplete="family-name"
                       value={billingDetails.lastName}
                       onChange={(e) => handleInputChange('lastName', e.target.value)}
@@ -712,12 +712,12 @@ const CheckoutPage: React.FC = () => {
                 {/* Phone + Email */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                    <label htmlFor="checkout-phone" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
                       Phone Number<span className="text-red-500">*</span>
                     </label>
                     <input
                       type="tel"
-                      name="phone"
+                      id="checkout-phone" name="phone"
                       autoComplete="tel"
                       value={billingDetails.phone}
                       onChange={(e) => handleInputChange('phone', e.target.value)}
@@ -725,12 +725,12 @@ const CheckoutPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                    <label htmlFor="checkout-email" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
                       Email<span className="text-red-500">*</span>
                     </label>
                     <input
                       type="email"
-                      name="email"
+                      id="checkout-email" name="email"
                       autoComplete="email"
                       value={billingDetails.email}
                       onChange={(e) => handleInputChange('email', e.target.value)}
@@ -741,12 +741,12 @@ const CheckoutPage: React.FC = () => {
 
                 {/* Address (additional field) */}
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                  <label htmlFor="checkout-address" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
                     Address<span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
-                    name="address"
+                    id="checkout-address" name="address"
                     autoComplete="street-address"
                     value={billingDetails.address}
                     onChange={(e) => handleInputChange('address', e.target.value)}
@@ -757,12 +757,12 @@ const CheckoutPage: React.FC = () => {
                 {/* City / State */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                    <label htmlFor="checkout-city" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
                       City<span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
-                      name="city"
+                      id="checkout-city" name="city"
                       autoComplete="address-level2"
                       value={billingDetails.city}
                       onChange={(e) => handleInputChange('city', e.target.value)}
@@ -770,12 +770,12 @@ const CheckoutPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                    <label htmlFor="checkout-state" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
                       State<span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
-                      name="state"
+                      id="checkout-state" name="state"
                       autoComplete="address-level1"
                       value={billingDetails.state}
                       onChange={(e) => handleInputChange('state', e.target.value)}
@@ -787,12 +787,12 @@ const CheckoutPage: React.FC = () => {
                 {/* Postal code / Country */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                    <label htmlFor="checkout-postalCode" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
                       Postal code<span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
-                      name="postalCode"
+                      id="checkout-postalCode" name="postalCode"
                       inputMode="numeric"
                       autoComplete="postal-code"
                       value={billingDetails.postalCode}
@@ -801,12 +801,12 @@ const CheckoutPage: React.FC = () => {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                    <label htmlFor="checkout-country" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
                       Country<span className="text-red-500">*</span>
                     </label>
                     <input
                       type="text"
-                      name="country"
+                      id="checkout-country" name="country"
                       autoComplete="country-name"
                       value={billingDetails.country}
                       onChange={(e) => handleInputChange('country', e.target.value)}
@@ -817,11 +817,11 @@ const CheckoutPage: React.FC = () => {
 
                 {/* Order Notes */}
                 <div>
-                  <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
+                  <label htmlFor="checkout-orderNotes" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1.5">
                     Order notes (optional)
                   </label>
                   <textarea
-                    name="orderNotes"
+                    id="checkout-orderNotes" name="orderNotes"
                     value={billingDetails.orderNotes}
                     onChange={(e) => handleInputChange('orderNotes', e.target.value)}
                     rows={3}

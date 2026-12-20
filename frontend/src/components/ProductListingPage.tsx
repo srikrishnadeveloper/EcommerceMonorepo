@@ -688,6 +688,7 @@ const ProductListingPage: React.FC = () => {
             <input
               type="text"
               inputMode="numeric"
+              aria-label="Minimum price"
               placeholder="Min"
               value={minPriceInput}
               onChange={(e) => {
@@ -703,6 +704,7 @@ const ProductListingPage: React.FC = () => {
             <input
               type="text"
               inputMode="numeric"
+              aria-label="Maximum price"
               placeholder="Max"
               value={maxPriceInput}
               onChange={(e) => {
