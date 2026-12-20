@@ -16,7 +16,6 @@ const CategoryDetailsView: React.FC<{
   onProductClick: (product: Product) => void;
   formatPrice: (price: number) => string;
 }> = ({ category, products, isLoadingProducts, onProductClick, formatPrice }) => {
-  const dialogRef = useDialogA11y<HTMLDivElement>(isOpen, onClose);
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -95,6 +94,7 @@ const CategoryDetailsModal: React.FC<{
   onProductClick: (product: Product) => void;
   formatPrice: (price: number) => string;
 }> = ({ isOpen, onClose, category, products, isLoadingProducts, onProductClick, formatPrice }) => {
+  const dialogRef = useDialogA11y<HTMLDivElement>(isOpen, onClose);
   if (!isOpen || !category) return null;
 
   return (
