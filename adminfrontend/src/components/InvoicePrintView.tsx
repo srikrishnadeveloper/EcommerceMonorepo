@@ -14,7 +14,7 @@ interface InvoiceProps {
     discountAmount?: number;
     couponCode?: string;
     total: number;
-    paymentMethod?: string;
+    paymentInfo?: { method?: string; status?: string };
     paymentStatus?: string;
     shippingAddress?: {
       fullName?: string; addressLine1?: string; addressLine2?: string;
@@ -58,7 +58,10 @@ const InvoicePrintView: React.FC<InvoiceProps> = ({ order }) => {
           </div>
           <div style={{ textAlign: 'right' }}>
             <div style={{ fontWeight: 700, marginBottom: '4px' }}>Payment</div>
-            <div style={{ textTransform: 'capitalize' }}>{String(order.paymentMethod || '').replace(/_/g, ' ') || '—'}</div>
+            <div style={{ textTransform: 'capitalize' }}>{/* admin endpoints return raw orders — paymentMethod is nested under
+              paymentInfo; the flattened top-level field only exists in the
+              storefront tracking payload, so invoices printed '—' forever */}
+            {order.paymentInfo?.method ? ({ manual_upi: 'UPI (manual transfer)', razorpay: 'Online (Razorpay)', cod: 'Cash on delivery' }[order.paymentInfo.method] || order.paymentInfo.method.replace(/_/g, ' ')) : '—'}</div>
             <div style={{ textTransform: 'capitalize' }}>{order.paymentStatus || ''}</div>
           </div>
         </div>

@@ -254,7 +254,7 @@ const Analytics: React.FC = () => {
     if (revenueData?.paymentMethods && revenueData.paymentMethods.length > 0) {
       const totalPayments = revenueData.paymentMethods.reduce((sum: number, pm) => sum + (pm.orders || 0), 0);
       revenueData.paymentMethods.forEach((pm) => {
-        const methodName = pm._id === 'razorpay' ? 'Online Payment' : pm._id === 'cod' ? 'COD' : pm._id || 'Other';
+        const methodName = pm._id === 'razorpay' ? 'Online Payment' : pm._id === 'cod' ? 'COD' : pm._id === 'manual_upi' ? 'UPI (manual)' : pm._id === 'card' ? 'Legacy/unrecorded' : pm._id || 'Other';
         paymentMethods[methodName] = totalPayments > 0 ? Math.round((pm.orders / totalPayments) * 100) : 0;
       });
     }

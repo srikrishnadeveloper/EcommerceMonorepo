@@ -115,7 +115,7 @@ const getRevenueAnalytics = async (req, res) => {
       },
       {
         $group: {
-          _id: '$paymentMethod',
+          _id: '$paymentInfo.method',
           revenue: { $sum: '$total' },
           collectedRevenue: {
             $sum: { $cond: [{ $eq: ['$paymentStatus', 'paid'] }, '$total', 0] }
