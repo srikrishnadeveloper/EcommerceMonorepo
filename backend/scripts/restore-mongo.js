@@ -31,10 +31,18 @@ const { EJSON } = require('bson');
     process.exit(1);
   }
 
+  const incomplete = Object.entries(manifest.collections)
+    .filter(([, result]) => typeof result !== 'number')
+    .map(([name]) => name);
+  if (incomplete.length) {
+    console.error(`refusing incomplete backup manifest; failed/unknown collections: ${incomplete.join(', ')}`);
+    process.exit(1);
+  }
+
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 15000 });
   const db = mongoose.connection.db;
 
-  const collections = Object.keys(manifest.collections).filter((n) => typeof manifest.collections[n] === 'number');
+  const collections = Object.keys(manifest.collections);
   if (!force) {
     for (const name of collections) {
       const existing = await db.collection(name).countDocuments();

@@ -249,6 +249,8 @@ Format notes: backups since 2026-12-19 are `ejson-v1` (BSON types survive
 exactly — verified byte-identical round-trip except the intentional credential
 scrubbing). Password hashes, password-confirmation residue, reset tokens, OTPs,
 guest-access-token hashes, and credential-shaped nested keys are never exported.
+Backups before 2026-12-21 do not include those images; after restoring one,
+catalog imagery must be recovered separately before treating the store as whole.
 Durable Mongo-backed catalog images are included because admin uploads are
 business assets; ephemeral/security collections such as pending verifications, checkout guards, token
 blacklists, and admin credentials remain excluded deliberately.

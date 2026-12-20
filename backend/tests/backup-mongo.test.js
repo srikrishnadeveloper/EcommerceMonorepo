@@ -88,6 +88,12 @@ test('backup scrub recursively removes credential-shaped keys without corrupting
   assert.equal(source.security.passwordResetToken, 'nested-reset', 'recursive scrubbing must not mutate the source document');
 });
 
+test('restore refuses partial backup manifests before writing', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'restore-mongo.js'), 'utf8');
+  assert.match(source, /refusing incomplete backup manifest/);
+  assert.ok(source.indexOf('refusing incomplete backup manifest') < source.indexOf('mongoose.connect'), 'incomplete-manifest refusal must precede any database write path');
+});
+
 test('collection export errors make the backup exit nonzero', () => {
   const manifest = {
     collections: {
