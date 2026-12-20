@@ -14,12 +14,20 @@ export const PLACEHOLDER_IMAGE = '/images/placeholder.svg';
  * @param fallback - Optional fallback image path (defaults to placeholder)
  * @returns Full URL to the image
  */
-// Ensure /images/ prefix for all relative paths — the backend serves ONLY
-// /images/:filename, so a bare filename or root-anchored path 404s.
+// Path resolution rules, in order:
+//  - absolute URLs and data: URIs pass through untouched
+//  - /images/-prefixed paths hit the backend image service (product images
+//    live in the database and are served only under that prefix)
+//  - root-anchored paths WITHOUT the /images/ prefix are repo-static assets:
+//    vite's publicDir exposes the repo images/ directory contents at the
+//    server root, so /hero-1.webp resolves statically. Routing them through
+//    the backend prefix 404s — the static variants do not exist in the
+//    database (verified in production 2026-12-21).
+//  - bare filenames are backend database images and get the prefix.
 const resolveImagePath = (p: string): string => {
   if (p.startsWith('http://') || p.startsWith('https://') || p.startsWith('data:')) return p;
   if (p.startsWith('/images/')) return `${IMAGE_BASE_URL}${p}`;
-  if (p.startsWith('/')) return `${IMAGE_BASE_URL}/images${p}`;
+  if (p.startsWith('/')) return p;
   return `${IMAGE_BASE_URL}/images/${p}`;
 };
 
