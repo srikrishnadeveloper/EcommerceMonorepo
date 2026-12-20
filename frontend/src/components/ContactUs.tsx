@@ -194,6 +194,7 @@ const ContactUs: React.FC = () => {
                           rel="noopener noreferrer"
                           className="p-2 bg-gray-100 hover:bg-gray-200 rounded-full transition-colors duration-200"
                           title={platform.charAt(0).toUpperCase() + platform.slice(1)}
+                          aria-label={`NutriNuts on ${platform.charAt(0).toUpperCase() + platform.slice(1)}`}
                         >
                           {platform === 'youtube' && (
                             <svg className="w-5 h-5 text-gray-600" fill="currentColor" viewBox="0 0 24 24">

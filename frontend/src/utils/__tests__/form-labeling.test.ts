@@ -64,3 +64,16 @@ describe('auto-updating content must be stoppable (WCAG 2.2.2)', () => {
   });
 });
 
+describe('icon-only controls must be programmatically named — title is not an accessible name', () => {
+  it('color swatch buttons carry aria-labels and pressed state', () => {
+    const src = read('components/ProductDetailPage.tsx');
+    expect(src).toContain('aria-label={`Select color ${color.name}`}');
+    expect(src).toContain('aria-pressed={selectedColor === color.name}');
+  });
+
+  it('icon-only social links carry aria-labels', () => {
+    const src = read('components/ContactUs.tsx');
+    expect(src).toContain('aria-label={`NutriNuts on ${platform.charAt(0).toUpperCase() + platform.slice(1)}`}');
+  });
+});
+

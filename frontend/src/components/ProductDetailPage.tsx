@@ -608,6 +608,8 @@ const ProductDetailPage: React.FC = () => {
                       }`}
                       style={{ backgroundColor: color.value }}
                       title={color.name}
+                      aria-label={`Select color ${color.name}`}
+                      aria-pressed={selectedColor === color.name}
                     >
                       {color.value === '#FFFFFF' && (
                         <div className="w-full h-full rounded-full border border-gray-200"></div>
