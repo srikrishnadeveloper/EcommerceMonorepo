@@ -14,7 +14,7 @@ interface Order {
   orderNumber?: string;
   status: string;
   paymentStatus?: string;
-  paymentMethod?: string;
+  paymentInfo?: { method?: string; status?: string };
   totalAmount?: number;
   total?: number;
   items: OrderItem[];
@@ -137,7 +137,10 @@ const OrderHistoryPage: React.FC = () => {
                   <div className="text-xs text-gray-500">
                     {new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                     {' · '}{order.items.reduce((sum, i) => sum + (i.quantity || 0), 0)} item(s)
-                    {order.paymentMethod ? ` · ${order.paymentMethod.toUpperCase()}` : ''}
+                    {/* the schema never had a top-level paymentMethod — read the
+                        real nested field and label it honestly (manual_upi is
+                        the customer's own UPI transfer, not a gateway rail) */}
+                    {order.paymentInfo?.method ? ` · ${{ manual_upi: 'UPI', razorpay: 'Online', cod: 'COD' }[order.paymentInfo.method] || order.paymentInfo.method.toUpperCase()}` : ''}
                   </div>
                 </div>
                 <span className={`text-xs font-medium px-2.5 py-1 rounded-full capitalize ${statusStyle(order.status)}`}>
