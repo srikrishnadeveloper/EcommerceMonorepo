@@ -12,7 +12,7 @@ const axeSource = readFileSync(
   'utf8'
 );
 
-const ADMIN_PAGES = ['#analytics', '#products', '#orders', '#customers', '#payments', '#coupons', '#categories', '#reviews', '#bulk-email', '#export', '#images', '#admin-management', '#about-page'];
+const ADMIN_PAGES = ['#analytics', '#products', '#orders', '#customers', '#payments', '#coupons', '#categories', '#reviews', '#bulk-email', '#export', '#images', '#admin-management', '#about-page', '#settings'];
 
 test('admin hub has zero serious/critical/heading/region violations on every page', async ({ page }) => {
   await page.goto('/');
@@ -39,6 +39,7 @@ test('admin hub has zero serious/critical/heading/region violations on every pag
     '#images': /^Images$/i,
     '#admin-management': /^Admin/i,
     '#about-page': /^About/i,
+    '#settings': /^Settings$/i,
   };
   const allViolations: string[] = [];
   let previousText = '';

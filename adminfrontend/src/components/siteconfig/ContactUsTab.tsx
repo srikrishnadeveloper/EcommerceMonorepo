@@ -44,10 +44,10 @@ const ContactUsTab: React.FC<ContactUsTabProps> = ({
   return (
     <div className="space-y-8">
       <div>
-        <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
           <Phone className="w-5 h-5" />
           Contact Information
-        </h3>
+        </h2>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* Store Name */}
@@ -133,10 +133,10 @@ const ContactUsTab: React.FC<ContactUsTabProps> = ({
 
       {/* Business Hours */}
       <div>
-        <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
           <Clock className="w-5 h-5" />
           Business Hours
-        </h3>
+        </h2>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
@@ -162,7 +162,7 @@ const ContactUsTab: React.FC<ContactUsTabProps> = ({
 
       {/* Contact Form Settings */}
       <div>
-        <h3 className="text-lg font-semibold mb-4">Contact Form Settings</h3>
+        <h2 className="text-lg font-semibold mb-4">Contact Form Settings</h2>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
@@ -189,7 +189,7 @@ const ContactUsTab: React.FC<ContactUsTabProps> = ({
       {/* Social Media Links */}
       <div>
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold">Social Media Links</h3>
+          <h2 className="text-lg font-semibold">Social Media Links</h2>
           <Button onClick={addSocialMedia} size="sm" className="flex items-center gap-2">
             <Plus className="w-4 h-4" />
             Add Social Media
@@ -237,7 +237,7 @@ const ContactUsTab: React.FC<ContactUsTabProps> = ({
 
       {/* Page Settings */}
       <div>
-        <h3 className="text-lg font-semibold mb-4">Page Settings</h3>
+        <h2 className="text-lg font-semibold mb-4">Page Settings</h2>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>
@@ -262,10 +262,10 @@ const ContactUsTab: React.FC<ContactUsTabProps> = ({
 
       {/* Map/Location Settings */}
       <div>
-        <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
           <MapPin className="w-5 h-5" />
           Map & Location Settings
-        </h3>
+        </h2>
         
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div>

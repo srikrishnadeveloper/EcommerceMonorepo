@@ -81,7 +81,7 @@ const AnnouncementTab: React.FC<AnnouncementTabProps> = ({
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-lg font-semibold text-foreground">Announcement Messages</h3>
+              <h2 className="text-lg font-semibold text-foreground">Announcement Messages</h2>
               <p className="text-sm text-muted-foreground">
                 {currentAnnouncements.length} message{currentAnnouncements.length !== 1 ? 's' : ''} configured
               </p>
@@ -145,7 +145,7 @@ const AnnouncementTab: React.FC<AnnouncementTabProps> = ({
 
         {/* Colors Section */}
         <div className="space-y-4">
-          <h3 className="text-lg font-semibold text-foreground">Appearance</h3>
+          <h2 className="text-lg font-semibold text-foreground">Appearance</h2>
           <div className="space-y-3">
             <div>
               <label className="block text-sm font-medium text-foreground mb-1">Background Color</label>

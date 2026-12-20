@@ -128,7 +128,7 @@ const HomepageTab: React.FC<HomepageTabProps> = ({
     {/* Hot Deals Section */}
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-foreground">Hot Deals Section</h3>
+        <h2 className="text-lg font-semibold text-foreground">Hot Deals Section</h2>
         <div className="flex items-center space-x-2">
           <input
             type="checkbox"
@@ -189,7 +189,7 @@ const HomepageTab: React.FC<HomepageTabProps> = ({
     {/* Features Section */}
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-foreground">Features Section</h3>
+        <h2 className="text-lg font-semibold text-foreground">Features Section</h2>
         <div className="flex items-center gap-4">
           <div className="flex items-center space-x-2">
             <input
@@ -332,7 +332,7 @@ const HomepageTab: React.FC<HomepageTabProps> = ({
     {/* Testimonials Section */}
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-foreground">Testimonials Section</h3>
+        <h2 className="text-lg font-semibold text-foreground">Testimonials Section</h2>
         <div className="flex items-center gap-4">
           <div className="flex items-center space-x-2">
             <input
@@ -455,7 +455,7 @@ const HomepageTab: React.FC<HomepageTabProps> = ({
     {/* Featured Collections */}
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-foreground">Featured Collections</h3>
+        <h2 className="text-lg font-semibold text-foreground">Featured Collections</h2>
         <div className="flex items-center gap-4">
           <div className="flex items-center space-x-2">
             <input

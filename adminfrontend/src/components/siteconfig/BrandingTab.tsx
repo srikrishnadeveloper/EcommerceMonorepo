@@ -30,7 +30,7 @@ const BrandingTab: React.FC<BrandingTabProps> = ({
     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
       {/* Logo Section */}
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-foreground">Logo Settings</h3>
+        <h2 className="text-lg font-semibold text-foreground">Logo Settings</h2>
         <div className="space-y-3">
           <div>
             <label className="block text-sm font-medium text-foreground mb-1">Logo URL <span className="text-xs text-gray-400">(Recommended: 140 x 21)</span></label>
@@ -65,7 +65,7 @@ const BrandingTab: React.FC<BrandingTabProps> = ({
 
       {/* Favicon Section */}
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-foreground">Favicon</h3>
+        <h2 className="text-lg font-semibold text-foreground">Favicon</h2>
         <p className="text-sm text-muted-foreground">Upload a favicon image (ICO, PNG, or SVG) that will appear in browser tabs.</p>
         <div>
           <label className="block text-sm font-medium text-foreground mb-1">Favicon URL</label>

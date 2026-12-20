@@ -37,7 +37,7 @@ const HeroTab: React.FC<HeroTabProps> = ({
 }) => (
   <div className="space-y-6">
     <div className="flex items-center justify-between">
-      <h3 className="text-lg font-semibold text-foreground">Hero Slides</h3>
+      <h2 className="text-lg font-semibold text-foreground">Hero Slides</h2>
       <Button
         onClick={() => addArrayItem('hero.slides', {
           id: Date.now(),

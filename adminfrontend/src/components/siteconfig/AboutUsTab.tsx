@@ -183,7 +183,7 @@ const AboutUsTab: React.FC = () => {
       {/* Header with Save Button */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-lg font-semibold">About Us Page Content</h3>
+          <h2 className="text-lg font-semibold">About Us Page Content</h2>
           <p className="text-sm text-muted-foreground">Manage your About Us page content dynamically</p>
         </div>
         <div className="flex space-x-3">

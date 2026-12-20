@@ -36,7 +36,7 @@ const NavigationTab: React.FC<NavigationTabProps> = ({
       {/* Main Menu */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-foreground">Main Navigation Menu</h3>
+          <h2 className="text-lg font-semibold text-foreground">Main Navigation Menu</h2>
           <Button
             onClick={handleAddMenuItem}
             size="sm"

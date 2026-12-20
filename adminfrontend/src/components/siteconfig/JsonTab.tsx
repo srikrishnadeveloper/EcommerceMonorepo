@@ -20,7 +20,7 @@ const JsonTab: React.FC<JsonTabProps> = ({
   <div className="space-y-4">
     <div className="flex items-center justify-between">
       <div>
-        <h3 className="text-lg font-semibold text-foreground">Raw JSON Editor</h3>
+        <h2 className="text-lg font-semibold text-foreground">Raw JSON Editor</h2>
         <p className="text-sm text-muted-foreground">Edit the complete site configuration as JSON</p>
       </div>
       <div className="flex gap-2">

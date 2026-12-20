@@ -14,7 +14,7 @@ const ProductPagesTab: React.FC<ProductPagesTabProps> = ({ config, updateConfig 
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-semibold mb-4">Product Listing Page</h3>
+        <h2 className="text-lg font-semibold mb-4">Product Listing Page</h2>
         <div className="space-y-4">
           {/* Title */}
           <div>

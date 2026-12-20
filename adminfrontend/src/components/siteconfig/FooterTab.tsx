@@ -43,7 +43,7 @@ const FooterTab: React.FC<FooterTabProps> = ({
   <div className="space-y-6">
     {/* Basic Footer Info */}
     <div className="space-y-4">
-      <h3 className="text-lg font-semibold text-foreground">Basic Information</h3>
+      <h2 className="text-lg font-semibold text-foreground">Basic Information</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-foreground mb-1">Copyright Text</label>
@@ -74,7 +74,7 @@ const FooterTab: React.FC<FooterTabProps> = ({
 
     {/* Newsletter Section */}
     <div className="space-y-4">
-      <h3 className="text-lg font-semibold text-foreground">Newsletter Section</h3>
+      <h2 className="text-lg font-semibold text-foreground">Newsletter Section</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label className="block text-sm font-medium text-foreground mb-1">Newsletter Title</label>
@@ -113,7 +113,7 @@ const FooterTab: React.FC<FooterTabProps> = ({
 
     {/* Social Media Section */}
     <div className="space-y-4">
-      <h3 className="text-lg font-semibold text-foreground">Social Media Links</h3>
+      <h2 className="text-lg font-semibold text-foreground">Social Media Links</h2>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {['youtube', 'facebook', 'instagram', 'telegram'].map((platform) => (
           <div key={platform} className="p-4 border border-border rounded-lg">
@@ -143,7 +143,7 @@ const FooterTab: React.FC<FooterTabProps> = ({
     {/* Footer Sections */}
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-foreground">Footer Sections</h3>
+        <h2 className="text-lg font-semibold text-foreground">Footer Sections</h2>
         <Button
           onClick={() => addArrayItem('footer.sections', { title: '', links: [] })}
           size="sm"
