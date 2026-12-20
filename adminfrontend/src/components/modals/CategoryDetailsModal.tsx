@@ -100,7 +100,7 @@ const CategoryDetailsModal: React.FC<{
       <div role="dialog" aria-modal="true" aria-label="Category details" className="bg-card rounded-lg shadow-xl w-full max-w-4xl h-[90vh] flex flex-col">
         <div className="flex justify-between items-center p-6 border-b border-border">
           <h2 className="text-2xl font-bold text-foreground">Category Details</h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
+          <button onClick={onClose} aria-label="Close category details" className="text-muted-foreground hover:text-foreground">
             <X className="h-6 w-6" />
           </button>
         </div>

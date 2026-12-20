@@ -162,7 +162,7 @@ const ImageSelectorModal: React.FC<Props> = ({ isOpen, onClose, onSelect }) => {
               <Upload className="w-4 h-4" />
               {uploading ? 'Uploading...' : 'Upload'}
             </button>
-            <button onClick={onClose} className="text-gray-400 hover:text-gray-800">
+            <button onClick={onClose} aria-label="Close image selector" className="text-gray-400 hover:text-gray-800">
               <X className="w-5 h-5" />
             </button>
           </div>
