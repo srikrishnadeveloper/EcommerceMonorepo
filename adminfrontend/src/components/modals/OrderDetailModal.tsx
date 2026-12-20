@@ -199,7 +199,6 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
     try {
       // Update status if changed
       if (newStatus !== order.status) {
-        console.log('Updating order status:', order._id, 'from', order.status, 'to', newStatus);
         const response = await fetch(`${getApiBase()}/admin/orders/${order._id}/status`, {
           method: 'PATCH',
           headers: {
@@ -212,7 +211,6 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
         });
 
         const data = await response.json();
-        console.log('Status update response:', data);
         if (!data.success) {
           throw new Error(data.message || 'Failed to update status');
         }
@@ -221,7 +219,6 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
 
       // Update payment status if changed
       if (newPaymentStatus !== order.paymentStatus) {
-        console.log('Updating payment status:', order._id, 'from', order.paymentStatus, 'to', newPaymentStatus);
         const response = await fetch(`${getApiBase()}/admin/orders/${order._id}/payment`, {
           method: 'PATCH',
           headers: {
@@ -234,7 +231,6 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
         });
 
         const data = await response.json();
-        console.log('Payment status update response:', data);
         if (!data.success) {
           throw new Error(data.message || 'Failed to update payment status');
         }

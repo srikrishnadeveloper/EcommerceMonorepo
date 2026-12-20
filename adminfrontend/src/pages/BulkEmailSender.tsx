@@ -88,7 +88,6 @@ const BulkEmailSender: React.FC = () => {
         content
       });
 
-      console.log('Preview response:', data);
 
       if (data.status === 'success' && data.data?.html) {
         setPreviewHtml(data.data.html);

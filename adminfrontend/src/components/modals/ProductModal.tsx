@@ -416,7 +416,6 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
     // Remove virtual fields that shouldn't be sent to API
     const { discountPercentage: _dp, onSale: _os, id: _id2, __v: _v, createdAt: _ca, updatedAt: _ua, ...dataToSend } = cleanedData as Product & Record<string, unknown>;
 
-    console.log('Sending product data:', dataToSend);
     onSave(dataToSend);
   };
 

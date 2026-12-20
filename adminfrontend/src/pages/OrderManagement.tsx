@@ -132,7 +132,6 @@ const OrderManagement: React.FC = () => {
   const fetchOrders = useCallback(async () => {
     try {
       setIsLoading(true);
-      console.log('Fetching orders...');
 
       const params = new URLSearchParams({
         page: currentPage.toString(),
@@ -146,17 +145,14 @@ const OrderManagement: React.FC = () => {
       if (dateTo) params.append('dateTo', dateTo);
 
       const url = `/admin/orders?${params}`;
-      console.log('Fetching from URL:', url);
 
       const response = await authFetch(url);
-      console.log('Response status:', response.status);
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
 
       const data = await response.json();
-      console.log('Response data:', data);
 
       if (data.success) {
         setOrders(data.data.orders || []);
@@ -171,7 +167,6 @@ const OrderManagement: React.FC = () => {
           statusCounts: {},
           paymentCounts: {}
         });
-        console.log('Orders loaded successfully:', data.data.orders?.length || 0);
       } else {
         console.error('API returned error:', data.message);
         toast.error(data.message || 'Failed to fetch orders');
