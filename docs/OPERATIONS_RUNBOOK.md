@@ -240,6 +240,17 @@ login probe against the production backend succeeded with those exact
 credentials — the live store admin was open to anyone on the internet.
 
 Immediate required actions (operator):
+0. **Fix the broken auto-deploy first (root cause of the staleness):**
+   render.yaml declares `autoDeploy: true`, yet pushes since ~2026-12-16
+   have never deployed — the flag only applies at blueprint creation, so
+   the dashboard copy was disabled or the GitHub connection dropped. In the
+   Render dashboard open the `ecommerce-backend` service → Settings →
+   Build & Deploy: confirm the service still tracks this repo's `main`
+   branch and re-enable Auto-Deploy, then "Manual Deploy → Deploy latest
+   commit" once to catch up. (One manual deploy without re-enabling leaves
+   the same trap armed for the next push.) If the GitHub connection is
+   gone entirely, reconnect it under the service's Settings → Repository.
+   Do the same for the storefront/admin static services.
 1. Redeploy the backend + admin frontend to current main first — password
    rotation did not exist in the pre-2026-12-20 codebase at all (no endpoint,
    no UI), so it cannot be done on the stale production deployment. The
