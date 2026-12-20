@@ -70,7 +70,7 @@ exports.login = async (req, res) => {
     );
 
     // Generate token
-    const token = generateAdminToken(String(admin._id));
+    const token = generateAdminToken(String(admin._id), admin.tokenVersion || 0);
 
     res.status(200).json({
       success: true,
@@ -301,3 +301,77 @@ exports.logout = async (req, res) => {
     });
   }
 };
+// @route   POST /api/admin-auth/change-password
+// @desc    Rotate the calling admin's password; invalidates every existing session
+// @access  Private (any authenticated admin)
+// There was no rotation path at all before this endpoint — the publicly
+// committed superadmin credential could not be retired through any product
+// surface, which is why it stayed live-exploitable for months.
+exports.changePassword = async (req, res) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    if (typeof currentPassword !== 'string' || typeof newPassword !== 'string' || !currentPassword || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current and new password are required'
+      });
+    }
+    if (newPassword.length < 12) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be at least 12 characters'
+      });
+    }
+    if (newPassword.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password is too long'
+      });
+    }
+    if (newPassword === currentPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must differ from the current password'
+      });
+    }
+
+    // req.admin was loaded by protectAdmin without the password hash;
+    // re-read with it for the verification.
+    const admin = await Admin.findById(req.admin._id).select('+password');
+    if (!admin) {
+      return res.status(404).json({
+        success: false,
+        message: 'Admin not found'
+      });
+    }
+
+    const matches = await bcrypt.compare(currentPassword, admin.password || '');
+    if (!matches) {
+      return res.status(401).json({
+        success: false,
+        message: 'Current password is incorrect'
+      });
+    }
+
+    admin.password = newPassword;
+    admin.tokenVersion = (admin.tokenVersion || 0) + 1;
+    await admin.save();
+
+    // The rotating session keeps working: issue a fresh token at the new
+    // version so the operator is not locked out mid-rotation. Every other
+    // session — including any an attacker holds — dies on its next request.
+    const token = generateAdminToken(String(admin._id), admin.tokenVersion);
+    res.json({
+      success: true,
+      message: 'Password updated. All other sessions have been signed out.',
+      token
+    });
+  } catch (error) {
+    console.error('Change password error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Server error during password change'
+    });
+  }
+};
+

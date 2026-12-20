@@ -6,7 +6,8 @@ const {
   createAdmin,
   listAdmins,
   deactivateAdmin,
-  logout
+  logout,
+  changePassword
 } = require('../controllers/adminAuthController');
 const { protectAdmin, requireSuperAdmin } = require('../middleware/adminAuth');
 
@@ -18,6 +19,7 @@ router.post('/login', login);
 // Protected routes (all admins)
 router.get('/me', protectAdmin, getMe);
 router.post('/logout', protectAdmin, logout);
+router.post('/change-password', protectAdmin, changePassword);
 
 // Super admin only routes
 router.post('/create', protectAdmin, requireSuperAdmin, createAdmin);

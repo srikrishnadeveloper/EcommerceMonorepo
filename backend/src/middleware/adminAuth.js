@@ -55,6 +55,16 @@ exports.protectAdmin = async (req, res, next) => {
         });
       }
 
+      // Tokens minted before a password rotation must die immediately —
+      // an attacker holding a 12h token is exactly the incident a rotation
+      // responds to. Legacy tokens without the claim are version 0.
+      if ((decoded.tokenVersion || 0) !== (admin.tokenVersion || 0)) {
+        return res.status(401).json({
+          success: false,
+          message: 'Session invalidated by credential rotation'
+        });
+      }
+
       // Attach admin to request object
       req.admin = admin;
       req.adminTokenJti = decoded.jti;
@@ -94,7 +104,7 @@ exports.optionalAdmin = async (req, res, next) => {
       const revoked = await AdminTokenBlacklist.exists({ jti: decoded.jti });
       if (revoked) return next();
       const admin = await Admin.findById(decoded.id).select('-password');
-      if (admin && admin.isActive) req.admin = admin;
+      if (admin && admin.isActive && (decoded.tokenVersion || 0) === (admin.tokenVersion || 0)) req.admin = admin;
     } catch {
       // Public access remains available when an absent/invalid/expired admin
       // token is supplied; it simply receives the ordinary public view.
@@ -128,9 +138,9 @@ exports.requireSuperAdmin = (req, res, next) => {
 
 // Generate JWT token for admin. Admin sessions are short-lived by default because
 // they unlock product, customer, order, and configuration mutation APIs.
-exports.generateAdminToken = (adminId) => {
+exports.generateAdminToken = (adminId, tokenVersion = 0) => {
   return jwt.sign(
-    { id: adminId, type: 'admin', jti: crypto.randomUUID() },
+    { id: adminId, type: 'admin', jti: crypto.randomUUID(), tokenVersion },
     process.env.JWT_SECRET,
     { expiresIn: process.env.ADMIN_TOKEN_EXPIRES_IN || '12h', audience: 'admin' }
   );
