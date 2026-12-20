@@ -29,6 +29,41 @@ const AdminManagement: React.FC = () => {
     password: '',
     priority: 2
   });
+  const [pwForm, setPwForm] = useState({ current: '', next: '', confirm: '' });
+  const [pwSubmitting, setPwSubmitting] = useState(false);
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pwForm.next !== pwForm.confirm) {
+      toast.error('New passwords do not match');
+      return;
+    }
+    if (pwForm.next.length < 12) {
+      toast.error('New password must be at least 12 characters');
+      return;
+    }
+    setPwSubmitting(true);
+    try {
+      const res = await authFetch('/admin-auth/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword: pwForm.current, newPassword: pwForm.next })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast.error(data.message || 'Password change failed');
+        return;
+      }
+      // the rotation invalidates every other session; ours is reissued
+      if (data.token) localStorage.setItem('adminToken', data.token);
+      toast.success('Password updated — all other sessions signed out');
+      setPwForm({ current: '', next: '', confirm: '' });
+    } catch {
+      toast.error('Password change failed');
+    } finally {
+      setPwSubmitting(false);
+    }
+  };
 
   useEffect(() => {
     // Get current admin info
@@ -128,6 +163,55 @@ const AdminManagement: React.FC = () => {
             <Plus className="w-4 h-4 mr-2" />
             Create New Admin
           </Button>
+        </div>
+
+        {/* Credential rotation — the incident-response path for a leaked
+            password. Built 2026-12-20: no rotation surface existed at all. */}
+        <div className="bg-card border border-border rounded-lg p-6 mb-6">
+          <h3 className="text-lg font-semibold text-foreground mb-1">Change Your Password</h3>
+          <p className="text-sm text-muted-foreground mb-4">
+            Rotating signs out every other session immediately, including any an attacker holds.
+          </p>
+          <form onSubmit={handleChangePassword} className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+            <div>
+              <Label htmlFor="pw-current">Current password</Label>
+              <Input
+                id="pw-current"
+                type="password"
+                autoComplete="current-password"
+                value={pwForm.current}
+                onChange={(e) => setPwForm({ ...pwForm, current: e.target.value })}
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="pw-next">New password (12+ characters)</Label>
+              <Input
+                id="pw-next"
+                type="password"
+                autoComplete="new-password"
+                value={pwForm.next}
+                onChange={(e) => setPwForm({ ...pwForm, next: e.target.value })}
+                required
+              />
+            </div>
+            <div>
+              <Label htmlFor="pw-confirm">Confirm new password</Label>
+              <Input
+                id="pw-confirm"
+                type="password"
+                autoComplete="new-password"
+                value={pwForm.confirm}
+                onChange={(e) => setPwForm({ ...pwForm, confirm: e.target.value })}
+                required
+              />
+            </div>
+            <div>
+              <Button type="submit" disabled={pwSubmitting}>
+                {pwSubmitting ? 'Rotating…' : 'Rotate Password'}
+              </Button>
+            </div>
+          </form>
         </div>
 
         {/* Create Form */}
