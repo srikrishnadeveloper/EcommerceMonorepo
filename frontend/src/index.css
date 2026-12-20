@@ -279,6 +279,15 @@ html, body {
   color: #806042;
 }
 
+/* The spec ledger sits on the dark green panel — the shared ledger-label
+   brown (#806042) only reaches 2.4:1 there (fails WCAG AA). The design system
+   already carries the correct dark-context gold in .nn-spec-heading; reuse it
+   so every label inside the dark panel is legible (7.5:1). The purchase ledger
+   keeps the original brown — it sits on cream where it passes at 5.4:1. */
+.nn-spec-ledger span {
+  color: #d8bd82;
+}
+
 .nn-purchase-ledger strong {
   display: block;
   margin-top: 0.35rem;
