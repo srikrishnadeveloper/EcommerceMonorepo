@@ -2,6 +2,7 @@ import React from 'react';
 import { getImageUrl } from '../../utils/imageUrl';
 import { X } from 'lucide-react';
 import type { Product, Category } from '../../types';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 
 
@@ -15,6 +16,7 @@ const CategoryDetailsView: React.FC<{
   onProductClick: (product: Product) => void;
   formatPrice: (price: number) => string;
 }> = ({ category, products, isLoadingProducts, onProductClick, formatPrice }) => {
+  const dialogRef = useDialogA11y<HTMLDivElement>(isOpen, onClose);
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -97,7 +99,7 @@ const CategoryDetailsModal: React.FC<{
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-60 z-50 flex justify-center items-center">
-      <div role="dialog" aria-modal="true" aria-label="Category details" className="bg-card rounded-lg shadow-xl w-full max-w-4xl h-[90vh] flex flex-col">
+      <div role="dialog" aria-modal="true" aria-label="Category details" ref={dialogRef} tabIndex={-1} className="bg-card rounded-lg shadow-xl w-full max-w-4xl h-[90vh] flex flex-col">
         <div className="flex justify-between items-center p-6 border-b border-border">
           <h2 className="text-2xl font-bold text-foreground">Category Details</h2>
           <button onClick={onClose} aria-label="Close category details" className="text-muted-foreground hover:text-foreground">

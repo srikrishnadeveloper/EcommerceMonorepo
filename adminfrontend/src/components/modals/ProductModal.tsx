@@ -9,6 +9,7 @@ import { X, Plus, Trash2, Image as ImageIcon, Code, Eye, Upload, CloudUpload } f
 import { imagesAPI, getImageBase } from '../../services/api';
 import toast from 'react-hot-toast';
 import type { Product, Category, ImageFile } from '../../types';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 interface ProductModalProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ interface ProductModalProps {
 }
 
 const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, product, categories }) => {
+  const dialogRef = useDialogA11y<HTMLDivElement>(isOpen, onClose);
   const [formData, setFormData] = useState<Product>(
     product || {
       _id: '',
@@ -419,7 +421,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
   };
 
   return (
-    <div className="fixed inset-0 bg-gray-900 z-50 flex flex-col" role="dialog" aria-modal="true" aria-label={product ? 'Edit product' : 'Create product'}>
+    <div className="fixed inset-0 bg-gray-900 z-50 flex flex-col" role="dialog" aria-modal="true" aria-label={product ? 'Edit product' : 'Create product'} ref={dialogRef} tabIndex={-1}>
       <div className="bg-white dark:bg-gray-800 flex-1 overflow-hidden flex flex-col">
         <div className="flex justify-between items-center px-8 py-5 border-b bg-gray-50 dark:bg-gray-900">
           <h2 className="text-2xl font-bold">{product ? 'Edit Product' : 'Create Product'}</h2>

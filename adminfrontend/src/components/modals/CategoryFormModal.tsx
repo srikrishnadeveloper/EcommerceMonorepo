@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import type { Category } from '../../types/index';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 interface CategoryFormModalProps {
   isOpen: boolean;
@@ -18,6 +19,7 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
   mode,
   totalCategories = 0
 }) => {
+  const dialogRef = useDialogA11y<HTMLDivElement>(isOpen, onClose);
   const [formData, setFormData] = useState<Partial<Category>>({
     name: '',
     slug: '',
@@ -127,7 +129,7 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div role="dialog" aria-modal="true" aria-label="Category editor" className="bg-card border border-border rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div role="dialog" aria-modal="true" aria-label="Category editor" ref={dialogRef} tabIndex={-1} className="bg-card border border-border rounded-lg p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-center mb-6">
           <h2 className="text-xl font-semibold text-foreground">
             {mode === 'create' ? 'Create New Category' : 'Edit Category'}

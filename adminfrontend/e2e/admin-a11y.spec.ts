@@ -93,6 +93,21 @@ test('product edit modal open state has zero serious/critical violations', async
   // understand the context shift — pin the structure, not just the scan.
   const dialog = page.locator('[role="dialog"][aria-modal="true"]');
   expect(await dialog.count(), 'modal must expose dialog semantics').toBeGreaterThan(0);
+  // Dialog behavior (WCAG focus-order / dialog pattern): focus must move
+  // inside the dialog when it opens, and Escape must close it. Hand-rolled
+  // modals almost never manage either — pinned so they cannot regress.
+  const focusInside = await page.evaluate(() => {
+    const el = document.activeElement;
+    return el instanceof HTMLElement && el.closest('[role="dialog"]') !== null;
+  });
+  expect(focusInside, 'focus must move inside the dialog when it opens').toBe(true);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(900);
+  expect(await dialog.count(), 'Escape must close the dialog').toBe(0);
+  // Reopen for the scan below — the assertions above consumed the instance.
+  await row.locator('button').filter({ hasText: /edit/i }).first().click();
+  await page.waitForTimeout(1500);
+  await expect(nameInput).toHaveValue('Almond Flour');
   await page.evaluate(axeSource);
   const results = await page.evaluate(async () => {
     // @ts-ignore — injected above

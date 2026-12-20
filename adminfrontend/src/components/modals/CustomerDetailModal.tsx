@@ -12,6 +12,7 @@ import {
   User,
   Activity
 } from 'lucide-react';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 interface Customer {
   _id: string;
@@ -67,6 +68,7 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
   onClose,
   customerId
 }) => {
+  const dialogRef = useDialogA11y<HTMLDivElement>(isOpen, onClose);
   const [customerData, setCustomerData] = useState<CustomerDetailData | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<'overview' | 'wishlist' | 'orders'>('overview');
@@ -127,7 +129,7 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div role="dialog" aria-modal="true" aria-label="Customer details" className="bg-card border border-border rounded-lg w-full max-w-4xl max-h-[90vh] overflow-hidden">
+      <div role="dialog" aria-modal="true" aria-label="Customer details" ref={dialogRef} tabIndex={-1} className="bg-card border border-border rounded-lg w-full max-w-4xl max-h-[90vh] overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-border">
           <h2 className="text-xl font-semibold text-foreground">Customer Details</h2>

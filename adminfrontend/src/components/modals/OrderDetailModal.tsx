@@ -22,6 +22,7 @@ import {
   Copy,
   Printer
 } from 'lucide-react';
+import { useDialogA11y } from '../../hooks/useDialogA11y';
 
 interface Order {
   _id: string;
@@ -98,6 +99,7 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
   order,
   onOrderUpdate
 }) => {
+  const dialogRef = useDialogA11y<HTMLDivElement>(isOpen, onClose);
   const [activeTab, setActiveTab] = useState<'overview' | 'timeline' | 'notes'>('overview');
   const [isUpdating, setIsUpdating] = useState(false);
   const [newStatus, setNewStatus] = useState(order.status);
@@ -356,7 +358,7 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-      <div role="dialog" aria-modal="true" aria-label="Order details" className="bg-card border border-border rounded-lg w-full max-w-6xl max-h-[90vh] overflow-hidden">
+      <div role="dialog" aria-modal="true" aria-label="Order details" ref={dialogRef} tabIndex={-1} className="bg-card border border-border rounded-lg w-full max-w-6xl max-h-[90vh] overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-border">
           <div>

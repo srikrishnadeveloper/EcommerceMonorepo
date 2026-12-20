@@ -4,6 +4,7 @@ import { Input } from './ui/input';
 import { X, Search, Check } from 'lucide-react';
 import { getImageUrl } from '../utils/imageUrl';
 import { authFetch } from '../services/api';
+import { useDialogA11y } from '../hooks/useDialogA11y';
 
 interface Product {
   _id: string;
@@ -28,6 +29,7 @@ const ProductSelectorModal: React.FC<ProductSelectorModalProps> = ({
   selectedProductIds,
   onProductsSelected
 }) => {
+  const dialogRef = useDialogA11y<HTMLDivElement>(isOpen, onClose);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -82,7 +84,7 @@ const ProductSelectorModal: React.FC<ProductSelectorModalProps> = ({
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div role="dialog" aria-modal="true" aria-label="Product selector" className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[80vh] flex flex-col">
+      <div role="dialog" aria-modal="true" aria-label="Product selector" ref={dialogRef} tabIndex={-1} className="bg-white rounded-lg shadow-xl w-full max-w-4xl max-h-[80vh] flex flex-col">
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b">
           <h2 className="text-xl font-semibold">Select Products for Hot Deals</h2>
