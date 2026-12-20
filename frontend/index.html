@@ -15,6 +15,11 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="NutriNuts — Premium Dry Fruits" />
     <meta name="twitter:description" content="Premium dry fruits, nuts and healthy snacks delivered to your door." />
+    <!-- Every API call and product image crosses to the Render backend —
+         establishing the connection early saves the DNS+TLS handshake on the
+         critical path (images dominate the landing payload). -->
+    <link rel="preconnect" href="https://backend-ghv0.onrender.com" crossorigin>
+    <link rel="dns-prefetch" href="https://backend-ghv0.onrender.com">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Albert+Sans:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
