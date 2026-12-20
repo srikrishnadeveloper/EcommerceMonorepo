@@ -654,6 +654,7 @@ const ProductDetailPage: React.FC = () => {
                     onClick={() => handleQuantityChange(-1)}
                     className="px-2.5 lg:px-3 py-1.5 lg:py-2 hover:bg-gray-50 transition-colors text-gray-600 text-sm"
                     style={{ fontFamily: "'Albert Sans', sans-serif" }}
+                    aria-label="Decrease quantity"
                   >
                     -
                   </button>
@@ -664,6 +665,7 @@ const ProductDetailPage: React.FC = () => {
                     onClick={() => handleQuantityChange(1)}
                     className="px-2.5 lg:px-3 py-1.5 lg:py-2 hover:bg-gray-50 transition-colors text-gray-600 text-sm"
                     style={{ fontFamily: "'Albert Sans', sans-serif" }}
+                    aria-label="Increase quantity"
                   >
                     +
                   </button>
