@@ -106,7 +106,7 @@ const App: React.FC = () => {
         <a href="#main-content" className="skip-to-content">Skip to main content</a>
         <AnnouncementBar />
         <Navbar />
-        <main id="main-content">
+        <main id="main-content" tabIndex={-1}>
         <React.Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center text-gray-500">Loading…</div>}>
         <Routes>
           <Route path="/" element={<HomePage />} />
