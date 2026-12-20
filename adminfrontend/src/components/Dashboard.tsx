@@ -378,6 +378,8 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
 
   return (
     <div className="flex h-screen bg-background">
+      {/* WCAG 2.4.1: operators on keyboards must not tab through the whole sidebar per page */}
+      <a href="#main-content" className="skip-link">Skip to main content</a>
       {/* Sidebar */}
       <aside className={`${sidebarOpen ? 'translate-x-0' : '-translate-x-full'} fixed inset-y-0 left-0 z-50 w-64 bg-card backdrop-blur-xl border-r border-border transition-transform duration-200 ease-in-out lg:translate-x-0 lg:static lg:inset-0`}>
         <div className="flex items-center justify-between h-16 px-6 border-b border-border">
@@ -578,7 +580,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
         </header>
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-y-auto bg-background p-6">
+        <main id="main-content" tabIndex={-1} className="flex-1 overflow-y-auto bg-background p-6">
           <React.Suspense fallback={<div className="py-20 text-center text-muted-foreground">Loading section…</div>}>
           {currentSection === 'products' && (
             <>
