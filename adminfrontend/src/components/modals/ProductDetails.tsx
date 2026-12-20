@@ -24,7 +24,7 @@ const ProductDetails: React.FC<ProductDetailsProps> = ({ isOpen, onClose, produc
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center">
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 w-full max-w-3xl max-h-[90vh] overflow-y-auto">
+      <div role="dialog" aria-modal="true" aria-label="Product details" className="bg-white dark:bg-gray-800 rounded-lg shadow-lg p-8 w-full max-w-3xl max-h-[90vh] overflow-y-auto">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-2xl font-bold">{product.name}</h2>
           <Button variant="ghost" size="icon" onClick={onClose}>

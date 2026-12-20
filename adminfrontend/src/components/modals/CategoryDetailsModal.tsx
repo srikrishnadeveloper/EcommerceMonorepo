@@ -97,7 +97,7 @@ const CategoryDetailsModal: React.FC<{
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-60 z-50 flex justify-center items-center">
-      <div className="bg-card rounded-lg shadow-xl w-full max-w-4xl h-[90vh] flex flex-col">
+      <div role="dialog" aria-modal="true" aria-label="Category details" className="bg-card rounded-lg shadow-xl w-full max-w-4xl h-[90vh] flex flex-col">
         <div className="flex justify-between items-center p-6 border-b border-border">
           <h2 className="text-2xl font-bold text-foreground">Category Details</h2>
           <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
