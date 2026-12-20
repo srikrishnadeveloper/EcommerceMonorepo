@@ -140,6 +140,11 @@ NEXT redeploy lands these fixes, do exactly these things:
    and site-config records in MongoDB still reference the old .png paths —
    they 404 without this migration. Dry-run first reports every affected
    document; idempotent, verified digit-exact both directions.
+   After applying, flip the frontend static fallback back to webp:
+   `frontend/src/data/siteConfig.json` and the TwoBoxSection defaults were
+   pointed at .png on 2026-12-21 because the fallback fired 404s while the
+   backend still served png-only; once this migration lands, webp is again
+   the correct fallback reference.
 
 1.7 **Compress the legacy image library (one time) — two paths:**
    *Preferred (no shell access needed):* sign in as superadmin → Admin
