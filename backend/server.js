@@ -296,6 +296,7 @@ app.use('/api/admin/reviews', require('./src/routes/adminReviewRoutes'));
 app.use('/api/admin-auth', adminAuthRoutes);
 
 app.use('/', require('./src/routes/sitemapRoutes'));
+app.use('/', require('./src/routes/ogProductRoutes'));
 
 // In single-process deployments, serve the built storefront beside the API.
 // The check keeps backend-only hosts (for example Render) unchanged when the

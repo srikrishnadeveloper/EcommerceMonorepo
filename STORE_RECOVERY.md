@@ -45,4 +45,14 @@ The repo is a Render Blueprint — redeploy from scratch:
 - `NODE_ENV` must stay `production` on Render: the backend refuses demo mode and picks strict CORS/CSP based on it.
 - Never commit `.env` — the blueprint marks secrets `sync: false` deliberately.
 - Vercel git integration for the storefront projects is currently disconnected (deploys must be triggered via the Vercel dashboard or API). Reconnecting is a dashboard-only action: Project Settings → Git → Connect.
-- Product social-sharing meta is injected client-side (rendering crawlers like Google see correct product cards). Non-rendering crawlers — WhatsApp, Telegram, Slack link expansion — still receive the generic store card from the static `index.html`, because no server-side meta injection exists for `/product/*` routes. Closing that gap is an architectural task (edge/serverless meta injection backed by the product API), not a content fix.
+- Product social-sharing meta is injected client-side (rendering crawlers like Google see correct product cards). Non-rendering crawlers — WhatsApp, Telegram, Slack link expansion — still receive the generic store card from the static `index.html`, because no server-side meta injection exists for `/product/*` routes. The backend half now exists: `GET /og-product/:id` renders crawler-targeted HTML with correct product og/twitter meta, enforces catalog visibility, and redirects humans through to the SPA. To complete it AFTER the backend catch-up deploy is live, add to `frontend/vercel.json` before the SPA fallback:
+
+```json
+{
+  "source": "/product/:id",
+  "has": [{ "type": "header", "key": "user-agent", "value": ".*(WhatsApp|TelegramBot|Slackbot|facebookexternalhit|Twitterbot|LinkedInBot).*" }],
+  "destination": "https://backend-ghv0.onrender.com/og-product/:id"
+}
+```
+
+Do not ship the rewrite before the backend deploy — crawler requests would hit a route that does not exist yet, which is worse than the generic card.
