@@ -231,10 +231,19 @@ login probe against the production backend succeeded with those exact
 credentials — the live store admin was open to anyone on the internet.
 
 Immediate required actions (operator):
-1. Log into the admin hub and change the superadmin password NOW.
-2. Review the admin activity log for logins you don't recognize
+1. Redeploy the backend + admin frontend to current main first — password
+   rotation did not exist in the pre-2026-12-20 codebase at all (no endpoint,
+   no UI), so it cannot be done on the stale production deployment. The
+   current build adds both: Admin Management UI card + rotation endpoint.
+2. Then rotate the superadmin password through the admin hub: Admin
+   Management → your account → Rotate Password. Rotation requires the
+   current password, enforces a 12-character minimum, and — the important
+   part for a credential that probed live — immediately invalidates every
+   token issued before the rotation (tokenVersion invalidation), cutting
+   off anyone holding a stolen 12-hour token mid-incident.
+3. Review the admin activity log for logins you don't recognize
    (lastLogin timestamps, bulk-email sends, settings changes).
-3. If anything looks wrong, rotate JWT_SECRET as well (invalidates all
+4. If anything looks wrong, rotate JWT_SECRET as well (invalidates all
    sessions) and check the admins collection for added accounts.
 
 Preventive fixes already in place: the script now generates a random one-time
