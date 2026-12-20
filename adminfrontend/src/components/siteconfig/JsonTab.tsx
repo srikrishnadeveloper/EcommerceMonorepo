@@ -37,7 +37,7 @@ const JsonTab: React.FC<JsonTabProps> = ({
     </div>
 
     {jsonError && (
-      <div className="p-3 bg-red-50 border border-red-200 rounded-lg">
+      <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-lg">
         <div className="flex items-center gap-2">
           <AlertCircle className="h-4 w-4 text-red-600" />
           <span className="text-sm font-medium text-red-800">JSON Error</span>

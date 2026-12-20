@@ -492,7 +492,7 @@ const SiteConfigPanel: React.FC = () => {
 
       {/* Validation Errors */}
       {!validationResult.isValid && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
+        <div role="alert" className="p-4 bg-red-50 border border-red-200 rounded-lg">
           <div className="flex items-center gap-2 mb-2">
             <AlertCircle className="h-4 w-4 text-red-600" />
             <span className="font-medium text-red-800">Configuration Errors</span>

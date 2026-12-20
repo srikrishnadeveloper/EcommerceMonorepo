@@ -321,7 +321,7 @@ const CategoryManagement: React.FC = () => {
       </div>
 
       {error && (
-        <div className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded mb-4">
+        <div role="alert" className="bg-destructive/10 border border-destructive/20 text-destructive px-4 py-3 rounded mb-4">
           {error}
           <button
             onClick={() => setError(null)}

@@ -205,7 +205,7 @@ const ImageSelectorModal: React.FC<Props> = ({ isOpen, onClose, onSelect }) => {
             <div className="py-10 text-center text-gray-600">Loading images…</div>
           )}
           {error && (
-            <div className="py-2 px-3 bg-red-50 border border-red-200 text-red-700 rounded">{error}</div>
+            <div role="alert" className="py-2 px-3 bg-red-50 border border-red-200 text-red-700 rounded">{error}</div>
           )}
 
           {!loading && !error && filtered.length > 0 && (

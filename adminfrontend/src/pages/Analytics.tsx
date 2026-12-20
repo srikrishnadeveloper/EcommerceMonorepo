@@ -494,7 +494,7 @@ const Analytics: React.FC = () => {
 
       {/* Error Banner */}
       {error && (
-        <div className="bg-red-900/50 border border-red-500 rounded-lg p-4 flex items-center gap-3">
+        <div role="alert" className="bg-red-900/50 border border-red-500 rounded-lg p-4 flex items-center gap-3">
           <AlertTriangle className="h-5 w-5 text-red-400" />
           <p className="text-red-200">{error}</p>
           <button 

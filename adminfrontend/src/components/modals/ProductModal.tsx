@@ -984,7 +984,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                 </div>
 
                 {jsonError && (
-                  <div className="text-red-500 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded">
+                  <div role="alert" className="text-red-500 text-sm bg-red-50 dark:bg-red-900/20 p-2 rounded">
                     {jsonError}
                   </div>
                 )}
