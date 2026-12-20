@@ -94,8 +94,18 @@ test('live: concurrent refunds on one order — exactly one succeeds, ledger nev
     const refunded = final.refundInfo?.totalRefundedAmount || 0;
     assert.equal(refunded, 60, `exactly one 60-unit refund may land — got ${refunded} (upper bound 100 is the overdraw line)`);
 
-    // the lock must be released afterwards — a follow-up refund path is open
-    assert.ok(!final.refundLockUntil || new Date(final.refundLockUntil) < new Date(Date.now() + 4 * 60 * 1000), 'lock released or near-expiry');
+    // the lock must be released afterwards — a follow-up refund path is open.
+    // Poll rather than read once: the response flushes at res.json() while the
+    // release write lands in the handler's finally a moment later — a single
+    // read races that window and flakes in CI even though the implementation
+    // is correct.
+    let lockReleased = false;
+    for (let attempt = 0; attempt < 20 && !lockReleased; attempt += 1) {
+      const check = await Order.findById(order._id).lean();
+      lockReleased = !check.refundLockUntil || new Date(check.refundLockUntil) < new Date(Date.now() + 4 * 60 * 1000);
+      if (!lockReleased) await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+    assert.ok(lockReleased, 'lock released or near-expiry');
 
     await db.collection('orders').deleteOne({ _id: order._id });
   } finally {
