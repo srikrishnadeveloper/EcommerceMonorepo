@@ -798,6 +798,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                           size="sm"
                           variant="destructive"
                           className="mt-5"
+                          aria-label="Remove size"
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -842,6 +843,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                             size="sm"
                             variant="destructive"
                             title="Remove specification"
+                            aria-label="Remove specification"
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
