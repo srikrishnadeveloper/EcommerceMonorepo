@@ -319,11 +319,11 @@ const OrderTracking: React.FC = () => {
                 Cancel this order
               </button>
             )}
-            {cancelError && <p className="text-xs text-red-600 mt-2">{cancelError}</p>}
+            {cancelError && <p role="alert" className="text-xs text-red-600 mt-2">{cancelError}</p>}
           </div>
         )}
         {cancelState === 'cancelled' && (
-          <div className="border border-red-200 bg-red-50 rounded-sm lg:rounded-lg p-3 sm:p-4 lg:p-5 mb-3 sm:mb-4 lg:mb-6">
+          <div role="status" className="border border-red-200 bg-red-50 rounded-sm lg:rounded-lg p-3 sm:p-4 lg:p-5 mb-3 sm:mb-4 lg:mb-6">
             <p className="text-sm lg:text-base font-medium text-red-900">Order cancelled</p>
             <p className="text-xs sm:text-sm text-red-700 mt-0.5">The items have been released back to stock.</p>
           </div>

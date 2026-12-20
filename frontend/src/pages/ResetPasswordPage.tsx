@@ -108,7 +108,7 @@ const ResetPasswordPage: React.FC = () => {
           </div>
 
           {error && (
-            <div className="mb-5 p-3 sm:p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs sm:text-sm">
+            <div role="alert" className="mb-5 p-3 sm:p-4 bg-red-50 border border-red-200 text-red-700 rounded-lg text-xs sm:text-sm">
               {error}
             </div>
           )}

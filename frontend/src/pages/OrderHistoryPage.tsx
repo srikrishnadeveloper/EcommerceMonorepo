@@ -114,7 +114,7 @@ const OrderHistoryPage: React.FC = () => {
       <h1 className="text-2xl font-semibold text-gray-900 mb-6">Your Orders</h1>
 
       {notice && <div className="mb-4 p-3 rounded-lg bg-green-50 text-green-700 text-sm">{notice}</div>}
-      {error && <div className="mb-4 p-3 rounded-lg bg-red-50 text-red-600 text-sm">{error}</div>}
+      {error && <div role="alert" className="mb-4 p-3 rounded-lg bg-red-50 text-red-600 text-sm">{error}</div>}
 
       {loading ? (
         <div className="text-center py-16 text-gray-500">Loading your orders…</div>
