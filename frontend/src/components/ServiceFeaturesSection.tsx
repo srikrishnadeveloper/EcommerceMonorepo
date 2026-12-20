@@ -131,7 +131,7 @@ const ServiceFeaturesSection: React.FC = () => {
               <button
                 key={index}
                 onClick={() => setCurrentSlide(index)}
-                className={`w-2 h-2 rounded-full transition-colors duration-200 ${
+                className={`w-2 h-2 rounded-full transition-colors duration-200 p-2 -m-2 box-content bg-clip-content ${
                   index === currentSlide ? 'bg-black' : 'bg-gray-300'
                 }`}
                 aria-label={`Go to slide ${index + 1}`}

@@ -53,7 +53,7 @@ const ActiveDealBadge: React.FC<ActiveDealBadgeProps> = ({ product, onClose, dea
           e.stopPropagation();
           onClose(dealId);
         }}
-        className="ml-1 hover:bg-gray-600 rounded-full p-0.5 transition-colors"
+        className="ml-1 hover:bg-gray-600 rounded-full p-2 -m-1.5 transition-colors"
         aria-label="Close deal badge"
       >
         <CloseIcon className="w-3 h-3" />
