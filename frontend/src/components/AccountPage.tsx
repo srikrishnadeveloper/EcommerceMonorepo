@@ -4,6 +4,7 @@ import addressService from '../services/addressService';
 import { Address, AddressFormData } from '../types/Address';
 import LogoutConfirmation from './LogoutConfirmation';
 import Toast from './Toast';
+import DialogPanel from './DialogPanel';
 
 interface UserData {
   _id: string;
@@ -628,7 +629,7 @@ const AccountPage = () => {
     
     return (
       <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-2 sm:p-4">
-        <div role="dialog" aria-modal="true" aria-label="Address editor" className="bg-white rounded-lg lg:rounded-xl w-full max-w-lg lg:max-w-xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto">
+        <DialogPanel onClose={() => setShowAddressForm(false)} label="Address editor" className="bg-white rounded-lg lg:rounded-xl w-full max-w-lg lg:max-w-xl max-h-[95vh] sm:max-h-[90vh] overflow-y-auto">
           <div className="p-4 sm:p-6 lg:p-8">
             <div className="flex justify-between items-center mb-4 sm:mb-6">
               <h2 className="text-lg sm:text-xl lg:text-2xl font-semibold">{editingAddress ? 'Edit Address' : 'Add New Address'}</h2>
@@ -766,7 +767,7 @@ const AccountPage = () => {
               </div>
             </form>
           </div>
-        </div>
+        </DialogPanel>
       </div>
     );
   };

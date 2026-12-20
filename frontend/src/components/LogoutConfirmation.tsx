@@ -1,4 +1,5 @@
 import React from 'react';
+import DialogPanel from './DialogPanel';
 
 interface LogoutConfirmationProps {
   isOpen: boolean;
@@ -15,7 +16,7 @@ const LogoutConfirmation: React.FC<LogoutConfirmationProps> = ({ isOpen, onClose
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div role="dialog" aria-modal="true" aria-label="Logout confirmation" className="bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
+      <DialogPanel onClose={onClose} label="Logout confirmation" className="bg-white rounded-lg p-6 max-w-md w-full mx-4 shadow-xl">
         {/* Warning Icon */}
         <div className="flex justify-center mb-4">
           <div className="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center">
@@ -60,7 +61,7 @@ const LogoutConfirmation: React.FC<LogoutConfirmationProps> = ({ isOpen, onClose
             Logout
           </button>
         </div>
-      </div>
+      </DialogPanel>
     </div>
   );
 };
