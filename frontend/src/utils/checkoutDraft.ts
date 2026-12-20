@@ -75,9 +75,16 @@ export function parseCheckoutDraft(rawText: string): CheckoutDraftBilling | null
   return clean;
 }
 
-export function clearCheckoutDraft(): void {
+export function clearCheckoutDraft(ownerKey?: string): void {
   if (typeof window === 'undefined') return;
   try {
+    // Order completion passes its owner key so one customer's completion does
+    // not destroy another owner's still-private draft. Auth boundaries omit
+    // the key and erase the whole shared-browser session instead.
+    if (ownerKey) {
+      window.sessionStorage.removeItem(ownerKey);
+      return;
+    }
     for (let index = window.sessionStorage.length - 1; index >= 0; index -= 1) {
       const key = window.sessionStorage.key(index);
       if (key === CHECKOUT_DRAFT_KEY_PREFIX || key?.startsWith(`${CHECKOUT_DRAFT_KEY_PREFIX}:`)) {

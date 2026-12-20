@@ -81,4 +81,14 @@ describe('checkout draft privacy helpers', () => {
     expect(sessionStorage.getItem('checkout-draft:guest')).toBeNull();
     expect(sessionStorage.getItem('unrelated')).toBe('keep');
   });
+
+  it('can erase only the completed owner draft without destroying another owner continuity', () => {
+    sessionStorage.setItem('checkout-draft:user:a', 'a');
+    sessionStorage.setItem('checkout-draft:user:b', 'b');
+
+    clearCheckoutDraft('checkout-draft:user:a');
+
+    expect(sessionStorage.getItem('checkout-draft:user:a')).toBeNull();
+    expect(sessionStorage.getItem('checkout-draft:user:b')).toBe('b');
+  });
 });

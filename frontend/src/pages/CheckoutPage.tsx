@@ -531,7 +531,7 @@ const CheckoutPage: React.FC = () => {
               }
 
               cartService.clearCart();
-              clearCheckoutDraft();
+              clearCheckoutDraft(draftOwnerKey);
               window.dispatchEvent(new Event('cart:changed'));
               navigate('/order-confirmation', {
                 state: {
@@ -568,7 +568,7 @@ const CheckoutPage: React.FC = () => {
 
         // Clear cart after successful order
         cartService.clearCart();
-        clearCheckoutDraft();
+        clearCheckoutDraft(draftOwnerKey);
         window.dispatchEvent(new Event('cart:changed'));
 
         // Navigate directly to order confirmation page
@@ -582,7 +582,7 @@ const CheckoutPage: React.FC = () => {
       // UPI payment flow: navigate to UPI payment page (QR scanner + GPay/PhonePe deep-link)
       if (paymentMethod === 'upi') {
         cartService.clearCart();
-        clearCheckoutDraft();
+        clearCheckoutDraft(draftOwnerKey);
         window.dispatchEvent(new Event('cart:changed'));
 
         navigate('/upi-payment', {
