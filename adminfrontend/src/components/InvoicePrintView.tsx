@@ -10,8 +10,8 @@ interface InvoiceProps {
     createdAt: string;
     items: Array<{ name: string; quantity: number; price: number; itemTotal?: number; selectedColor?: string; selectedSize?: string }>;
     subtotal?: number;
-    shippingCost?: number;
-    discountAmount?: number;
+    shipping?: number;
+    discount?: number;
     couponCode?: string;
     total: number;
     paymentInfo?: { method?: string; status?: string };
@@ -100,14 +100,14 @@ const InvoicePrintView: React.FC<InvoiceProps> = ({ order }) => {
               <span>Subtotal</span><span>{fmt(order.subtotal)}</span>
             </div>
           )}
-          {order.discountAmount ? (
+          {order.discount ? (
             <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}>
-              <span>Discount{order.couponCode ? ` (${order.couponCode})` : ''}</span><span>−{fmt(order.discountAmount)}</span>
+              <span>Discount{order.couponCode ? ` (${order.couponCode})` : ''}</span><span>−{fmt(order.discount)}</span>
             </div>
           ) : null}
-          {order.shippingCost != null && (
+          {order.shipping != null && (
             <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0' }}>
-              <span>Shipping</span><span>{order.shippingCost === 0 ? 'Free' : fmt(order.shippingCost)}</span>
+              <span>Shipping</span><span>{order.shipping === 0 ? 'Free' : fmt(order.shipping)}</span>
             </div>
           )}
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderTop: '1px solid #111', fontWeight: 700, fontSize: '14px' }}>
