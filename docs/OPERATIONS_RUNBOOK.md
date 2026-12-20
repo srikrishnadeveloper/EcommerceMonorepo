@@ -140,11 +140,12 @@ NEXT redeploy lands these fixes, do exactly these things:
    and site-config records in MongoDB still reference the old .png paths —
    they 404 without this migration. Dry-run first reports every affected
    document; idempotent, verified digit-exact both directions.
-   After applying, flip the frontend static fallback back to webp:
-   `frontend/src/data/siteConfig.json` and the TwoBoxSection defaults were
-   pointed at .png on 2026-12-21 because the fallback fired 404s while the
-   backend still served png-only; once this migration lands, webp is again
-   the correct fallback reference.
+   Update 2026-12-21: the hero slides no longer depend on this migration at
+   all — `siteConfig.json` now references the root-path static webp files
+   (`/hero-1.webp`) which ship in the repo and serve straight from the CDN,
+   fixing the fresh-database test failure AND cutting heroes ~93% (2.18MB →
+   157KB). The migration is still required for product images and any
+   TwoBoxSection .png references served through the backend.
 
 1.7 **Compress the legacy image library (one time) — two paths:**
    *Preferred (no shell access needed):* sign in as superadmin → Admin
