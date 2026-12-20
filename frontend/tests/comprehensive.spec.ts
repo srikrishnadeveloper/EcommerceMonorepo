@@ -278,47 +278,52 @@ test.describe('Hero Carousel Component', () => {
   });
 
   test('Test #51: Carousel initializes and displays first slide', async ({ page }) => {
-    const carousel = page.locator('.carousel, [role="region"], .hero-carousel').first();
-    const isVisible = await carousel.isVisible().catch(() => false);
-    console.log('Carousel visible:', isVisible);
-    
-    if (isVisible) {
-      const image = carousel.locator('img').first();
-      await expect(image).toBeVisible();
-    }
+    // non-vacuous: the showcase MUST exist — this test was a silent no-op for
+    // months because no .carousel/.hero-carousel element ever existed and the
+    // visibility guard skipped every assertion
+    const carousel = page.getByTestId('hero-carousel');
+    await expect(carousel).toBeVisible();
+    // slides are CSS-background cards, not <img> elements — pin real content
+    const heading = carousel.locator('h2').first();
+    await expect(heading).toBeVisible();
+    const text = (await heading.innerText()).trim();
+    expect(text.length).toBeGreaterThan(3);
   });
 
-  test('Test #52: Auto-play functionality works', async ({ page }) => {
-    const carousel = page.locator('.carousel, .hero-carousel').first();
-    const isVisible = await carousel.isVisible().catch(() => false);
-    
-    if (isVisible) {
-      // Wait for potential auto-advance
-      await page.waitForTimeout(6000);
-      console.log('Auto-play test completed (visual verification required)');
-    }
+  test('Test #52: Next button advances the active slide content', async ({ page }) => {
+    // honest rewrite — the carousel has no auto-play; this test previously
+    // waited 6s and asserted nothing
+    const carousel = page.getByTestId('hero-carousel');
+    await expect(carousel).toBeVisible();
+    const heading = carousel.locator('h2').first();
+    await expect(heading).toBeVisible();
+    const before = await heading.innerText();
+    await page.getByRole('button', { name: 'Next slide' }).click();
+    await page.waitForTimeout(1200);
+    const after = await carousel.locator('h2').first().innerText();
+    expect(after).not.toBe(before);
   });
 
-  test('Test #53: Next/Previous buttons work', async ({ page }) => {
-    const nextButton = page.locator('button[aria-label*="next"], .carousel button:has-text("›")').first();
-    const isVisible = await nextButton.isVisible().catch(() => false);
-    
-    if (isVisible) {
-      await nextButton.click();
-      await page.waitForTimeout(500);
-      console.log('Next button clicked');
-    }
+  test('Test #53: Previous button navigates back', async ({ page }) => {
+    const carousel = page.getByTestId('hero-carousel');
+    await expect(carousel).toBeVisible();
+    await page.getByRole('button', { name: 'Next slide' }).click();
+    await page.waitForTimeout(1200);
+    const advanced = await carousel.locator('h2').first().innerText();
+    await page.getByRole('button', { name: 'Previous slide' }).click();
+    await page.waitForTimeout(1200);
+    const back = await carousel.locator('h2').first().innerText();
+    expect(back).not.toBe(advanced);
   });
 
-  test('Test #54: Dot indicators work', async ({ page }) => {
-    const dots = page.locator('.carousel-dots button, [role="tab"]');
-    const count = await dots.count();
-    console.log('Carousel dots:', count);
-    
-    if (count > 0) {
-      await dots.nth(1).click();
-      await page.waitForTimeout(500);
-    }
+  test('Test #54: Carousel renders multiple slides', async ({ page }) => {
+    // honest rewrite — no dot indicators exist in this component; what CAN be
+    // pinned is that the showcase renders more than one slide card
+    const carousel = page.getByTestId('hero-carousel');
+    await expect(carousel).toBeVisible();
+    const headings = carousel.locator('h2');
+    const count = await headings.count();
+    expect(count).toBeGreaterThan(1);
   });
 });
 
