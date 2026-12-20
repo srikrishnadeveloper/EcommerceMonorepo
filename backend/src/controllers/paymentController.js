@@ -698,6 +698,9 @@ const createRazorpayOrderForRequest = async (req, res) => {
       amount: toSubUnit(order.total),
       currency: PAYMENT_CURRENCY,
       receipt: `order_${order._id}`,
+      // Razorpay treats this deterministic receipt as the cross-process
+      // idempotency key: timeout or rolling-deploy retries reuse one order.
+      unique_receipt: true,
       notes: {
         orderId: order._id.toString()
       }
