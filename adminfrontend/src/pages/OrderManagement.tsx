@@ -1,3 +1,4 @@
+import { escapeCsvCell } from '../utils/csv';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '../components/ui/button';
 import OrderDetailModal from '../components/modals/OrderDetailModal';
@@ -291,13 +292,17 @@ const OrderManagement: React.FC = () => {
 
       // Create CSV content
       const headers = ['Order ID', 'Customer Name', 'Customer Email', 'Items', 'Subtotal', 'Shipping', 'Total', 'Status', 'Payment Status', 'Order Date', 'Shipping Address'];
-      const csvRows = [headers.join(',')];
+      const csvRows = [headers.map(escapeCsvCell).join(',')];
 
       ordersToExport.forEach(order => {
+        // Every cell passes the sanitizing escaper: customer-controlled names,
+        // emails and addresses are CSV-injection vectors when staff open the
+        // export in a spreadsheet app, and naive quote-wrapping corrupted any
+        // value containing a double quote.
         const row = [
-          `"#${order._id.slice(-8).toUpperCase()}"`,
-          `"${order.user?.name || order.guestName || 'Unknown'}"`,
-          `"${order.user?.email || order.guestEmail || 'N/A'}"`,
+          `#${order._id.slice(-8).toUpperCase()}`,
+          order.user?.name || order.guestName || 'Unknown',
+          order.user?.email || order.guestEmail || 'N/A',
           order.items?.length || 0,
           order.subtotal?.toFixed(2) || '0.00',
           order.shipping?.toFixed(2) || '0.00',
@@ -305,9 +310,9 @@ const OrderManagement: React.FC = () => {
           order.status || 'pending',
           order.paymentStatus || 'unpaid',
           order.createdAt ? new Date(order.createdAt).toLocaleDateString() : 'N/A',
-             order.shippingAddress ? `"${order.shippingAddress.fullName}, ${order.shippingAddress.addressLine1}, ${order.shippingAddress.city}, ${order.shippingAddress.state} ${order.shippingAddress.postalCode}"` : 'N/A'
+          order.shippingAddress ? `${order.shippingAddress.fullName}, ${order.shippingAddress.addressLine1}, ${order.shippingAddress.city}, ${order.shippingAddress.state} ${order.shippingAddress.postalCode}` : 'N/A'
         ];
-        csvRows.push(row.join(','));
+        csvRows.push(row.map(escapeCsvCell).join(','));
       });
 
       const csvContent = csvRows.join('\n');
