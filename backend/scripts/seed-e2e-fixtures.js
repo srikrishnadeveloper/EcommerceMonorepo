@@ -98,6 +98,25 @@ async function seed() {
     });
   }
 
+  // Seed a WhatsApp support number so the floating support button renders in
+  // the harness — the button stays invisible until configured, which is how
+  // two serious accessibility violations (white-on-brand-green contrast,
+  // label/name mismatch) survived every surface scan: CI never rendered it.
+  try {
+    const SiteConfig = require('../src/models/SiteConfig');
+    const existingConfig = await SiteConfig.findOne({ key: 'contactUs' });
+    if (!existingConfig) {
+      await SiteConfig.create({
+        key: 'contactUs',
+        config: { whatsapp: '9876543210', phone: '9876543210', email: 'support@test.local' },
+        version: 1,
+        isActive: true,
+      });
+    }
+  } catch (e) {
+    console.log('contactUs config seed skipped:', e.message);
+  }
+
   const counts = {
     products: await Product.countDocuments({ slug: 'almond-flour' }),
     customer: await User.countDocuments({ email: CUSTOMER_EMAIL })
