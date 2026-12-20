@@ -408,6 +408,9 @@ const HeroCarousel = () => {
                 src={getImageUrl(slide.image)} 
                 alt={slide.heading}
                 className="hidden"
+                loading="eager"
+                decoding="async"
+                fetchPriority={index === activeIndex ? 'high' : 'low'}
               />
             )}
           </div>

@@ -805,6 +805,7 @@ const ProductDetailPage: React.FC = () => {
                       objectFit: 'cover'
                     }}
                     loading="lazy"
+                    decoding="async"
                   />
                 </button>
               ))}
@@ -829,6 +830,8 @@ const ProductDetailPage: React.FC = () => {
                   onMouseEnter={handleMouseEnter}
                   onMouseLeave={handleMouseLeave}
                   loading="eager"
+                  decoding="async"
+                  fetchPriority="high"
                 />
                 {isZoomed && isDesktop && (
                   <div
@@ -966,6 +969,7 @@ const ProductDetailPage: React.FC = () => {
                           alt={product.name}
                           className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                           loading="lazy"
+                          decoding="async"
                         />
                         {/* Overlay gradient on hover */}
                         <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
@@ -1095,6 +1099,7 @@ const ProductDetailPage: React.FC = () => {
                               alt={product.name}
                               className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                               loading="lazy"
+                              decoding="async"
                             />
                             {product.originalPrice && product.price < product.originalPrice && (
                               <div className="absolute top-2 left-2 bg-gradient-to-r from-red-500 to-pink-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-md">
