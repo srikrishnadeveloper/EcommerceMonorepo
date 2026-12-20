@@ -301,6 +301,7 @@ const HotDealsSection: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [currentIndex, setCurrentIndex] = useState<number>(0);
   const [isTransitioning, setIsTransitioning] = useState<boolean>(false);
+  const [isPaused, setIsPaused] = useState<boolean>(false);
   const carouselRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -391,14 +392,20 @@ const HotDealsSection: React.FC = () => {
     );
   };
 
-  // Auto-scroll every 4 seconds
+  // Auto-scroll every 4 seconds — but never when the user is hovering or
+  // keyboard-focused inside the carousel (they may be reading or mid-click),
+  // and never at all for users who prefer reduced motion (WCAG 2.2.2: moving
+  // content must be stoppable; reduced-motion users get a static carousel
+  // they drive entirely with the arrow controls).
   useEffect(() => {
+    if (isPaused) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const timer = setInterval(() => {
       handleNext();
     }, 4000);
 
     return () => clearInterval(timer);
-  }, [currentIndex, isTransitioning, products.length]);
+  }, [currentIndex, isTransitioning, isPaused, products.length]);
 
   // Optional below-the-fold merchandising section: while data loads (or if
   // the backend never answers) render nothing rather than a stranded spinner.
@@ -430,6 +437,12 @@ const HotDealsSection: React.FC = () => {
         </div>
 
         {/* Deals Carousel */}
+        <div
+          onMouseEnter={() => setIsPaused(true)}
+          onMouseLeave={() => setIsPaused(false)}
+          onFocusCapture={() => setIsPaused(true)}
+          onBlurCapture={() => setIsPaused(false)}
+        >
         <DealsCarousel
           deals={products}
           currentIndex={currentIndex}
@@ -439,6 +452,7 @@ const HotDealsSection: React.FC = () => {
           onNext={handleNext}
           isTransitioning={isTransitioning}
         />
+        </div>
 
         {/* View All Button */}
         <div className="text-center mt-6">

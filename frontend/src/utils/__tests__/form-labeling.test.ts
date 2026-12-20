@@ -51,3 +51,16 @@ describe('form labeling invariants', () => {
     expect(alerts.length).toBe(errorRenders.length);
   });
 });
+
+describe('auto-updating content must be stoppable (WCAG 2.2.2)', () => {
+  it('auto-scrolling carousels pause on hover/focus and honor reduced motion', () => {
+    const hotDeals = read('components/HotDealsSection.tsx');
+    const bar = read('components/AnnouncementBar.tsx');
+    for (const s of [hotDeals, bar]) {
+      expect(s).toContain('prefers-reduced-motion');
+    }
+    expect(hotDeals).toContain('onMouseEnter={() => setIsPaused(true)}');
+    expect(hotDeals).toContain('onFocusCapture');
+  });
+});
+

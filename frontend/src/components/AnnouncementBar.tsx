@@ -77,6 +77,7 @@ const AnnouncementBar: React.FC = () => {
   // Auto-advance
   useEffect(() => {
     if (!showBar || announcements.length <= 1 || isPaused) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const interval = setInterval(() => {
       handleNext();
