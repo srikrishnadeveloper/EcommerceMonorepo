@@ -396,7 +396,8 @@ const SearchSidebar: React.FC<SearchSidebarProps> = ({ isOpen, onClose }) => {
           maxHeight: `calc(100vh - ${announcementBarHeight}px)`
         }}
         role="dialog"
-        aria-modal="true"
+        aria-modal={isOpen ? 'true' : undefined}
+        inert={!isOpen ? true : undefined}
         aria-label="Search"
       >
         {/* Header with input */}

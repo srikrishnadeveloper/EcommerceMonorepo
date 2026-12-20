@@ -99,3 +99,49 @@ test.describe('authenticated money-path pages', () => {
     });
   }
 });
+
+// Modal-open coverage — born 2026-12-21 when the dialog-behavior sweep found
+// every hand-rolled modal stranded keyboard users (no Escape, no focus
+// management) and the surface-only scans never rendered a modal at all.
+test('clear-cart dialog open state: zero violations + Escape close + focus management', async ({ page }) => {
+  await page.goto('/product/almond-flour');
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(1500);
+  const addBtn = page.getByRole('button', { name: /add to cart/i }).first();
+  await expect(addBtn).toBeVisible({ timeout: 10000 });
+  await addBtn.click();
+  await page.waitForTimeout(1000);
+  await page.goto('/cart');
+  await page.waitForTimeout(2000);
+  const clearBtn = page.getByRole('button', { name: /clear cart/i }).first();
+  await clearBtn.click();
+  await page.waitForTimeout(1200);
+  // Anti-vacuity: the dialog must genuinely be open.
+  const dialog = page.locator('[role="dialog"][aria-modal="true"]:not([aria-hidden="true"])');
+  expect(await dialog.count(), 'clear-cart dialog must expose dialog semantics').toBeGreaterThan(0);
+  // Anti-vacuity: the open dialog must be the clear-cart one — the header search
+  // dialog also matches the selector, and the first version of this test scanned
+  // that instead (caught by probing the aria-label).
+  const openLabel = await page.evaluate(() => document.querySelector('[role="dialog"][aria-modal="true"]:not([aria-hidden="true"])')?.getAttribute('aria-label'));
+  expect(openLabel, 'the open dialog must be the clear-cart confirmation').toBe('Clear Cart?');
+  // Focus must be inside the dialog — keyboard users must not be stranded beneath.
+  const focusInside = await page.evaluate(() => {
+    const el = document.activeElement;
+    return el instanceof HTMLElement && el.closest('[role="dialog"]') !== null;
+  });
+  expect(focusInside, 'focus must move inside the dialog when it opens').toBe(true);
+  await page.evaluate(axeSource);
+  const results = await page.evaluate(async () => {
+    // @ts-ignore — injected above
+    return await axe.run(document, { resultTypes: ['violations'] });
+  });
+  const serious = results.violations.filter((v: any) => v.impact === 'serious' || v.impact === 'critical');
+  expect(
+    serious.map((v: any) => `${v.id} x${v.nodes.length}`),
+    'axe violations in clear-cart dialog open state'
+  ).toEqual([]);
+  // Escape must close it.
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(900);
+  expect(await dialog.count(), 'Escape must close the dialog').toBe(0);
+});

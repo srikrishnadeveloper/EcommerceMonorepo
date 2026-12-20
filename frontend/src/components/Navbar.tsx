@@ -290,7 +290,7 @@ const Navbar: React.FC = () => {
           <Link 
             to="/wishlist"
             className="p-2 hover:bg-gray-100 rounded-full transition-colors duration-200 relative hidden lg:block" 
-            aria-label="Wishlist"
+            aria-label={wishlistCount > 0 ? `Wishlist, ${wishlistCount} item${wishlistCount === 1 ? "" : "s"}` : "Wishlist"}
           >
             <svg 
               width="20" 
@@ -317,7 +317,7 @@ const Navbar: React.FC = () => {
           <Link 
             to="/cart"
             className="p-1 sm:p-1.5 hover:bg-gray-100 rounded-full transition-colors duration-200 relative" 
-            aria-label="Shopping Cart"
+            aria-label={cartCount > 0 ? `Shopping Cart, ${cartCount} item${cartCount === 1 ? "" : "s"}` : "Shopping Cart"}
           >
             <svg 
               width="16" 
@@ -357,7 +357,8 @@ const Navbar: React.FC = () => {
       <div 
         ref={sidebarRef} 
         role="dialog" 
-        aria-modal="true" 
+        aria-modal={isSidebarOpen ? 'true' : undefined}
+        inert={!isSidebarOpen ? true : undefined}
         aria-label="Mobile menu" 
         className={`fixed left-0 w-80 bg-white z-[100] transform transition-transform duration-300 ease-in-out lg:hidden flex flex-col ${
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
