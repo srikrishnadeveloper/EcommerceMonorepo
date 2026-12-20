@@ -336,10 +336,10 @@ const CategoryManagement: React.FC = () => {
       <div className="bg-card border border-border rounded-lg shadow p-4 mb-6">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-1">Search</label>
+            <label htmlFor="f-searchTerm" className="block text-sm font-medium text-muted-foreground mb-1">Search</label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <input
+              <input id="f-searchTerm"
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}

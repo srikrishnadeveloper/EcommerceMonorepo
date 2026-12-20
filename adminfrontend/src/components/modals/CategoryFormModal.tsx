@@ -148,10 +148,10 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
           {/* Basic Information */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1">
+              <label htmlFor="f-fd-name" className="block text-sm font-medium text-foreground mb-1">
                 Category Name *
               </label>
-              <input
+              <input id="f-fd-name"
                 type="text"
                 value={formData.name || ''}
                 onChange={handleNameChange}
@@ -164,10 +164,10 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1">
+              <label htmlFor="f-fd-slug" className="block text-sm font-medium text-foreground mb-1">
                 Slug *
               </label>
-              <input
+              <input id="f-fd-slug"
                 type="text"
                 value={formData.slug || ''}
                 onChange={(e) => setFormData(prev => ({ ...prev, slug: e.target.value }))}
@@ -182,10 +182,10 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
 
           {/* Description */}
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">
+            <label htmlFor="f-fd-description" className="block text-sm font-medium text-foreground mb-1">
               Description
             </label>
-            <textarea
+            <textarea id="f-fd-description"
               value={formData.description || ''}
               onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
               rows={3}
@@ -204,10 +204,10 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
           {/* Status and Display Order */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1">
+              <label htmlFor="f-fd-status" className="block text-sm font-medium text-foreground mb-1">
                 Status
               </label>
-              <select
+              <select id="f-fd-status"
                 value={formData.status || 'active'}
                 onChange={(e) => setFormData(prev => ({ ...prev, status: e.target.value as 'active' | 'disabled' }))}
                 className="w-full px-3 py-2 bg-background border border-border rounded-md text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
@@ -218,10 +218,10 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1">
+              <label htmlFor="f-fd-displayOrder" className="block text-sm font-medium text-foreground mb-1">
                 Display Order
               </label>
-              <input
+              <input id="f-fd-displayOrder"
                 type="number"
                 min="1"
                 value={formData.displayOrder || 1}
@@ -240,10 +240,10 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
             <h3 className="text-lg font-medium text-foreground">SEO Information</h3>
 
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1">
+              <label htmlFor="f-fd-metaTitle" className="block text-sm font-medium text-foreground mb-1">
                 Meta Title
               </label>
-              <input
+              <input id="f-fd-metaTitle"
                 type="text"
                 value={formData.metaTitle || ''}
                 onChange={(e) => setFormData(prev => ({ ...prev, metaTitle: e.target.value }))}
@@ -259,10 +259,10 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1">
+              <label htmlFor="f-fd-metaDescription" className="block text-sm font-medium text-foreground mb-1">
                 Meta Description
               </label>
-              <textarea
+              <textarea id="f-fd-metaDescription"
                 value={formData.metaDescription || ''}
                 onChange={(e) => setFormData(prev => ({ ...prev, metaDescription: e.target.value }))}
                 rows={2}
@@ -280,10 +280,10 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
 
           {/* Admin Notes */}
           <div>
-            <label className="block text-sm font-medium text-foreground mb-1">
+            <label htmlFor="f-fd-adminNotes" className="block text-sm font-medium text-foreground mb-1">
               Admin Notes
             </label>
-            <textarea
+            <textarea id="f-fd-adminNotes"
               value={formData.adminNotes || ''}
               onChange={(e) => setFormData(prev => ({ ...prev, adminNotes: e.target.value }))}
               rows={3}

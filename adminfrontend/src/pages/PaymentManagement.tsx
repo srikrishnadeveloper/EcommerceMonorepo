@@ -467,10 +467,10 @@ const PaymentManagement: React.FC = () => {
             {/* UPI Details */}
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-foreground mb-2">
+                <label htmlFor="f-upiSettings-upiId" className="block text-sm font-medium text-foreground mb-2">
                   UPI ID (Display Only)
                 </label>
-                <input
+                <input id="f-upiSettings-upiId"
                   type="text"
                   value={settings.upiSettings.upiId}
                   onChange={(e) => setSettings(prev => ({
@@ -486,10 +486,10 @@ const PaymentManagement: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-foreground mb-2">
+                <label htmlFor="f-upiSettings-merchantName" className="block text-sm font-medium text-foreground mb-2">
                   Merchant Name
                 </label>
-                <input
+                <input id="f-upiSettings-merchantName"
                   type="text"
                   value={settings.upiSettings.merchantName}
                   onChange={(e) => setSettings(prev => ({
@@ -502,10 +502,10 @@ const PaymentManagement: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-foreground mb-2">
+                <label htmlFor="f-upiSettings-instructions" className="block text-sm font-medium text-foreground mb-2">
                   Payment Instructions
                 </label>
-                <textarea
+                <textarea id="f-upiSettings-instructions"
                   value={settings.upiSettings.instructions}
                   onChange={(e) => setSettings(prev => ({
                     ...prev,

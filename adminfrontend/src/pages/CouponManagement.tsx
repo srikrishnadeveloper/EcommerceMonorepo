@@ -151,53 +151,53 @@ const CouponManagement: React.FC = () => {
         <div className="bg-card border border-border rounded-lg p-6 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className={labelCls}>Code *</label>
-              <input className={inputCls} value={form.code} maxLength={40}
+              <label htmlFor="form-code" className={labelCls}>Code *</label>
+              <input id="form-code" className={inputCls} value={form.code} maxLength={40}
                 onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} placeholder="WELCOME10" />
             </div>
             <div>
-              <label className={labelCls}>Type *</label>
-              <select className={inputCls} value={form.type}
+              <label htmlFor="form-type" className={labelCls}>Type *</label>
+              <select id="form-type" className={inputCls} value={form.type}
                 onChange={(e) => setForm({ ...form, type: e.target.value as 'percent' | 'fixed' })}>
                 <option value="percent">Percent off</option>
                 <option value="fixed">Fixed amount off</option>
               </select>
             </div>
             <div>
-              <label className={labelCls}>{form.type === 'percent' ? 'Percent (1-100) *' : 'Amount (₹) *'}</label>
-              <input className={inputCls} type="number" min="0" value={form.value}
+              <label htmlFor="form-value" className={labelCls}>{form.type === 'percent' ? 'Percent (1-100) *' : 'Amount (₹) *'}</label>
+              <input id="form-value" className={inputCls} type="number" min="0" value={form.value}
                 onChange={(e) => setForm({ ...form, value: e.target.value })} placeholder={form.type === 'percent' ? '10' : '100'} />
             </div>
             <div>
-              <label className={labelCls}>Min order (₹)</label>
-              <input className={inputCls} type="number" min="0" value={form.minOrderAmount}
+              <label htmlFor="form-minOrderAmount" className={labelCls}>Min order (₹)</label>
+              <input id="form-minOrderAmount" className={inputCls} type="number" min="0" value={form.minOrderAmount}
                 onChange={(e) => setForm({ ...form, minOrderAmount: e.target.value })} placeholder="0" />
             </div>
             {form.type === 'percent' && (
               <div>
-                <label className={labelCls}>Max discount (₹)</label>
-                <input className={inputCls} type="number" min="0" value={form.maxDiscountAmount}
+                <label htmlFor="form-maxDiscountAmount" className={labelCls}>Max discount (₹)</label>
+                <input id="form-maxDiscountAmount" className={inputCls} type="number" min="0" value={form.maxDiscountAmount}
                   onChange={(e) => setForm({ ...form, maxDiscountAmount: e.target.value })} placeholder="No cap" />
               </div>
             )}
             <div>
-              <label className={labelCls}>Total usage limit</label>
-              <input className={inputCls} type="number" min="1" value={form.usageLimit}
+              <label htmlFor="form-usageLimit" className={labelCls}>Total usage limit</label>
+              <input id="form-usageLimit" className={inputCls} type="number" min="1" value={form.usageLimit}
                 onChange={(e) => setForm({ ...form, usageLimit: e.target.value })} placeholder="Unlimited" />
             </div>
             <div>
-              <label className={labelCls}>Per-user limit</label>
-              <input className={inputCls} type="number" min="1" value={form.perUserLimit}
+              <label htmlFor="form-perUserLimit" className={labelCls}>Per-user limit</label>
+              <input id="form-perUserLimit" className={inputCls} type="number" min="1" value={form.perUserLimit}
                 onChange={(e) => setForm({ ...form, perUserLimit: e.target.value })} />
             </div>
             <div>
-              <label className={labelCls}>Expires at</label>
-              <input className={inputCls} type="datetime-local" value={form.expiresAt}
+              <label htmlFor="form-expiresAt" className={labelCls}>Expires at</label>
+              <input id="form-expiresAt" className={inputCls} type="datetime-local" value={form.expiresAt}
                 onChange={(e) => setForm({ ...form, expiresAt: e.target.value })} />
             </div>
             <div>
-              <label className={labelCls}>Description</label>
-              <input className={inputCls} value={form.description} maxLength={200}
+              <label htmlFor="form-description" className={labelCls}>Description</label>
+              <input id="form-description" className={inputCls} value={form.description} maxLength={200}
                 onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Optional note" />
             </div>
           </div>

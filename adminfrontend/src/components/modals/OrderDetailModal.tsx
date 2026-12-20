@@ -775,8 +775,8 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
             
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1">Carrier</label>
-                <select
+                <label htmlFor="f-trackingInfo-carrier" className="block text-sm font-medium text-muted-foreground mb-1">Carrier</label>
+                <select id="f-trackingInfo-carrier"
                   value={trackingInfo.carrier}
                   onChange={(e) => setTrackingInfo({...trackingInfo, carrier: e.target.value})}
                   className="w-full px-3 py-2 bg-background border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary text-foreground"
@@ -793,8 +793,8 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1">Tracking Number *</label>
-                <input
+                <label htmlFor="f-trackingInfo-trackingNumber" className="block text-sm font-medium text-muted-foreground mb-1">Tracking Number *</label>
+                <input id="f-trackingInfo-trackingNumber"
                   type="text"
                   value={trackingInfo.trackingNumber}
                   onChange={(e) => setTrackingInfo({...trackingInfo, trackingNumber: e.target.value})}
@@ -804,8 +804,8 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1">Tracking URL (optional)</label>
-                <input
+                <label htmlFor="f-trackingInfo-trackingUrl" className="block text-sm font-medium text-muted-foreground mb-1">Tracking URL (optional)</label>
+                <input id="f-trackingInfo-trackingUrl"
                   type="url"
                   value={trackingInfo.trackingUrl}
                   onChange={(e) => setTrackingInfo({...trackingInfo, trackingUrl: e.target.value})}
@@ -815,8 +815,8 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1">Estimated Delivery</label>
-                <input
+                <label htmlFor="f-trackingInfo-estimatedDelivery" className="block text-sm font-medium text-muted-foreground mb-1">Estimated Delivery</label>
+                <input id="f-trackingInfo-estimatedDelivery"
                   type="date"
                   value={trackingInfo.estimatedDelivery}
                   onChange={(e) => setTrackingInfo({...trackingInfo, estimatedDelivery: e.target.value})}
@@ -825,8 +825,8 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1">Shipping Method</label>
-                <select
+                <label htmlFor="f-trackingInfo-shippingMethod" className="block text-sm font-medium text-muted-foreground mb-1">Shipping Method</label>
+                <select id="f-trackingInfo-shippingMethod"
                   value={trackingInfo.shippingMethod}
                   onChange={(e) => setTrackingInfo({...trackingInfo, shippingMethod: e.target.value})}
                   className="w-full px-3 py-2 bg-background border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary text-foreground"
