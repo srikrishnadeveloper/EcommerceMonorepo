@@ -411,15 +411,21 @@ test.describe('Search Functionality', () => {
   });
 
   test('Test #1: Search bar accepts input', async ({ page }) => {
-    const searchInput = page.locator('input[type="search"], input[placeholder*="Search"]').first();
+    // The storefront's only search input lives inside the SearchSidebar drawer —
+    // the real user path is: click the search icon, drawer opens, then type.
+    // Filling it closed was vacuous even before the drawer became inert.
+    await page.getByRole('button', { name: 'Search' }).first().click();
+    const searchInput = page.locator('input[placeholder*="Search"]').first();
     await expect(searchInput).toBeVisible();
+    await expect(searchInput).toBeEditable();
     await searchInput.fill('test product');
     const value = await searchInput.inputValue();
     expect(value).toBe('test product');
   });
 
   test('Test #2: Search suggestions appear', async ({ page }) => {
-    const searchInput = page.locator('input[type="search"], input[placeholder*="Search"]').first();
+    await page.getByRole('button', { name: 'Search' }).first().click();
+    const searchInput = page.locator('input[placeholder*="Search"]').first();
     await expect(searchInput).toBeVisible();
     {
       await searchInput.fill('shirt');
