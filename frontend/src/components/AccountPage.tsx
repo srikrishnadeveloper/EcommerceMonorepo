@@ -661,7 +661,7 @@ const AccountPage = () => {
                   onChange={(e) => setAddressFormData(prev => ({...prev, fullName: e.target.value}))}
                   className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 rounded"
                 />
-                {addressErrors.fullName && <p className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.fullName}</p>}
+                {addressErrors.fullName && <p role="alert" className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.fullName}</p>}
               </div>
               
               <div>
@@ -672,7 +672,7 @@ const AccountPage = () => {
                   onChange={(e) => setAddressFormData(prev => ({...prev, phone: e.target.value}))}
                   className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 rounded"
                 />
-                {addressErrors.phone && <p className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.phone}</p>}
+                {addressErrors.phone && <p role="alert" className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.phone}</p>}
               </div>
               
               <div>
@@ -683,7 +683,7 @@ const AccountPage = () => {
                   onChange={(e) => setAddressFormData(prev => ({...prev, addressLine1: e.target.value}))}
                   className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 rounded"
                 />
-                {addressErrors.addressLine1 && <p className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.addressLine1}</p>}
+                {addressErrors.addressLine1 && <p role="alert" className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.addressLine1}</p>}
               </div>
               
               <div>
@@ -705,7 +705,7 @@ const AccountPage = () => {
                     onChange={(e) => setAddressFormData(prev => ({...prev, city: e.target.value}))}
                     className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 rounded"
                   />
-                  {addressErrors.city && <p className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.city}</p>}
+                  {addressErrors.city && <p role="alert" className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.city}</p>}
                 </div>
                 <div>
                   <label htmlFor="addr-state" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">State *</label>
@@ -715,7 +715,7 @@ const AccountPage = () => {
                     onChange={(e) => setAddressFormData(prev => ({...prev, state: e.target.value}))}
                     className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 rounded"
                   />
-                  {addressErrors.state && <p className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.state}</p>}
+                  {addressErrors.state && <p role="alert" className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.state}</p>}
                 </div>
               </div>
               
@@ -728,7 +728,7 @@ const AccountPage = () => {
                     onChange={(e) => setAddressFormData(prev => ({...prev, postalCode: e.target.value}))}
                     className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 rounded"
                   />
-                  {addressErrors.postalCode && <p className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.postalCode}</p>}
+                  {addressErrors.postalCode && <p role="alert" className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.postalCode}</p>}
                 </div>
                 <div>
                   <label htmlFor="addr-country" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">Country</label>
