@@ -85,12 +85,18 @@ const OrderConfirmationPage: React.FC = () => {
     });
   };
 
-  // Determine payment method from order data
+  // Determine payment method from order data. Legacy orders predate method
+  // recording (paymentInfo.method defaulted to 'card' regardless of how the
+  // customer actually paid) — presenting them as "Cash on Delivery" invents
+  // money-truth on a customer-facing page. Infer only what the record
+  // actually proves and say so when it proves nothing.
   const getPaymentMethod = () => {
     if (order.paymentInfo?.method === 'manual_upi') return 'UPI Payment';
     if (order.paymentInfo?.method === 'razorpay') return 'Online Payment';
-    if (order.paymentMethod === 'cod' || order.paymentInfo?.method === 'cod') return 'Cash on Delivery';
-    return 'Cash on Delivery'; // Default
+    if (order.paymentInfo?.method === 'upi') return 'UPI Payment';
+    if (order.paymentInfo?.method === 'cod' || order.paymentInfo?.status === 'pending_cod') return 'Cash on Delivery';
+    if (['card', 'net_banking', 'wallet'].includes(order.paymentInfo?.method) && order.paymentInfo?.status === 'completed') return 'Online Payment';
+    return 'Payment method not recorded';
   };
 
   return (
