@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { computeOrderEstimate } from '../utils/pricing';
+import { clearCheckoutDraft } from '../utils/checkoutDraft.ts';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
@@ -25,6 +26,7 @@ api.interceptors.response.use(
     if (error.response?.status === 401) {
       const hadToken = !!localStorage.getItem('token');
       localStorage.removeItem('token');
+      clearCheckoutDraft();
       localStorage.removeItem('user');
       if (hadToken && !window.location.pathname.startsWith('/login')) {
         window.location.href = '/login?expired=1';

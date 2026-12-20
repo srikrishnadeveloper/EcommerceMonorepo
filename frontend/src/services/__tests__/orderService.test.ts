@@ -13,12 +13,16 @@ vi.stubGlobal('localStorage', {
 });
 
 const postMock = vi.hoisted(() => vi.fn().mockResolvedValue({ data: { success: true } }));
+const responseErrorHandler = vi.hoisted(() => ({ current: null as null | ((error: unknown) => Promise<never>) }));
 vi.mock('axios', () => ({
   default: {
     create: () => ({
       post: postMock,
       get: vi.fn().mockResolvedValue({ data: {} }),
-      interceptors: { request: { use: () => {} }, response: { use: () => {} } },
+      interceptors: {
+        request: { use: () => {} },
+        response: { use: (_success: unknown, errorHandler: (error: unknown) => Promise<never>) => { responseErrorHandler.current = errorHandler; } },
+      },
     }),
   },
 }));
@@ -36,6 +40,32 @@ describe('orderService guest endpoints', () => {
     expect(url).not.toContain('tok_abc'); // tokens never belong in URLs (log leakage)
     expect(JSON.stringify(body)).toContain('item arrived damaged');
     expect(JSON.stringify(body)).toContain('tok_abc'); // token travels in the body
+  });
+
+
+  it('forced 401 auth expiry erases legacy and owner-scoped checkout drafts', async () => {
+    const sessionData = new Map<string, string>();
+    vi.stubGlobal('window', {
+      location: { pathname: '/orders', href: '' },
+      sessionStorage: {
+        get length() { return sessionData.size; },
+        key: (index: number) => Array.from(sessionData.keys())[index] ?? null,
+        getItem: (key: string) => (sessionData.has(key) ? sessionData.get(key)! : null),
+        setItem: (key: string, value: string) => { sessionData.set(key, String(value)); },
+        removeItem: (key: string) => { sessionData.delete(key); },
+      },
+    });
+    store.set('token', 'expired-token');
+    store.set('user', JSON.stringify({ _id: 'customer-a' }));
+    sessionData.set('checkout-draft', 'legacy');
+    sessionData.set('checkout-draft:user:customer-a', 'sensitive');
+    sessionData.set('unrelated', 'keep');
+
+    await expect(responseErrorHandler.current?.({ response: { status: 401 } })).rejects.toBeTruthy();
+
+    expect(sessionData.has('checkout-draft')).toBe(false);
+    expect(sessionData.has('checkout-draft:user:customer-a')).toBe(false);
+    expect(sessionData.get('unrelated')).toBe('keep');
   });
 
   it('requestReturn posts to the authenticated return route with the message', async () => {

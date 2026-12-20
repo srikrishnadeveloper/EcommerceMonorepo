@@ -8,7 +8,13 @@ import cartService from '../services/cartService';
 import addressService from '../services/addressService';
 import { Address } from '../types/Address';
 import DialogPanel from '../components/DialogPanel';
-import { CHECKOUT_DRAFT_KEY, clearCheckoutDraft } from '../utils/checkoutDraft';
+import {
+  CHECKOUT_DRAFT_KEY_PREFIX,
+  CHECKOUT_DRAFT_VERSION,
+  clearCheckoutDraft,
+  currentCheckoutDraftKey,
+  parseCheckoutDraft,
+} from '../utils/checkoutDraft';
 
 interface CartItem {
   _id: string;
@@ -44,6 +50,34 @@ interface BillingDetails {
   email: string;
   orderNotes: string;
 }
+
+const EMPTY_BILLING_DETAILS: BillingDetails = {
+  firstName: '',
+  lastName: '',
+  country: 'India',
+  city: '',
+  state: '',
+  postalCode: '',
+  address: '',
+  phone: '',
+  email: '',
+  orderNotes: ''
+};
+
+const billingDefaultsForCurrentUser = (): BillingDetails => {
+  const defaults = { ...EMPTY_BILLING_DETAILS };
+  try {
+    const savedUser = JSON.parse(localStorage.getItem('user') || 'null');
+    if (!savedUser) return defaults;
+    const parts = String(savedUser.name || '').trim().split(/\s+/).filter(Boolean);
+    defaults.firstName = parts[0] || '';
+    defaults.lastName = parts.slice(1).join(' ');
+    defaults.email = savedUser.email || '';
+  } catch {
+    // malformed local auth data must not break checkout
+  }
+  return defaults;
+};
 
 interface OrderSuccessData {
   order: any;
@@ -144,18 +178,9 @@ const CheckoutPage: React.FC = () => {
   const [orderSuccessData, setOrderSuccessData] = useState<OrderSuccessData | null>(null);
   const [upiSettings, setUpiSettings] = useState<{ upiId: string; merchantName: string } | null>(null);
   
-  const [billingDetails, setBillingDetails] = useState<BillingDetails>({
-    firstName: '',
-    lastName: '',
-    country: 'India',
-    city: '',
-    state: '',
-    postalCode: '',
-    address: '',
-    phone: '',
-    email: '',
-    orderNotes: ''
-  });
+  const [billingDetails, setBillingDetails] = useState<BillingDetails>(billingDefaultsForCurrentUser);
+  const [draftOwnerKey, setDraftOwnerKey] = useState(currentCheckoutDraftKey);
+  const [draftHydratedKey, setDraftHydratedKey] = useState<string | null>(null);
 
   const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
 
@@ -174,54 +199,55 @@ const CheckoutPage: React.FC = () => {
     }));
   };
 
-  // Checkout draft durability: a customer mid-checkout who accidentally
-  // refreshes or loses the tab used to retype everything — on the money path,
-  // that friction is abandoned revenue. sessionStorage (never localStorage):
-  // survives refresh within the session but dies with the browser, so a
-  // shared device does not inherit the previous customer's address. Cleared
-  // on successful order.
+  // Checkout draft durability uses sessionStorage (never localStorage) with
+  // owner-scoped keys: customer A's address must never become customer B's
+  // prefill on a shared device, even if an expiry path is missed.
   useEffect(() => {
-    try {
-      const raw = window.sessionStorage.getItem(CHECKOUT_DRAFT_KEY);
-      if (!raw) return;
-      const draft = JSON.parse(raw);
-      if (draft?.billingDetails && typeof draft.billingDetails === 'object') {
-        setBillingDetails((prev) => ({ ...prev, ...draft.billingDetails }));
-      }
-    } catch {
-      // corrupted storage — start fresh, never break checkout
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const syncOwner = () => setDraftOwnerKey(currentCheckoutDraftKey());
+    window.addEventListener('auth:changed', syncOwner);
+    window.addEventListener('storage', syncOwner);
+    return () => {
+      window.removeEventListener('auth:changed', syncOwner);
+      window.removeEventListener('storage', syncOwner);
+    };
   }, []);
 
+  // sessionStorage is external untrusted state read after client hydration;
+  // resetting/restoring here is a hydration boundary, not derived render state.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
+    setBillingDetails(billingDefaultsForCurrentUser());
+    try {
+      // The first implementation used one unscoped key and could expose one
+      // customer's billing draft to the next account. Never migrate it.
+      window.sessionStorage.removeItem(CHECKOUT_DRAFT_KEY_PREFIX);
+      const raw = window.sessionStorage.getItem(draftOwnerKey);
+      if (raw) {
+        const restored = parseCheckoutDraft(raw);
+        if (restored) {
+          setBillingDetails((prev) => ({ ...prev, ...restored }));
+        }
+      }
+    } catch {
+      // corrupted or unavailable storage — start fresh, never break checkout
+    }
+    setDraftHydratedKey(draftOwnerKey);
+  }, [draftOwnerKey]);
+  /* eslint-enable react-hooks/set-state-in-effect */
+
+  useEffect(() => {
+    if (draftHydratedKey !== draftOwnerKey) return;
     try {
       const isEmpty = !billingDetails.address && !billingDetails.city && !billingDetails.phone && !billingDetails.postalCode;
       if (isEmpty) {
-        window.sessionStorage.removeItem(CHECKOUT_DRAFT_KEY);
+        window.sessionStorage.removeItem(draftOwnerKey);
       } else {
-        window.sessionStorage.setItem(CHECKOUT_DRAFT_KEY, JSON.stringify({ billingDetails }));
+        window.sessionStorage.setItem(draftOwnerKey, JSON.stringify({ version: CHECKOUT_DRAFT_VERSION, billingDetails }));
       }
     } catch {
       // quota or privacy mode — best-effort, never break input
     }
-  }, [billingDetails]);
-
-  useEffect(() => {
-    try {
-      const savedUser = JSON.parse(localStorage.getItem('user') || 'null');
-      if (!savedUser) return;
-      const parts = String(savedUser.name || '').trim().split(/\s+/).filter(Boolean);
-      setBillingDetails((prev) => ({
-        ...prev,
-        firstName: prev.firstName || parts[0] || '',
-        lastName: prev.lastName || parts.slice(1).join(' '),
-        email: prev.email || savedUser.email || ''
-      }));
-    } catch {
-      // Ignore malformed local demo data.
-    }
-  }, []);
+  }, [billingDetails, draftOwnerKey, draftHydratedKey]);
 
   useEffect(() => {
     loadData();
