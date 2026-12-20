@@ -88,7 +88,11 @@ exactly which integration is dead — check there first when something is off:
 
 - `SENDGRID_API_KEY` missing → **every email silently no-ops** (order
   confirmations, owner notifications, cancellations). The store looks fine
-  but nobody hears anything.
+  but nobody hears anything. Lifecycle scans (back-in-stock, abandoned-cart,
+  price-drop, review-requests, campaigns) pre-flight the config since
+  2026-12-20: they skip honestly and consume nothing while unconfigured, so
+  pending notifications flow the first scan after the key is set — no backlog
+  is ever burned.
 - Razorpay keys missing → online payments disappear, manual UPI/COD only.
 - `STOREFRONT_URL` wrong → sitemap and customer email links point at the
   backend domain. Must be `https://nutrinuts-store-tan.vercel.app`.
