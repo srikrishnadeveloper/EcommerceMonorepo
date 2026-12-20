@@ -15,7 +15,7 @@ const aboutUsData = {
     'What began as a passion for sourcing the healthiest snacks has grown into a trusted brand serving thousands of health-conscious families. We believe in the power of natural whole foods to fuel active, vibrant lifestyles.',
     'Our team is dedicated to handpicking only the freshest, premium-grade crops, ensuring sustainable sourcing and delivering exceptional farm-to-table goodness.'
   ],
-  storyImage: '/images/granola-bowl.png',
+  storyImage: '/images/granola-bowl.webp',
   missionTitle: 'Our Mission',
   missionText: 'Our mission is to provide high-quality, nutritious nuts and dried fruits at competitive prices while delivering an exceptional shopping experience. We are committed to health, customer satisfaction, and promoting wholesome living.',
   valuesTitle: 'Our Values',

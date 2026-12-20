@@ -125,6 +125,18 @@ NEXT redeploy lands these fixes, do exactly these things:
    SENDGRID_API_KEY + EMAIL_FROM are set; then place one small test order
    (or trigger a password reset) and confirm the email actually arrives.
 
+1.6 **Rewrite image paths to webp (one time, required after the 2026-12-20
+   image-format migration):**
+   ```
+   DATABASE="<production mongo uri>" node scripts/migrate-image-paths-to-webp.js
+   DATABASE="<production mongo uri>" node scripts/migrate-image-paths-to-webp.js --apply
+   ```
+   The filesystem images were converted png→webp (11.5 MiB → 3 MiB; the
+   production landing carried 28 MiB of hero PNGs on the money path). Product
+   and site-config records in MongoDB still reference the old .png paths —
+   they 404 without this migration. Dry-run first reports every affected
+   document; idempotent, verified digit-exact both directions.
+
 1.7 **Compress the legacy image library (one time) — two paths:**
    *Preferred (no shell access needed):* sign in as superadmin → Admin
    Management → Image Library Compression → Dry Run, review the per-image

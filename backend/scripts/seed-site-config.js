@@ -49,7 +49,7 @@ const siteConfigs = [
             subheading: '100% natural, fresh, and handpicked premium nuts delivered straight to your doorstep.',
             button: 'Shop Now',
             buttonLink: '/products',
-            image: '/images/hero-1.png',
+            image: '/images/hero-1.webp',
           },
           {
             id: 2,
@@ -57,7 +57,7 @@ const siteConfigs = [
             subheading: 'Discover our delicious selection of premium almonds, cashews, and dates to boost your daily nutrition.',
             button: 'Discover More',
             buttonLink: '/products',
-            image: '/images/hero-2.png',
+            image: '/images/hero-2.webp',
           },
           {
             id: 3,
@@ -65,7 +65,7 @@ const siteConfigs = [
             subheading: 'Explore our roasted, salted, and mixed varieties for the perfect guilt-free treat.',
             button: 'Browse Products',
             buttonLink: '/products',
-            image: '/images/hero-3.png',
+            image: '/images/hero-3.webp',
           },
         ],
       },
@@ -102,7 +102,7 @@ const siteConfigs = [
               title: "Premium Cashews W240",
               subtitle: "Raw, creamy, and large size",
               description: "Sourced from the finest orchards in Kerala, our whole cashews are the gold standard of quality.",
-              image: "/images/cashew-1.png",
+              image: "/images/cashew-1.webp",
               buttonText: "Shop Cashews",
               buttonLink: "/products",
               gradient: "from-black/60 to-black/20"
@@ -112,7 +112,7 @@ const siteConfigs = [
               title: "California Premium Almonds",
               subtitle: "Direct from the finest valley",
               description: "Rich in Vitamin E and antioxidants, these crunchy almonds make the perfect daily superfood.",
-              image: "/images/almond-1.png",
+              image: "/images/almond-1.webp",
               buttonText: "Shop Almonds",
               buttonLink: "/products",
               gradient: "from-black/60 to-black/20"

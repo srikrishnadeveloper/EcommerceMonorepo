@@ -86,7 +86,7 @@ const DEFAULT_SECTIONS = {
           title: 'Premium Cashews',
           subtitle: 'Creamy whole kernels',
           description: 'Carefully graded cashews for snacking, cooking and gifting.',
-          image: '/images/cashew-1.png',
+          image: '/images/cashew-1.webp',
           buttonText: 'Shop cashews',
           buttonLink: '/products',
           gradient: 'from-black/60 to-black/20'
@@ -96,7 +96,7 @@ const DEFAULT_SECTIONS = {
           title: 'California Almonds',
           subtitle: 'Crunchy everyday nutrition',
           description: 'Vitamin-rich almonds packed fresh for breakfast bowls and mindful snacks.',
-          image: '/images/almond-1.png',
+          image: '/images/almond-1.webp',
           buttonText: 'Shop almonds',
           buttonLink: '/products',
           gradient: 'from-black/60 to-black/20'
@@ -126,7 +126,7 @@ const DEFAULT_SECTIONS = {
         subheading: 'Handpicked almonds, cashews, pistachios and dates packed fresh for everyday nutrition.',
         button: 'Shop the collection',
         buttonLink: '/products',
-        image: '/images/hero-1.png',
+        image: '/images/hero-1.webp',
         textColor: '#241812'
       },
       {
@@ -135,7 +135,7 @@ const DEFAULT_SECTIONS = {
         subheading: 'Medjool and Ajwa dates with no added sugar — a cleaner pantry staple for busy days.',
         button: 'Explore dates',
         buttonLink: '/products',
-        image: '/images/hero-5.png',
+        image: '/images/hero-5.webp',
         textColor: '#241812'
       },
       {
@@ -144,7 +144,7 @@ const DEFAULT_SECTIONS = {
         subheading: 'Roasted, glazed and mixed dry-fruit blends for mindful snacking at home or work.',
         button: 'Browse snacks',
         buttonLink: '/products',
-        image: '/images/hero-4.png',
+        image: '/images/hero-4.webp',
         textColor: '#241812'
       }
     ]

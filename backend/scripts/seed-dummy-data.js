@@ -74,7 +74,7 @@ const getProducts = (categoryMap) => [
     originalPrice: 799,
     category: 'Almonds',
     categoryId: categoryMap['Almonds'],
-    images: ['/images/almond-1.png'],
+    images: ['/images/almond-1.webp'],
     colors: [],
     sizes: [
       { name: '250g', price: 599 },
@@ -101,7 +101,7 @@ const getProducts = (categoryMap) => [
     originalPrice: 1599,
     category: 'Almonds',
     categoryId: categoryMap['Almonds'],
-    images: ['/images/almond-2.png'],
+    images: ['/images/almond-2.webp'],
     colors: [],
     sizes: [
       { name: '250g', price: 1299 },
@@ -127,7 +127,7 @@ const getProducts = (categoryMap) => [
     originalPrice: 849,
     category: 'Almonds',
     categoryId: categoryMap['Almonds'],
-    images: ['/images/almond-3.png'],
+    images: ['/images/almond-3.webp'],
     colors: [],
     sizes: [
       { name: '200g', price: 649 },
@@ -154,7 +154,7 @@ const getProducts = (categoryMap) => [
     originalPrice: 549,
     category: 'Almonds',
     categoryId: categoryMap['Almonds'],
-    images: ['/images/almond-4.png'],
+    images: ['/images/almond-4.webp'],
     colors: [],
     sizes: [
       { name: '200g', price: 449 },
@@ -180,7 +180,7 @@ const getProducts = (categoryMap) => [
     originalPrice: 1099,
     category: 'Almonds',
     categoryId: categoryMap['Almonds'],
-    images: ['/images/almond-5.png'],
+    images: ['/images/almond-5.webp'],
     colors: [],
     sizes: [
       { name: '250g', price: 899 },
@@ -208,7 +208,7 @@ const getProducts = (categoryMap) => [
     originalPrice: 949,
     category: 'Cashews',
     categoryId: categoryMap['Cashews'],
-    images: ['/images/cashew-1.png'],
+    images: ['/images/cashew-1.webp'],
     colors: [],
     sizes: [
       { name: '250g', price: 749 },
@@ -235,7 +235,7 @@ const getProducts = (categoryMap) => [
     originalPrice: 849,
     category: 'Cashews',
     categoryId: categoryMap['Cashews'],
-    images: ['/images/cashew-2.png'],
+    images: ['/images/cashew-2.webp'],
     colors: [],
     sizes: [
       { name: '200g', price: 699 },
@@ -261,7 +261,7 @@ const getProducts = (categoryMap) => [
     originalPrice: 699,
     category: 'Cashews',
     categoryId: categoryMap['Cashews'],
-    images: ['/images/cashew-3.png'],
+    images: ['/images/cashew-3.webp'],
     colors: [],
     sizes: [
       { name: '250g', price: 549 },
@@ -288,7 +288,7 @@ const getProducts = (categoryMap) => [
     originalPrice: 999,
     category: 'Cashews',
     categoryId: categoryMap['Cashews'],
-    images: ['/images/cashew-4.png'],
+    images: ['/images/cashew-4.webp'],
     colors: [],
     sizes: [
       { name: '200g', price: 799 },
@@ -316,7 +316,7 @@ const getProducts = (categoryMap) => [
     originalPrice: 1199,
     category: 'Pistachios',
     categoryId: categoryMap['Pistachios'],
-    images: ['/images/pistachio-1.png'],
+    images: ['/images/pistachio-1.webp'],
     colors: [],
     sizes: [
       { name: '250g', price: 899 },
@@ -342,7 +342,7 @@ const getProducts = (categoryMap) => [
     originalPrice: 1049,
     category: 'Pistachios',
     categoryId: categoryMap['Pistachios'],
-    images: ['/images/pistachio-2.png'],
+    images: ['/images/pistachio-2.webp'],
     colors: [],
     sizes: [
       { name: '200g', price: 849 },
@@ -368,7 +368,7 @@ const getProducts = (categoryMap) => [
     originalPrice: 1499,
     category: 'Pistachios',
     categoryId: categoryMap['Pistachios'],
-    images: ['/images/pistachio-3.png'],
+    images: ['/images/pistachio-3.webp'],
     colors: [],
     sizes: [
       { name: '100g', price: 1199 },
@@ -396,7 +396,7 @@ const getProducts = (categoryMap) => [
     originalPrice: 899,
     category: 'Dates',
     categoryId: categoryMap['Dates'],
-    images: ['/images/dates-1.png'],
+    images: ['/images/dates-1.webp'],
     colors: [],
     sizes: [
       { name: '250g', price: 699 },
@@ -423,7 +423,7 @@ const getProducts = (categoryMap) => [
     originalPrice: 1899,
     category: 'Dates',
     categoryId: categoryMap['Dates'],
-    images: ['/images/dates-2.png'],
+    images: ['/images/dates-2.webp'],
     colors: [],
     sizes: [
       { name: '250g', price: 1499 },
@@ -451,7 +451,7 @@ const getProducts = (categoryMap) => [
     originalPrice: 999,
     category: 'Mixed & Bowls',
     categoryId: categoryMap['Mixed & Bowls'],
-    images: ['/images/granola-bowl.png'],
+    images: ['/images/granola-bowl.webp'],
     colors: [],
     sizes: [
       { name: '250g', price: 799 },
@@ -478,7 +478,7 @@ const getProducts = (categoryMap) => [
     originalPrice: 249,
     category: 'Mixed & Bowls',
     categoryId: categoryMap['Mixed & Bowls'],
-    images: ['/images/peanuts-bowl.png'],
+    images: ['/images/peanuts-bowl.webp'],
     colors: [],
     sizes: [
       { name: '200g', price: 199 },
@@ -505,7 +505,7 @@ const getProducts = (categoryMap) => [
     originalPrice: 499,
     category: 'Mixed & Bowls',
     categoryId: categoryMap['Mixed & Bowls'],
-    images: ['/images/kiwi-bowl.png'],
+    images: ['/images/kiwi-bowl.webp'],
     colors: [],
     sizes: [
       { name: '100g', price: 399 },
