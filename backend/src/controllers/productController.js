@@ -13,6 +13,15 @@ const getActiveCategoryIds = async () => {
   return activeCategories.map(cat => cat._id);
 };
 
+// Admin write APIs historically accepted exact category names, while public
+// category resources expose slugs. Preserve exact-name precedence for backward
+// compatibility, then fall back to slug so either public identifier is honest.
+const findCategoryByNameOrSlug = async (category) => {
+  const byName = await Category.findOne({ name: category });
+  if (byName) return byName;
+  return Category.findOne({ slug: category });
+};
+
 // @desc    Get all products with optional filtering and pagination
 // @route   GET /api/products
 // @access  Public
@@ -671,8 +680,9 @@ const createProduct = async (req, res) => {
       productData.category = categoryExists.name;
       productData.categoryId = categoryId;
     } else if (category) {
-      // If only category name is provided, find the category
-      const categoryDoc = await Category.findOne({ name: category });
+      // If only a category identifier is provided, accept exact name first
+      // and public slug second; store the canonical name either way.
+      const categoryDoc = await findCategoryByNameOrSlug(category);
       if (!categoryDoc) {
         return res.status(400).json({
           success: false,
@@ -680,7 +690,7 @@ const createProduct = async (req, res) => {
         });
       }
 
-      productData.category = category;
+      productData.category = categoryDoc.name;
       productData.categoryId = categoryDoc._id;
     } else {
       return res.status(400).json({
@@ -745,7 +755,7 @@ const updateProduct = async (req, res) => {
       updateData.category = categoryExists.name;
       updateData.categoryId = categoryId;
     } else if (category) {
-      const categoryDoc = await Category.findOne({ name: category });
+      const categoryDoc = await findCategoryByNameOrSlug(category);
       if (!categoryDoc) {
         return res.status(400).json({
           success: false,
@@ -753,7 +763,7 @@ const updateProduct = async (req, res) => {
         });
       }
 
-      updateData.category = category;
+      updateData.category = categoryDoc.name;
       updateData.categoryId = categoryDoc._id;
     }
 
@@ -921,5 +931,6 @@ module.exports = {
   createProduct,
   updateProduct,
   deleteProduct,
-  updateProductStatus
+  updateProductStatus,
+  _findCategoryByNameOrSlug: findCategoryByNameOrSlug
 };
