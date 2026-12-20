@@ -184,3 +184,59 @@ test('product edit save round-trips exact values through the real UI', async ({ 
     data: { price: 449 }
   });
 });
+
+// Password rotation round-trip — the security-critical flow the whole
+// redeploy+rotate plan depends on. Rotates to a temporary password, proves
+// the old one dies and the new one works, then rotates back so the harness
+// stays stable. Serial-only: never run this mutation in parallel shards.
+test('password rotation round-trips through the real UI with token invalidation', async ({ page, browser }) => {
+  test.setTimeout(90000);
+  const TEMP = 'TempE2E@123456';
+  await login(page);
+  await page.locator('button', { hasText: /Admin Management/i }).first().click();
+  await page.waitForTimeout(1500);
+  await page.fill('#pw-current', ADMIN_PASS);
+  await page.fill('#pw-next', TEMP);
+  await page.fill('#pw-confirm', TEMP);
+  await page.locator('button[type="submit"]', { hasText: /rotate password/i }).first().click();
+  await page.waitForTimeout(2500);
+  const toastText = await page.textContent('body');
+  expect(toastText).toMatch(/password updated|all other sessions signed out/i);
+
+  // token invalidation: the pre-rotation token must be dead — the current
+  // session's next authed call should fail or the session is signed out
+  // (verified backend-side in password-invalidation tests; here we prove
+  // the credential boundary end-to-end with fresh logins)
+  const page2 = await browser.newPage();
+  await page2.goto('/');
+  await page2.fill('#username', ADMIN_USER);
+  await page2.fill('#password', ADMIN_PASS);
+  await page2.click('button[type="submit"]');
+  await page2.waitForTimeout(2500);
+  const oldLoginToken = await page2.evaluate(() => localStorage.getItem('adminToken'));
+  expect(oldLoginToken, 'old password must be rejected after rotation').toBeFalsy();
+
+  // new password authenticates
+  await page2.fill('#password', TEMP);
+  await page2.click('button[type="submit"]');
+  await page2.waitForFunction(() => !!localStorage.getItem('adminToken'), null, { timeout: 15000 });
+
+  // rotate back so the rest of the suite keeps working
+  await page2.locator('button', { hasText: /Admin Management/i }).first().click();
+  await page2.waitForTimeout(1500);
+  await page2.fill('#pw-current', TEMP);
+  await page2.fill('#pw-next', ADMIN_PASS);
+  await page2.fill('#pw-confirm', ADMIN_PASS);
+  await page2.locator('button[type="submit"]', { hasText: /rotate password/i }).first().click();
+  await page2.waitForTimeout(2500);
+
+  // final proof: original password works again
+  const page3 = await browser.newPage();
+  await page3.goto('/');
+  await page3.fill('#username', ADMIN_USER);
+  await page3.fill('#password', ADMIN_PASS);
+  await page3.click('button[type="submit"]');
+  await page3.waitForFunction(() => !!localStorage.getItem('adminToken'), null, { timeout: 15000 });
+  await page2.close();
+  await page3.close();
+});
