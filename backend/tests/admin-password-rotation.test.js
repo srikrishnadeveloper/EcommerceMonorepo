@@ -15,8 +15,11 @@ const ADMIN_USER = 'rotation-test-admin';
 const ORIGINAL_PASS = 'OriginalPass123!';
 
 before(async () => {
-  const uri = process.env.DATABASE || 'mongodb://localhost:27017/ecommerce_ci';
-  await mongoose.connect(uri);
+  // Same skip convention as every live pin in this suite: the early CI
+  // unit-test run has neither server nor DATABASE env — only the late
+  // fixture-seeded run executes these. Hard failure there, not a silent pass.
+  if (!process.env.DATABASE) return;
+  await mongoose.connect(process.env.DATABASE);
   const Admin = require('../src/models/Admin');
   await Admin.deleteMany({ username: ADMIN_USER });
   await Admin.create({
@@ -32,6 +35,7 @@ before(async () => {
 });
 
 after(async () => {
+  if (!process.env.DATABASE) return;
   const Admin = require('../src/models/Admin');
   await Admin.deleteMany({ username: ADMIN_USER });
   await mongoose.disconnect();
@@ -46,7 +50,8 @@ async function login(password) {
   return res;
 }
 
-test('rotation invalidates pre-rotation tokens and admits the new password', async () => {
+test('rotation invalidates pre-rotation tokens and admits the new password', async (t) => {
+  if (!process.env.DATABASE) return;
   // 1. login with original password
   const loginRes = await login(ORIGINAL_PASS);
   assert.strictEqual(loginRes.status, 200, 'original login should succeed');
