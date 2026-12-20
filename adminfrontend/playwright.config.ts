@@ -7,6 +7,10 @@ import { defineConfig } from '@playwright/test';
 export default defineConfig({
   testDir: './e2e',
   timeout: 45_000,
+  // The harness uses one mutable admin account and the password-rotation spec
+  // intentionally invalidates sessions. Parallel workers make independent
+  // specs flaky even when every product behavior is correct.
+  workers: 1,
   retries: process.env.CI ? 1 : 0,
   use: {
     baseURL: process.env.ADMIN_E2E_BASE_URL || 'http://localhost:8091',

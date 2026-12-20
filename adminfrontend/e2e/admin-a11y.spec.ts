@@ -15,6 +15,9 @@ const axeSource = readFileSync(
 const ADMIN_PAGES = ['#analytics', '#products', '#orders', '#customers', '#payments', '#coupons', '#categories', '#reviews', '#bulk-email', '#export', '#images', '#admin-management', '#about-page', '#settings'];
 
 test('admin hub has zero serious/critical/heading/region violations on every page', async ({ page }) => {
+  // Fourteen real operator surfaces each get navigation settle time plus an
+  // axe pass; the shared 45s default is below that honest serial budget.
+  test.setTimeout(120_000);
   await page.goto('/');
   await page.fill('input[name="username"], input[type="text"]', 'uitest-admin');
   await page.fill('input[type="password"]', 'UiTest@12345');
