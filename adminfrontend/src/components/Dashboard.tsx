@@ -392,6 +392,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
             size="sm"
             className="lg:hidden text-foreground hover:bg-muted"
             onClick={() => setSidebarOpen(false)}
+            aria-label="Close navigation menu"
           >
             <X className="h-5 w-5" />
           </Button>
@@ -553,6 +554,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                 size="sm"
                 className="lg:hidden text-foreground hover:bg-muted"
                 onClick={() => setSidebarOpen(true)}
+                aria-label="Open navigation menu"
               >
                 <Menu className="h-5 w-5" />
               </Button>
