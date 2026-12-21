@@ -45,14 +45,4 @@ The repo is a Render Blueprint — redeploy from scratch:
 - `NODE_ENV` must stay `production` on Render: the backend refuses demo mode and picks strict CORS/CSP based on it.
 - Never commit `.env` — the blueprint marks secrets `sync: false` deliberately.
 - Vercel git integration for the storefront projects is currently disconnected (deploys must be triggered via the Vercel dashboard or API). Reconnecting is a dashboard-only action: Project Settings → Git → Connect.
-- Product social-sharing meta is injected client-side (rendering crawlers like Google see correct product cards). Non-rendering crawlers — WhatsApp, Telegram, Slack link expansion — still receive the generic store card from the static `index.html`, because no server-side meta injection exists for `/product/*` routes. The backend half now exists: `GET /og-product/:id` renders crawler-targeted HTML with correct product og/twitter meta, enforces catalog visibility, and redirects humans through to the SPA. To complete it AFTER the backend catch-up deploy is live, add to `frontend/vercel.json` before the SPA fallback:
-
-```json
-{
-  "source": "/product/:id",
-  "has": [{ "type": "header", "key": "user-agent", "value": ".*(WhatsApp|TelegramBot|Slackbot|facebookexternalhit|Twitterbot|LinkedInBot).*" }],
-  "destination": "https://backend-ghv0.onrender.com/og-product/:id"
-}
-```
-
-Do not ship the rewrite before the backend deploy — crawler requests would hit a route that does not exist yet, which is worse than the generic card.
+- Product social-sharing meta is injected client-side (rendering crawlers like Google see correct product cards). For non-rendering crawlers — WhatsApp, Telegram, Slack link expansion — `frontend/api/product-og.js` is a **Vercel serverless function** that renders correct product og/twitter meta server-side: `frontend/vercel.json` rewrites bot user-agents on `/product/:id` to it (schema-validated against `openapi.vercel.sh/vercel.json`; first-match-in-order routing means it does not recurse into the `/api/*` backend proxy). Because the function deploys WITH the frontend and reads the public product API, this path has **no dependency on the Render catch-up deploy** — it goes live with the next frontend deployment. The backend route `GET /og-product/:id` remains available as an alternative implementation (useful if the frontend ever moves off Vercel); if it is preferred instead, point the rewrite's destination at `https://backend-ghv0.onrender.com/og-product/:id` — but only after the backend catch-up deploy is live, since crawler requests hitting a nonexistent route are worse than the generic card.
