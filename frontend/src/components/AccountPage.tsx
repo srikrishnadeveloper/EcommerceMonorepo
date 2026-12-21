@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import addressService from '../services/addressService';
 import { Address, AddressFormData } from '../types/Address';
@@ -253,6 +253,9 @@ const AccountPage = () => {
     }
   };
 
+  const addressSubmittingRef = useRef(false);
+  const accountSubmittingRef = useRef(false);
+
   const handleAddressSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -262,6 +265,11 @@ const AccountPage = () => {
       return;
     }
     
+    // Synchronous double-submit latch — see CheckoutPage for the full
+    // rationale; placed after validation so failure does not strand it.
+    if (addressSubmittingRef.current) return;
+    addressSubmittingRef.current = true;
+
     setAddressLoading(true);
     try {
       if (editingAddress) {
@@ -275,6 +283,7 @@ const AccountPage = () => {
     } catch (error: any) {
       showToast(error.message || 'Failed to save address', 'error');
     } finally {
+      addressSubmittingRef.current = false;
       setAddressLoading(false);
     }
   };
@@ -335,6 +344,8 @@ const AccountPage = () => {
 
   const handleAccountSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (accountSubmittingRef.current) return;
+    accountSubmittingRef.current = true;
     setAccountSaving(true);
     
     try {
@@ -361,6 +372,7 @@ const AccountPage = () => {
       if (accountForm.currentPassword && accountForm.newPassword) {
         if (accountForm.newPassword !== accountForm.confirmPassword) {
           showToast('New passwords do not match', 'error');
+          accountSubmittingRef.current = false;
           setAccountSaving(false);
           return;
         }
@@ -401,6 +413,7 @@ const AccountPage = () => {
     } catch (error: any) {
       showToast(error.message || 'Failed to save changes', 'error');
     } finally {
+      accountSubmittingRef.current = false;
       setAccountSaving(false);
     }
   };
