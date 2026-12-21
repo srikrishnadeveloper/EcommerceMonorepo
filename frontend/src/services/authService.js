@@ -17,7 +17,11 @@ const clearAuthStorage = () => {
   clearCheckoutDraft();
 };
 
-const parseJwtPayload = (token) => {
+// Exported for oracle tests: these two functions are the ONLY thing deciding
+// whether the storefront sends a token — a regression either strands users in
+// mysterious 401 loops (valid token rejected) or leaks dead tokens onto every
+// request (expired accepted). Contracts pinned in __tests__/authService.test.ts.
+export const parseJwtPayload = (token) => {
   try {
     const parts = token.split('.');
     if (parts.length !== 3) return null;
@@ -29,7 +33,7 @@ const parseJwtPayload = (token) => {
   }
 };
 
-const isTokenValid = (token) => {
+export const isTokenValid = (token) => {
   if (!token || typeof token !== 'string') return false;
   const payload = parseJwtPayload(token);
   if (!payload) return false;
