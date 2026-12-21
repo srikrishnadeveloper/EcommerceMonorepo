@@ -373,7 +373,14 @@ const ProductDetailPage: React.FC = () => {
   }, [relatedProducts.length, isCarouselEnabled]);
 
   const handleQuantityChange = (change: number): void => {
-    setQuantity(Math.max(1, quantity + change));
+    // Cap the stepper at the available stock when inventory is tracked and
+    // backorders are off — without the cap, stepping past availability just
+    // dead-ends in a disabled buy button. Untracked products and
+    // backorder-allowed products stay uncapped by design.
+    const cap = selectedAvailableQuantity !== null && currentProduct?.allowBackorder !== true
+      ? Math.max(1, selectedAvailableQuantity)
+      : Number.POSITIVE_INFINITY;
+    setQuantity(Math.min(cap, Math.max(1, quantity + change)));
   };
 
   const handleNotifyMe = async () => {
