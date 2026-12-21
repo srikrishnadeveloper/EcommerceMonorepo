@@ -28,6 +28,9 @@ describe('storefront social-preview evidence', () => {
   it('references the canonical absolute OG asset for large-card crawlers', () => {
     const html = readFileSync(join(__dirname, '../../../index.html'), 'utf8');
     expect(html).toContain('og:image" content="https://nutrinuts-store-tan.vercel.app/og-image.webp"');
+    expect(html).toContain('og:image:width" content="1200"');
+    expect(html).toContain('og:image:height" content="630"');
     expect(html).toContain('twitter:card" content="summary_large_image"');
+    expect(html).toContain('twitter:image" content="https://nutrinuts-store-tan.vercel.app/og-image.webp"');
   });
 });
