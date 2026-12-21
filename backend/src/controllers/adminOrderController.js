@@ -923,8 +923,10 @@ const getOrderAnalytics = async (req, res) => {
 
     // Keep analytics in MongoDB aggregation instead of hydrating unbounded order
     // history into the API process.
-    const last7StartDate = new Date(now.getTime() - 6 * 24 * 60 * 60 * 1000);
-    last7StartDate.setHours(0, 0, 0, 0);
+    // The trend groups by owner-local (IST) day below — the window must start
+    // at the owner-local midnight 6 owner-days back, not the server-local one,
+    // or the first bucket is silently partial (missing the early IST morning).
+    const last7StartDate = ownerLocalDayRangeUtc(ownerLocalDaysAgo(now, 6)).start;
     const totalAmount = { $sum: { $ifNull: ['$total', 0] } };
     // Collected revenue — money actually received (paymentStatus 'paid').
     // Order value and collected revenue are different truths: manual-UPI orders
