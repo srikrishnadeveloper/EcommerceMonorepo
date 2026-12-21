@@ -1,5 +1,5 @@
 import { escapeCsvCell } from '../utils/csv';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '../components/ui/button';
 import OrderDetailModal from '../components/modals/OrderDetailModal';
 import toast from 'react-hot-toast';
@@ -336,6 +336,17 @@ const OrderManagement: React.FC = () => {
   };
 
   // Bulk update order status
+  // In-flight mutation registry — money-adjacent order mutations must not
+  // double-fire from rapid clicks. Keyed per operation+order so legitimate
+  // operations on DIFFERENT orders are never blocked.
+  const inFlightRef = useRef(new Set<string>());
+  const beginMutation = (key: string): boolean => {
+    if (inFlightRef.current.has(key)) return false;
+    inFlightRef.current.add(key);
+    return true;
+  };
+  const endMutation = (key: string) => { inFlightRef.current.delete(key); };
+
   const handleBulkStatusUpdate = async () => {
     if (!bulkStatus) {
       toast.error('Please select a status');
@@ -346,6 +357,8 @@ const OrderManagement: React.FC = () => {
       toast.error('Please select orders to update');
       return;
     }
+
+    if (!beginMutation('bulk-status')) return;
 
     try {
       const response = await authFetch(`/admin/orders/bulk/status`, {
@@ -370,11 +383,14 @@ const OrderManagement: React.FC = () => {
     } catch (error) {
       console.error('Bulk update error:', error);
       toast.error(error.message || 'Failed to update orders');
+    } finally {
+      endMutation('bulk-status');
     }
   };
 
   // Quick status update for single order
   const handleQuickStatusUpdate = async (orderId: string, newStatus: string) => {
+    if (!beginMutation(`status-${orderId}`)) return;
     try {
       const response = await authFetch(`/admin/orders/${orderId}/status`, {
         method: 'PATCH',
@@ -394,11 +410,14 @@ const OrderManagement: React.FC = () => {
     } catch (error) {
       console.error('Quick status update error:', error);
       toast.error(error.message || 'Failed to update order status');
+    } finally {
+      endMutation(`status-${orderId}`);
     }
   };
 
   // Quick payment status update
   const handleQuickPaymentUpdate = async (orderId: string, newPaymentStatus: string) => {
+    if (!beginMutation(`payment-${orderId}`)) return;
     try {
       const response = await authFetch(`/admin/orders/${orderId}/payment`, {
         method: 'PATCH',
@@ -418,11 +437,14 @@ const OrderManagement: React.FC = () => {
     } catch (error) {
       console.error('Quick payment update error:', error);
       toast.error(error.message || 'Failed to update payment status');
+    } finally {
+      endMutation(`payment-${orderId}`);
     }
   };
 
   // Handle return request response
   const handleReturnResponse = async (orderId: string, status: 'approved' | 'rejected') => {
+    if (!beginMutation(`return-${orderId}`)) return;
     try {
       const response = await authFetch(`/admin/orders/${orderId}/return`, {
         method: 'PATCH',
@@ -439,6 +461,8 @@ const OrderManagement: React.FC = () => {
     } catch (error) {
       console.error('Return response error:', error);
       toast.error(error.message || 'Failed to respond to return request');
+    } finally {
+      endMutation(`return-${orderId}`);
     }
   };
 
