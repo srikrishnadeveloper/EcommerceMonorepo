@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import type { Category } from '../../types/index';
 import { useDialogA11y } from '../../hooks/useDialogA11y';
 
@@ -107,12 +107,20 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
     return Object.keys(newErrors).length === 0;
   };
 
+  // Synchronous double-submit latch — useState flushes asynchronously, so two
+  // rapid clicks both pass a state-only check before `disabled` reaches the DOM.
+  // Placed AFTER validation so a failed validation does not strand the latch.
+  const submittingRef = useRef(false);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!validateForm()) {
       return;
     }
+
+    if (submittingRef.current) return;
+    submittingRef.current = true;
 
     setIsSubmitting(true);
     try {
@@ -121,6 +129,7 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
     } catch (error) {
       console.error('Error saving category:', error);
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };

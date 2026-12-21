@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { productsAPI, categoriesAPI, ensureApiBase, authFetch } from '../services/api';
 import { getImageUrl } from '../utils/imageUrl';
 import { Button } from './ui/button';
@@ -189,7 +189,14 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
     setIsViewModalOpen(true);
   };
 
+  // Synchronous double-submit latch — the ProductModal save button is never
+  // disabled, so a rapid double-click otherwise creates duplicate products.
+  // useState flushes asynchronously; only a ref flips before the second click.
+  const savingProductRef = useRef(false);
+
   const handleSaveProduct = async (updatedProduct: Product) => {
+    if (savingProductRef.current) return;
+    savingProductRef.current = true;
     try {
       setIsLoading(true);
       
@@ -257,6 +264,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       
       toast.error(errorMessage);
     } finally {
+      savingProductRef.current = false;
       setIsLoading(false);
     }
   };
