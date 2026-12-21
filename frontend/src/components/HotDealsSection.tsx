@@ -419,7 +419,15 @@ const HotDealsSection: React.FC = () => {
 
   if (!products.length) return null; // Don't show section if no deals
 
-  const hotDealsSection = homepage?.hotDealsSection || { title: 'Hot Deals', subtitle: '', viewAllText: 'View All', viewAllLink: '/products' };
+  const rawDealsSection = homepage?.hotDealsSection || { title: 'Hot Deals', subtitle: '', viewAllText: 'View All', viewAllLink: '/products' };
+  // CMS empty strings must not defeat the fallback: an empty title renders
+  // an empty h2 (accessibility violation + meaningless landmark).
+  const hotDealsSection = {
+    ...rawDealsSection,
+    title: rawDealsSection.title?.trim() || 'Hot Deals',
+    viewAllText: rawDealsSection.viewAllText?.trim() || 'View All',
+    viewAllLink: rawDealsSection.viewAllLink?.trim() || '/products',
+  };
 
   return (
     <section className="py-2 sm:py-10 md:py-12 lg:py-16 bg-white" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
