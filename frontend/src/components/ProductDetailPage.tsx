@@ -1192,17 +1192,22 @@ const ProductDetailPage: React.FC = () => {
                 {/* Carousel Dots */}
                 {relatedProducts.length > 2 && (
                   <div className="flex justify-center gap-1.5 mt-4">
-                    {relatedProducts.slice(0, 6).map((_, idx) => (
-                      <button
-                        key={idx}
-                        onClick={() => setCarouselIndex(idx)}
-                        className={`transition-all duration-300 rounded-full ${
-                          carouselIndex % relatedProducts.length === idx 
-                            ? 'w-5 h-1.5 bg-black' 
-                            : 'w-1.5 h-1.5 bg-gray-300 hover:bg-gray-400'
-                        }`}
-                      />
-                    ))}
+                    {relatedProducts.slice(0, 6).map((_, idx) => {
+                      const isActive = carouselIndex % relatedProducts.length === idx;
+                      return (
+                        <button
+                          key={idx}
+                          onClick={() => setCarouselIndex(idx)}
+                          aria-label={`Related products slide ${idx + 1}`}
+                          aria-current={isActive ? 'true' : undefined}
+                          className={`relative transition-all duration-300 rounded-full before:absolute before:-inset-2.5 before:content-[''] ${
+                            isActive
+                              ? 'w-5 h-1.5 bg-black'
+                              : 'w-1.5 h-1.5 bg-gray-300 hover:bg-gray-400'
+                          }`}
+                        />
+                      );
+                    })}
                   </div>
                 )}
               </div>
