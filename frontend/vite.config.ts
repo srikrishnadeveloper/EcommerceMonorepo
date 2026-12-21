@@ -13,7 +13,9 @@ function buildCommit() {
     // to catch uncommitted LOCAL builds masquerading as exact commits.
     if (process.env.VERCEL) return sha
     const raw = execSync('git status --porcelain', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
-    const dirty = raw.split('\n').filter((l) => l && !l.includes('.timestamp-')).join('\n').trim()
+    // vite drops a timestamped temp bundle next to TypeScript configs while
+    // evaluating them — that artifact is the build itself, not user dirt.
+    const dirty = raw.split('\n').filter((l) => l && !/vite\.config\.[cm]?[jt]s\.timestamp-/.test(l)).join('\n').trim()
     return dirty ? `${sha}-dirty` : sha
   } catch {
     return 'unknown'
