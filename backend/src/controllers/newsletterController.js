@@ -2,6 +2,17 @@ const NewsletterSubscription = require('../models/NewsletterSubscription');
 const { isValidEmail } = require('../utils/inputValidation');
 const { notifyOwner } = require('../utils/ownerNotify');
 
+let newsletterIndexesReady = null;
+const ensureNewsletterIndexes = () => {
+  if (!newsletterIndexesReady) {
+    newsletterIndexesReady = NewsletterSubscription.init().catch(error => {
+      newsletterIndexesReady = null;
+      throw error;
+    });
+  }
+  return newsletterIndexesReady;
+};
+
 // Public newsletter signup. The previous frontend simulated success with a
 // timer — subscribers believed they were on the list while their emails
 // vanished. This endpoint actually captures them and tells the owner.
@@ -11,8 +22,19 @@ exports.subscribe = async (req, res) => {
     if (!email || !isValidEmail(email)) {
       return res.status(400).json({ success: false, message: 'Please provide a valid email address' });
     }
+    // Wait for the unique index before writing: Mongoose builds schema indexes
+    // asynchronously, so a create-only path can otherwise accept a sequential
+    // duplicate during the startup/index-build window. The upsert then makes
+    // the retry itself atomic instead of read-then-write.
+    await ensureNewsletterIndexes();
+    let created = false;
     try {
-      await NewsletterSubscription.create({ email });
+      const result = await NewsletterSubscription.updateOne(
+        { email },
+        { $setOnInsert: { email, source: 'footer', subscribedAt: new Date() } },
+        { upsert: true }
+      );
+      created = Boolean(result.upsertedId || result.upsertedCount);
     } catch (err) {
       // Duplicate key — already subscribed. Telling the truth either way;
       // the response is identical so the endpoint cannot be used to enumerate
@@ -21,6 +43,9 @@ exports.subscribe = async (req, res) => {
         return res.status(200).json({ success: true, message: 'You are already subscribed — watch your inbox!' });
       }
       throw err;
+    }
+    if (!created) {
+      return res.status(200).json({ success: true, message: 'You are already subscribed — watch your inbox!' });
     }
     try {
       notifyOwner({

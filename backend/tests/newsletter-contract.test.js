@@ -85,3 +85,26 @@ test('newsletter subscribe normalizes case and whitespace before dedupe', async 
     await mongoose.disconnect();
   }
 });
+
+test('newsletter concurrent duplicate signups collapse to one row', async () => {
+  const mongoose = require('mongoose');
+  await mongoose.connect(process.env.DATABASE || 'mongodb://localhost:27017/ecommerce_ci');
+  try {
+    const NewsletterSubscription = require('../src/models/NewsletterSubscription');
+    const { subscribe } = require('../src/controllers/newsletterController');
+    const email = `oracle-concurrent-${Date.now()}@example.com`;
+    try {
+      const responses = await Promise.all(Array.from({ length: 5 }, () => {
+        const res = mockRes();
+        return subscribe({ body: { email } }, res).then(() => res);
+      }));
+      assert.ok(responses.every(res => res.body?.success === true), 'every concurrent duplicate must report success');
+      const count = await NewsletterSubscription.countDocuments({ email });
+      assert.equal(count, 1, 'concurrent duplicate signups must write exactly one row');
+    } finally {
+      await NewsletterSubscription.deleteMany({ email });
+    }
+  } finally {
+    await mongoose.disconnect();
+  }
+});
