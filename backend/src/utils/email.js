@@ -1,4 +1,5 @@
 const sgMail = require('@sendgrid/mail');
+const { withTimeout, GATEWAY_TIMEOUT_MS } = require('./withTimeout');
 
 // Initialize SendGrid with API key
 if (process.env.SENDGRID_API_KEY) {
@@ -23,7 +24,7 @@ const sendEmail = async options => {
       html: options.html
     };
 
-    const response = await sgMail.send(msg);
+    const response = await withTimeout(sgMail.send(msg), GATEWAY_TIMEOUT_MS, 'SendGrid send');
     console.log('Email sent successfully via SendGrid:', response[0].statusCode);
     return { success: true, messageId: response[0].headers['x-message-id'] };
   } catch (error) {

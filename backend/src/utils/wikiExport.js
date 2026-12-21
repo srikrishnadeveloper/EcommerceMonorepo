@@ -4,6 +4,8 @@
  * customer names, emails, addresses, or phone numbers.
  */
 
+const { withTimeout, GATEWAY_TIMEOUT_MS } = require('./withTimeout');
+
 const GITHUB_API = 'https://api.github.com';
 const { ownerLocalDateString } = require('./localDate');
 
@@ -121,7 +123,7 @@ async function writeWikiMarkdownToGitHub(markdown, dateIso) {
   };
 
   let sha;
-  const existing = await fetch(`${GITHUB_API}/repos/${repo}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`, { headers });
+  const existing = await withTimeout(fetch(`${GITHUB_API}/repos/${repo}/contents/${encodedPath}?ref=${encodeURIComponent(branch)}`, { headers }), GATEWAY_TIMEOUT_MS, 'GitHub contents read');
   if (existing.ok) {
     const json = await existing.json();
     if (typeof json?.sha === 'string') sha = json.sha;
@@ -136,11 +138,11 @@ async function writeWikiMarkdownToGitHub(markdown, dateIso) {
   };
   if (sha) body.sha = sha;
 
-  const write = await fetch(`${GITHUB_API}/repos/${repo}/contents/${encodedPath}`, {
+  const write = await withTimeout(fetch(`${GITHUB_API}/repos/${repo}/contents/${encodedPath}`, {
     method: 'PUT',
     headers,
     body: JSON.stringify(body),
-  });
+  }), GATEWAY_TIMEOUT_MS, 'GitHub contents write');
   if (!write.ok) throw await githubError(write);
   const json = await write.json();
   return {
