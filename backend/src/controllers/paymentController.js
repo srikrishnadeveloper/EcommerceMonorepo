@@ -688,6 +688,11 @@ const findGatewayOrderByReceipt = async order => {
   throw controlledGatewayError('An existing payment gateway order conflicts with this order and requires manual reconciliation', 409);
 };
 
+const isDuplicateOrderReceiptError = error => {
+  const text = `${error?.error?.description || ''} ${error?.message || ''}`;
+  return /same\s+receipt|receipt[^.]*already been created|receipt.*idempotency key/i.test(text);
+};
+
 const reusableGatewayOrder = (gatewayOrder, order, expectedId = null) => gatewayOrder &&
   (!expectedId || gatewayOrder.id === expectedId) &&
   Number(gatewayOrder.amount) === toSubUnit(order.total) &&
@@ -799,10 +804,12 @@ const createRazorpayOrderForRequest = async (req, res) => {
       return res.status(409).json({ success: false, message: 'A Razorpay payment attempt is already associated with this order' });
     }
 
-    // Receipt lookup is the application-level idempotency boundary Razorpay
-    // does not provide for orders.create. It is read-only and therefore safe
-    // to bound/retry. If a prior create timed out after reaching the gateway,
-    // this recovers the same gateway order instead of creating a duplicate.
+    // Razorpay documents deterministic receipt as its order-create
+    // idempotency key. Receipt lookup is still needed because the create error
+    // does not include the existing order id; it is read-only and therefore
+    // safe to bound/retry. If a prior create timed out after reaching the
+    // gateway, this recovers the same gateway order instead of failing the
+    // checkout or relying on the duplicate rejection alone.
     gatewayOrder = await findGatewayOrderByReceipt(order);
 
     if (!gatewayOrder) {
@@ -818,7 +825,8 @@ const createRazorpayOrderForRequest = async (req, res) => {
         gatewayOrder = await withTimeout(razorpayClient.orders.create(createPayload), GATEWAY_TIMEOUT_MS, 'Razorpay order create');
       } catch (createError) {
         const ambiguousOutcome = isGatewayTimeout(createError) || !Number.isInteger(createError?.statusCode);
-        if (ambiguousOutcome) {
+        const duplicateReceiptOutcome = isDuplicateOrderReceiptError(createError);
+        if (ambiguousOutcome || duplicateReceiptOutcome) {
           try {
             gatewayOrder = await findGatewayOrderByReceipt(order);
           } catch (recoveryError) {
@@ -826,7 +834,7 @@ const createRazorpayOrderForRequest = async (req, res) => {
           }
         }
         if (!gatewayOrder) {
-          if (ambiguousOutcome) {
+          if (ambiguousOutcome || duplicateReceiptOutcome) {
             preserveOrderLockOnAmbiguousOutcome = true;
             throw controlledGatewayError('Payment gateway order outcome could not be verified. Wait a few minutes before retrying; the existing receipt will be reused if it was created.', 502);
           }

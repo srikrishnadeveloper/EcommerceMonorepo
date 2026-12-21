@@ -1178,7 +1178,7 @@ const razorpayRefundClient = (process.env.RAZORPAY_KEY_ID && process.env.RAZORPA
   ? new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET })
   : null;
 
-const refundAttemptKey = (order, refundAmount, reason) => {
+const refundAttemptKey = (order, refundAmount) => {
   const alreadyRefunded = order.refundInfo?.totalRefundedAmount || order.refundInfo?.amount || 0;
   return crypto
     .createHash('sha256')
@@ -1199,12 +1199,14 @@ const controlledRefundError = (message, statusCode = 502) => {
   return error;
 };
 
-const refundMatchesAttempt = (refund, order, refundAmount, attemptKey) => refund &&
+const refundMatchesAttempt = (refund, order, refundAmount, attemptKey, refundReceipt) => refund &&
   Number(refund.amount) === Math.round(refundAmount * 100) &&
-  refund.notes?.orderId === order._id.toString() &&
-  refund.notes?.refundAttempt === attemptKey;
+  (refund.receipt === refundReceipt || (
+    refund.notes?.orderId === order._id.toString() &&
+    refund.notes?.refundAttempt === attemptKey
+  ));
 
-const findRazorpayRefundAttempt = async (paymentId, order, refundAmount, attemptKey) => {
+const findRazorpayRefundAttempt = async (paymentId, order, refundAmount, attemptKey, refundReceipt) => {
   let collection;
   try {
     collection = await withTimeout(
@@ -1222,12 +1224,17 @@ const findRazorpayRefundAttempt = async (paymentId, order, refundAmount, attempt
   }
 
   const matches = (Array.isArray(collection?.items) ? collection.items : [])
-    .filter(refund => refundMatchesAttempt(refund, order, refundAmount, attemptKey) && refund.status !== 'failed');
+    .filter(refund => refundMatchesAttempt(refund, order, refundAmount, attemptKey, refundReceipt) && refund.status !== 'failed');
   if (matches.length === 1) return matches[0];
   if (matches.length > 1) {
     throw controlledRefundError('Duplicate matching gateway refunds already exist and require manual reconciliation', 409);
   }
   return null;
+};
+
+const isDuplicateRefundReceiptError = error => {
+  const text = `${error?.error?.description || ''} ${error?.message || ''}`;
+  return /duplicate receipt|receipt[^.]*already been used|receipt.*idempotency key/i.test(text);
 };
 
 const createRazorpayRefund = async (order, refundAmount, reason) => {
@@ -1245,18 +1252,20 @@ const createRazorpayRefund = async (order, refundAmount, reason) => {
     throw error;
   }
 
-  // Razorpay refunds have no documented idempotency key. The deterministic
-  // attempt key is stable across retries of the same logical ledger step
-  // because it includes the pre-refund cumulative total and excludes editable
-  // reason text; a later intentional partial refund starts from a different
-  // cumulative total and is not blocked.
-  const attemptKey = refundAttemptKey(order, refundAmount, reason);
-  const existingRefund = await findRazorpayRefundAttempt(paymentId, order, refundAmount, attemptKey);
+  // Razorpay treats refund `receipt` as an idempotency key scoped to the
+  // payment. The deterministic attempt key is stable across retries of the
+  // same logical ledger step because it includes the pre-refund cumulative
+  // total and excludes editable reason text; a later intentional partial
+  // refund starts from a different cumulative total and is not blocked.
+  const attemptKey = refundAttemptKey(order, refundAmount);
+  const refundReceipt = `refund_${attemptKey}`;
+  const existingRefund = await findRazorpayRefundAttempt(paymentId, order, refundAmount, attemptKey, refundReceipt);
   if (existingRefund) return existingRefund;
 
   const refundPayload = {
     amount: Math.round(refundAmount * 100),
     speed: 'normal',
+    receipt: refundReceipt,
     notes: {
       orderId: order._id.toString(),
       reason: reason || 'Refund processed by admin',
@@ -1272,10 +1281,11 @@ const createRazorpayRefund = async (order, refundAmount, reason) => {
     );
   } catch (refundError) {
     const ambiguousOutcome = isGatewayTimeout(refundError) || !Number.isInteger(refundError?.statusCode);
-    if (!ambiguousOutcome) throw refundError;
+    const duplicateReceiptOutcome = isDuplicateRefundReceiptError(refundError);
+    if (!ambiguousOutcome && !duplicateReceiptOutcome) throw refundError;
 
     try {
-      const recoveredRefund = await findRazorpayRefundAttempt(paymentId, order, refundAmount, attemptKey);
+      const recoveredRefund = await findRazorpayRefundAttempt(paymentId, order, refundAmount, attemptKey, refundReceipt);
       if (recoveredRefund) return recoveredRefund;
     } catch (recoveryError) {
       console.error('Razorpay refund recovery lookup failed:', recoveryError.message);

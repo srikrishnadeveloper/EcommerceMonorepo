@@ -3,10 +3,12 @@ const assert = require('node:assert/strict');
 const Module = require('node:module');
 
 // Razorpay order creation is an external distributed transaction boundary.
-// Razorpay documents receipt as a lookup filter, not a unique-write constraint:
-// receipt lookup before create plus a database lease is the application-level
-// idempotency boundary. A timeout write may still have reached the gateway, so
-// retry paths must recover the receipt instead of blindly creating again.
+// Razorpay documents deterministic receipt as the order-create idempotency
+// key and as a lookup filter. Receipt lookup is still required because the
+// duplicate rejection does not include the existing order id; the database
+// lease additionally serializes cross-process attempts. A timeout write may
+// still have reached the gateway, so retry paths must recover the receipt
+// instead of blindly creating again.
 
 const ORDER_ID = '507f1f77bcf86cd799439011';
 const USER_ID = '507f1f77bcf86cd799439022';
@@ -124,7 +126,7 @@ function withGatewayEnv(t) {
   });
 }
 
-test('parallel gateway order creation uses receipt lookup plus lease and never relies on undocumented unique_receipt', async (t) => {
+test('parallel gateway order creation uses receipt lookup plus lease and never relies on an invented unique_receipt flag', async (t) => {
   withGatewayEnv(t);
   const order = makeOrder();
   const mock = installOrderMock(order);
@@ -143,7 +145,7 @@ test('parallel gateway order creation uses receipt lookup plus lease and never r
   assert.equal(first.out.body.data.razorpayOrderId, second.out.body.data.razorpayOrderId);
   assert.equal(calls.length, 1, 'the losing local request must reuse the completed paymentInfo instead of creating again');
   assert.equal(calls[0].receipt, `order_${ORDER_ID}`);
-  assert.equal(calls[0].unique_receipt, undefined, 'Razorpay has no documented unique_receipt order-create constraint');
+  assert.equal(calls[0].unique_receipt, undefined, 'unique_receipt is an invented flag; deterministic receipt is the documented control');
   assert.equal(calls[0].notes.orderId, ORDER_ID);
   assert.ok(lookups.some((payload) => payload.receipt === `order_${ORDER_ID}`), 'receipt lookup must precede create');
   assert.ok(mock.releases.length >= 1, 'distributed creation lease must be released');
@@ -220,6 +222,36 @@ test('an unrecovered ambiguous create stays indeterminate and does not save loca
   assert.equal(mock.releases.length, 0, 'ambiguous create must keep the lease as a short fail-closed cooldown');
 });
 
+
+
+test('a duplicate receipt rejection is reconciled to the existing gateway order instead of failing checkout', async (t) => {
+  withGatewayEnv(t);
+  const order = makeOrder();
+  const mock = installOrderMock(order);
+  t.after(mock.restore);
+
+  const recovered = {
+    id: 'order_recovered_after_duplicate_receipt',
+    amount: 10000,
+    currency: 'INR',
+    receipt: `order_${ORDER_ID}`,
+    status: 'created'
+  };
+  const duplicateError = new Error('An order with the same receipt value has already been created on this account. receipt is treated as an idempotency key.');
+  duplicateError.statusCode = 400;
+  duplicateError.error = { description: duplicateError.message };
+  const { controller, calls } = loadControllerWithGateway({
+    createError: duplicateError,
+    lookupItems: (lookupNumber) => lookupNumber === 1 ? [] : [recovered]
+  });
+  const response = mockRes();
+  await controller.createRazorpayOrder(makeRequest(), response.res);
+
+  assert.equal(response.out.statusCode, 200);
+  assert.equal(response.out.body.data.razorpayOrderId, recovered.id);
+  assert.equal(calls.length, 1, 'the documented receipt idempotency rejection must not trigger another write');
+  assert.equal(order.paymentInfo.paymentId, recovered.id);
+});
 
 test('database: concurrent Razorpay creation-lock claims produce exactly one winner', async () => {
   if (!process.env.DATABASE) return;

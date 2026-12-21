@@ -5,7 +5,7 @@ const Module = require('node:module');
 // A client-side timeout on a refund write is not evidence that the refund did
 // not happen. The gateway write may still reach Razorpay, so the retry boundary
 // must look up the deterministic refund-attempt note before issuing another
-// money-moving write.
+// money-moving write. Razorpay documents refund `receipt` as the payment-scoped idempotency key, so the write must carry that receipt as well as the internal recovery note.
 
 const ORDER_ID = '507f1f77bcf86cd799439033';
 const ADMIN_ID = '507f1f77bcf86cd799439044';
@@ -35,6 +35,7 @@ function loadAdminController(gatewayBehavior) {
               id: 'rfnd_recovered_after_timeout',
               amount: payload.amount,
               notes: payload.notes,
+              receipt: payload.receipt,
               payment_id: paymentId
             };
           }
@@ -43,6 +44,7 @@ function loadAdminController(gatewayBehavior) {
             id: 'rfnd_immediate',
             amount: payload.amount,
             notes: payload.notes,
+            receipt: payload.receipt,
             payment_id: paymentId
           };
         }
@@ -144,6 +146,8 @@ test('a timed-out refund write that reached Razorpay is recovered and recorded o
   assert.ok(refundLookups.length >= 2, 'refund attempt lookup must happen before write and during recovery');
   assert.equal(refundWrites[0].payload.notes.orderId, ORDER_ID);
   assert.match(refundWrites[0].payload.notes.refundAttempt, /^[a-f0-9]{24}$/);
+  assert.equal(refundWrites[0].payload.receipt, `refund_${refundWrites[0].payload.notes.refundAttempt}`);
+  assert.ok(refundWrites[0].payload.receipt.length <= 40);
   assert.equal(order.refundInfo.totalRefundedAmount, 60);
   assert.equal(order.refundInfo.gatewayRefundId, 'rfnd_recovered_after_timeout');
   assert.equal(order.saveCount, 1);
@@ -178,3 +182,33 @@ test('an unrecovered ambiguous refund stays indeterminate and does not mutate th
   assert.equal(order.saveCount, 0);
   assert.equal(require('../src/models/Order').updateOneCalls.length, 0, 'ambiguous refund must keep the lease as a short fail-closed cooldown');
 });
+
+test('a duplicate receipt rejection is reconciled to the existing gateway refund instead of a second write', async (t) => {
+  const savedId = process.env.RAZORPAY_KEY_ID;
+  const savedSecret = process.env.RAZORPAY_KEY_SECRET;
+  process.env.RAZORPAY_KEY_ID = 'rzp_test_refund';
+  process.env.RAZORPAY_KEY_SECRET = 'refund-secret';
+  t.after(() => {
+    if (savedId) process.env.RAZORPAY_KEY_ID = savedId; else delete process.env.RAZORPAY_KEY_ID;
+    if (savedSecret) process.env.RAZORPAY_KEY_SECRET = savedSecret; else delete process.env.RAZORPAY_KEY_SECRET;
+  });
+
+  const order = makeRefundOrder();
+  installRefundOrderMock(t, order);
+  const duplicateError = new Error('Duplicate receipt found for this refund request');
+  duplicateError.statusCode = 400;
+  duplicateError.error = { description: 'The value passed in the receipt parameter has already been used for an earlier refund on the same payment. receipt is treated as an idempotency key.' };
+  const { controller, refundWrites } = loadAdminController({
+    writeError: duplicateError,
+    writeReachesGateway: true
+  });
+  const response = mockRes();
+
+  await controller.processRefund(refundRequest(), response.res);
+
+  assert.equal(response.out.statusCode, 200);
+  assert.equal(response.out.body.data.refund.reference, 'rfnd_recovered_after_timeout');
+  assert.equal(refundWrites.length, 1, 'the idempotent receipt must be reconciled without another write');
+  assert.equal(order.refundInfo.totalRefundedAmount, 60);
+});
+
