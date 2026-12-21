@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const { OWNER_TZ } = require('../utils/localDate');
+const { OWNER_TZ, ownerLocalDateString, ownerLocalDayRangeUtc } = require('../utils/localDate');
 const User = require('../models/User');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
@@ -391,7 +391,8 @@ const getCustomerOrders = async (req, res) => {
 const getCustomerAnalytics = async (req, res) => {
   try {
     const now = new Date();
-    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const monthStartStr = ownerLocalDateString(now).slice(0, 8) + '01';
+    const thisMonth = ownerLocalDayRangeUtc(monthStartStr).start;
     const thisWeek = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     const last30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
@@ -523,9 +524,13 @@ const getCustomerAnalytics = async (req, res) => {
 const getCustomerStats = async (req, res) => {
   try {
     const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    // Owner-local calendar boundaries — server-local midnights misattribute
+    // the first 5.5 hours of every IST morning to the previous day/month.
+    const todayStr = ownerLocalDateString(now);
+    const today = ownerLocalDayRangeUtc(todayStr).start;
     const thisWeek = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const [cy, cm] = todayStr.split('-').map(Number);
+    const thisMonth = ownerLocalDayRangeUtc(`${cy}-${String(cm).padStart(2, '0')}-01`).start;
 
     // Create ObjectIds for date filtering
     const todayOid = new mongoose.Types.ObjectId(Math.floor(today.getTime() / 1000).toString(16) + '0000000000000000');

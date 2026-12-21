@@ -7,7 +7,7 @@ const { escapeHtml } = require('../utils/htmlEscape');
 const escapeRegExp = require('../utils/escapeRegExp');
 const { releaseRedemptionForOrder } = require('../utils/coupons');
 const { shippingForSubtotal } = require('../utils/orderPricing');
-const { OWNER_TZ, ownerLocalDaysAgo } = require('../utils/localDate');
+const { OWNER_TZ, ownerLocalDaysAgo, ownerLocalDayRangeUtc } = require('../utils/localDate');
 const { orderRecipient } = require('../utils/orderRecipient');
 const {
   consumeReservationForFulfilledOrder,
@@ -77,16 +77,17 @@ const getAllOrders = async (req, res) => {
 
     if (dateFrom || dateTo) {
       filter.createdAt = {};
+      // Day boundaries are the OWNER's calendar days, not the server's:
+      // an IST admin filtering "orders on the 21st" means the 24 hours from
+      // IST midnight (18:30 UTC the previous evening), not UTC midnight —
+      // the server-local frame misplaced every boundary by 5.5 hours.
       if (dateFrom) {
-        const startDate = new Date(dateFrom);
-        startDate.setHours(0, 0, 0, 0);
-        filter.createdAt.$gte = startDate;
+        const range = ownerLocalDayRangeUtc(dateFrom);
+        if (range) filter.createdAt.$gte = range.start;
       }
       if (dateTo) {
-        // Set to end of the day
-        const endDate = new Date(dateTo);
-        endDate.setHours(23, 59, 59, 999);
-        filter.createdAt.$lte = endDate;
+        const range = ownerLocalDayRangeUtc(dateTo);
+        if (range) filter.createdAt.$lt = range.end;
       }
     }
 
