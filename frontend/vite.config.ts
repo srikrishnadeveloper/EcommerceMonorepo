@@ -8,6 +8,10 @@ import { execSync } from 'child_process'
 function buildCommit() {
   try {
     const sha = execSync('git rev-parse --short=10 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+    // Cloud builds (VERCEL=1) clone the pinned commit themselves — any git-status
+    // noise there is packing artifacts, not developer dirt. The dirty guard exists
+    // to catch uncommitted LOCAL builds masquerading as exact commits.
+    if (process.env.VERCEL) return sha
     const raw = execSync('git status --porcelain', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
     const dirty = raw.split('\n').filter((l) => l && !l.includes('.timestamp-')).join('\n').trim()
     return dirty ? `${sha}-dirty` : sha
