@@ -2,7 +2,7 @@ import { storeGuestOrderToken } from '../utils/guestOrder';
 import { handleImageError } from '../utils/imageUrl';
 import { computeOrderEstimate } from '../utils/pricing';
 import { isValidPhone, isValidPostalCode, isValidEmail } from '../utils/addressValidation';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import cartService from '../services/cartService';
 import addressService from '../services/addressService';
@@ -111,6 +111,15 @@ const CheckoutPage: React.FC = () => {
   const [cart, setCart] = useState<Cart | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  // Synchronous double-submit guard. useState flushes asynchronously, so two
+  // rapid clicks both pass a state-only check before `disabled` reaches the
+  // DOM — the classic duplicate-order/double-payment-modal race. A ref flips
+  // synchronously inside the first invocation, so the second always bails.
+  const submittingRef = useRef(false);
+  const clearSubmitting = () => {
+    submittingRef.current = false;
+    setSubmitting(false);
+  };
   const [error, setError] = useState('');
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number } | null>(null);
@@ -397,6 +406,8 @@ const CheckoutPage: React.FC = () => {
       return;
     }
 
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     try {
       setSubmitting(true);
 
@@ -508,7 +519,7 @@ const CheckoutPage: React.FC = () => {
           theme: { color: '#111111' },
           modal: {
             ondismiss: () => {
-              setSubmitting(false);
+              clearSubmitting();
               setError('Payment was not completed. Your order is reserved temporarily and can be retried.');
             }
           },
@@ -542,7 +553,7 @@ const CheckoutPage: React.FC = () => {
             } catch (verifyError: any) {
               setError(verifyError.message || 'Payment verification failed. If money was deducted, it will be reconciled automatically.');
             } finally {
-              setSubmitting(false);
+              clearSubmitting();
             }
           }
         });
@@ -575,7 +586,7 @@ const CheckoutPage: React.FC = () => {
         navigate('/order-confirmation', {
           state: { order: createdOrder, email: billingDetails.email }
         });
-        setSubmitting(false);
+        clearSubmitting();
         return;
       }
 
@@ -588,7 +599,7 @@ const CheckoutPage: React.FC = () => {
         navigate('/upi-payment', {
           state: { order: createdOrder, billingEmail: billingDetails.email }
         });
-        setSubmitting(false);
+        clearSubmitting();
         return;
       }
     } catch (err: any) {
@@ -603,7 +614,7 @@ const CheckoutPage: React.FC = () => {
       } else {
         setError(message);
       }
-      setSubmitting(false);
+      clearSubmitting();
     }
   };
 
