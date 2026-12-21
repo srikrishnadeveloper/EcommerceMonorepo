@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 // Landing page for the footer "Track Order" link. Two audiences arrive here:
@@ -12,6 +12,7 @@ const OrderTrackingLookupPage: React.FC = () => {
   const [email, setEmail] = useState('');
   const [orderId, setOrderId] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState('');
 
@@ -24,6 +25,8 @@ const OrderTrackingLookupPage: React.FC = () => {
       setError('Enter both your email and order number');
       return;
     }
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     try {
       const res = await fetch('/api/orders/guest/recover', {
@@ -40,6 +43,7 @@ const OrderTrackingLookupPage: React.FC = () => {
     } catch {
       setError('Could not reach the server — please try again');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

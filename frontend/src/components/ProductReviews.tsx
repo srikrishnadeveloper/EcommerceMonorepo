@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import axios from 'axios';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
@@ -41,6 +41,7 @@ const ProductReviews: React.FC<{ productId: string }> = ({ productId }) => {
   const [title, setTitle] = useState('');
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [submitMessage, setSubmitMessage] = useState<string | null>(null);
@@ -98,6 +99,8 @@ const ProductReviews: React.FC<{ productId: string }> = ({ productId }) => {
       setFormError('Please write a review comment');
       return;
     }
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     setFormError(null);
     try {
@@ -121,6 +124,7 @@ const ProductReviews: React.FC<{ productId: string }> = ({ productId }) => {
     } catch (err: any) {
       setFormError(err.response?.data?.message || 'Could not submit review');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };

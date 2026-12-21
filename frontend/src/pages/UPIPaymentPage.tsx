@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import QRCode from 'qrcode';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { getGuestOrderToken, storeGuestOrderToken } from '../utils/guestOrder';
@@ -19,6 +19,7 @@ const UPIPaymentPage: React.FC = () => {
   const [transactionId, setTransactionId] = useState('');
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
@@ -140,6 +141,8 @@ const UPIPaymentPage: React.FC = () => {
       return;
     }
 
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     try {
       setSubmitting(true);
       setError('');
@@ -167,6 +170,7 @@ const UPIPaymentPage: React.FC = () => {
     } catch (err: any) {
       setError(err.message || 'Something went wrong');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
