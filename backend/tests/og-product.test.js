@@ -49,12 +49,17 @@ test('og-product serves correct meta for a real product end-to-end', async (t) =
   const server = await new Promise((r) => { const s = app.listen(0, () => r(s)); });
   const port = server.address().port;
   let insertedId = null;
+  let insertedCategoryId = null;
   try {
-    // Seed a coherent product: fixture data may carry dangling categoryIds,
-    // and the route correctly refuses dangling products (they are unreachable
-    // in the public catalog, matching the sitemap visibility rule).
-    const cat = await mongoose.connection.db.collection('categories').findOne({ status: 'active' });
-    assert.ok(cat, 'active category required');
+    // Seed the active category too: CI mongo starts empty, and the route
+    // correctly refuses products whose category reference is dangling.
+    const categorySlug = 'og-pin-test-category-' + Date.now();
+    const insertedCategory = await mongoose.connection.db.collection('categories').insertOne({
+      name: 'OG Pin Test Category', slug: categorySlug, status: 'active',
+      createdAt: new Date(), updatedAt: new Date(),
+    });
+    insertedCategoryId = insertedCategory.insertedId;
+    const cat = { _id: insertedCategoryId, name: 'OG Pin Test Category' };
     const testProduct = {
       name: 'OG Pin Test Almonds', price: 499, description: 'pin test',
       category: cat.name, categoryId: cat._id, images: ['/images/almonds.webp'],
@@ -78,6 +83,7 @@ test('og-product serves correct meta for a real product end-to-end', async (t) =
     assert.ok(missingHtml.includes('NutriNuts — Premium Dry Fruits'), 'unknown id degrades to generic card');
   } finally {
     if (insertedId) { try { await mongoose.connection.db.collection('products').deleteOne({ _id: insertedId }); } catch { /* best-effort */ } }
+    if (insertedCategoryId) { try { await mongoose.connection.db.collection('categories').deleteOne({ _id: insertedCategoryId }); } catch { /* best-effort */ } }
     server.close();
     await mongoose.disconnect();
   }
