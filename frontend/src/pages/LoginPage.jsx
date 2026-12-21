@@ -65,8 +65,12 @@ const LoginPage = () => {
     }
   };
 
+  const forgotSubmittingRef = useRef(false);
+
   const handleForgotPassword = async (e) => {
     e.preventDefault();
+    if (forgotSubmittingRef.current) return;
+    forgotSubmittingRef.current = true;
     setLoading(true);
     setError('');
 
@@ -80,6 +84,7 @@ const LoginPage = () => {
     } catch (err) {
       setError(err.message || 'Failed to send reset email');
     } finally {
+      forgotSubmittingRef.current = false;
       setLoading(false);
     }
   };

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import authService from '../services/authService';
 
@@ -41,6 +41,8 @@ const ResetPasswordPage: React.FC = () => {
     return null;
   };
 
+  const resetSubmittingRef = useRef(false);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -49,6 +51,11 @@ const ResetPasswordPage: React.FC = () => {
       setError(validationError);
       return;
     }
+
+    // Synchronous double-submit latch — after validation, before the async
+    // path (see CheckoutPage for the full rationale).
+    if (resetSubmittingRef.current) return;
+    resetSubmittingRef.current = true;
 
     setLoading(true);
     setError('');
@@ -69,6 +76,7 @@ const ResetPasswordPage: React.FC = () => {
     } catch (err: any) {
       setError(err.message || 'Failed to reset password. The link may have expired.');
     } finally {
+      resetSubmittingRef.current = false;
       setLoading(false);
     }
   };
