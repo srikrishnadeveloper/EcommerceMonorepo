@@ -59,7 +59,7 @@ export default async function handler(req, res) {
     // a few minutes of staleness is correct behavior for crawl cadence.
     res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600');
     res.status(200).send(xml);
-  } catch (err) {
+  } catch {
     // Honest failure: a 503 tells crawlers to retry later; a silently empty
     // sitemap could read as "the store has no pages".
     res.status(503).send('Sitemap temporarily unavailable');
