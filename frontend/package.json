@@ -11,7 +11,8 @@
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
     "playwright:auth": "node tests/setup/create-storage-state.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "postbuild": "node scripts/verify-csp-hashes.mjs"
   },
   "dependencies": {
     "axios": "^1.11.0",
