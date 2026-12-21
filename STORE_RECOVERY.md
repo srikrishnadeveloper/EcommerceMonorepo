@@ -47,3 +47,16 @@ The repo is a Render Blueprint — redeploy from scratch:
 - Never commit `.env` — the blueprint marks secrets `sync: false` deliberately.
 - Vercel git integration for the storefront projects is currently disconnected (deploys must be triggered via the Vercel dashboard or API). Reconnecting is a dashboard-only action: Project Settings → Git → Connect.
 - Product social-sharing meta is injected client-side (rendering crawlers like Google see correct product cards). For non-rendering crawlers — WhatsApp, Telegram, Slack link expansion — `frontend/api/product-og.js` is a **Vercel serverless function** that renders correct product og/twitter meta server-side: `frontend/vercel.json` rewrites bot user-agents on `/product/:id` to it (schema-validated against `openapi.vercel.sh/vercel.json`; first-match-in-order routing means it does not recurse into the `/api/*` backend proxy). Because the function deploys WITH the frontend and reads the public product API, this path has **no dependency on the Render catch-up deploy** — it goes live with the next frontend deployment. The backend route `GET /og-product/:id` remains available as an alternative implementation (useful if the frontend ever moves off Vercel); if it is preferred instead, point the rewrite's destination at `https://backend-ghv0.onrender.com/og-product/:id` — but only after the backend catch-up deploy is live, since crawler requests hitting a nonexistent route are worse than the generic card.
+
+## Production backend staleness recovery (verified 2026-12-22)
+
+**Symptom probe**: `curl https://backend-ghv0.onrender.com/api/health` returns only `{"success","message"}` — missing `uptimeSeconds`/`version` fields added 2026-12-16. That means production serves a pre-Dec-16 revision. As of 2026-12-22 the gap was **198 backend-touching commits** (coupon hardening, inventory reconciliation, back-in-stock, order correctness, sitemap routes).
+
+**Why auto-deploy doesn't fire**: `render.yaml` `autoDeploy: true` applies only at service *creation*; it does not retroactively enable auto-deploy on existing services. The GitHub Actions deploy jobs need `RENDER_API_KEY` + `RENDER_BACKEND_SERVICE_ID` secrets that are not configured (and Actions are additionally billing-disabled).
+
+**Recovery — pick one**:
+1. Fastest (one-time): Render dashboard → backend-ghv0 → "Manual Deploy" → "Deploy latest commit".
+2. Permanent: service Settings → Build & Deploy → enable **Auto-Deploy** for `main`.
+3. CI path: create a Render API key, add GitHub secrets `RENDER_API_KEY` + `RENDER_BACKEND_SERVICE_ID` (and re-enable Actions billing).
+
+**After any catch-up deploy**: verify `curl .../api/health` shows `uptimeSeconds`, then run the data repair scripts once against production (`backfill-user-timestamps.js`, `repair-category-denormalization.js` — see the deployment section above).
