@@ -24,9 +24,20 @@ const run = async () => {
   const dry = process.argv.includes('--dry');
 
   const products = await db.collection('products').find({ categoryId: { $exists: true } }).toArray();
-  let repaired = 0, alreadyOk = 0, orphan = 0;
+  let repaired = 0, alreadyOk = 0, orphan = 0, malformed = 0;
   for (const p of products) {
-    const cat = await db.collection('categories').findOne({ _id: new mongoose.Types.ObjectId(String(p.categoryId)) });
+    // A single corrupt categoryId must not kill the whole run — production
+    // repair scripts process thousands of rows and throwing here would leave
+    // the rest unrepaired with no indication of how far it got.
+    let catId;
+    try {
+      catId = new mongoose.Types.ObjectId(String(p.categoryId));
+    } catch {
+      malformed++;
+      console.log(`  malformed: product ${p._id} has unparseable categoryId ${JSON.stringify(String(p.categoryId)).slice(0, 50)}`);
+      continue;
+    }
+    const cat = await db.collection('categories').findOne({ _id: catId });
     if (!cat) {
       orphan++;
       console.log(`  orphan: product ${p._id} references missing category ${p.categoryId}`);
@@ -39,7 +50,7 @@ const run = async () => {
     }
     repaired++;
   }
-  console.log(`${dry ? '[dry] ' : ''}repaired: ${repaired}, already correct: ${alreadyOk}, orphaned refs: ${orphan}`);
+  console.log(`${dry ? '[dry] ' : ''}repaired: ${repaired}, already correct: ${alreadyOk}, orphaned refs: ${orphan}, malformed ids: ${malformed}`);
   await mongoose.disconnect();
 };
 
