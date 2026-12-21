@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { getSiteConfig } from '../services/dataService';
 
 interface FormData {
@@ -43,6 +43,8 @@ const ContactUs: React.FC = () => {
     });
   };
 
+  const submittingRef = useRef(false);
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault();
     
@@ -51,6 +53,11 @@ const ContactUs: React.FC = () => {
       setSubmitMessage('Please fill in all required fields.');
       return;
     }
+
+    // Synchronous double-submit latch — state-only guards let rapid
+    // double-clicks both enter the async handler before `disabled` flushes.
+    if (submittingRef.current) return;
+    submittingRef.current = true;
 
     setIsSubmitting(true);
     setSubmitStatus('idle');
@@ -85,6 +92,7 @@ const ContactUs: React.FC = () => {
       setSubmitStatus('error');
       setSubmitMessage('Failed to send message. Please try again later.');
     } finally {
+      submittingRef.current = false;
       setIsSubmitting(false);
     }
   };

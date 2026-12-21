@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useSiteConfig } from '../hooks/useSiteConfig';
 
@@ -77,10 +77,16 @@ const Footer = () => {
     ]
   };
 
+  // Synchronous double-submit latch — `isSubscribing` is useState, which
+  // flushes asynchronously; rapid double-clicks both pass the state check.
+  const subscribingRef = useRef(false);
+
   const handleSubscribe = async (e) => {
     e.preventDefault();
     
     if (!email || isSubscribing) return;
+    if (subscribingRef.current) return;
+    subscribingRef.current = true;
     
     setIsSubscribing(true);
     setSubscribeSuccess(false);
@@ -108,6 +114,7 @@ const Footer = () => {
       setSubscribeSuccess(false);
       setSubscribeMessage('Could not reach the server — please try again in a moment.');
     } finally {
+      subscribingRef.current = false;
       setIsSubscribing(false);
     }
 
