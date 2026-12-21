@@ -48,7 +48,11 @@ export default async function handler(req, res) {
     for (const product of products) {
       const id = (product._id || product.id || '').toString();
       if (!id) continue;
-      const loc = `${STOREFRONT}/product/${id}`;
+      // Slug URLs are the canonical form everywhere else (internal links,
+      // og:url, canonical tags, the backend sitemap route). Emitting id URLs
+      // here would tell crawlers the same product lives at two addresses and
+      // split ranking signals across the duplicates.
+      const loc = `${STOREFRONT}/product/${product.slug || id}`;
       const lastmod = product.updatedAt ? `<lastmod>${escapeXml(String(product.updatedAt).slice(0, 10))}</lastmod>` : '';
       urls.push(`  <url><loc>${escapeXml(loc)}</loc>${lastmod}<changefreq>weekly</changefreq><priority>0.7</priority></url>`);
     }
