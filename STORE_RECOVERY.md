@@ -41,6 +41,7 @@ The repo is a Render Blueprint — redeploy from scratch:
 
 ## Important operational notes
 
+- **Admin action needed — brand alt text:** the production brand config carries the scaffold's `Ecomus Logo` as the logo alt string (it exists nowhere in the repo — it is database content from the original template setup). Screen readers hear it on every page. Fix in the admin dashboard brand settings: set the logo alt to `NutriNuts`. Since commit `2306cd3` the navbar link carries an explicit aria-label so assistive users are already protected, but the underlying data should still be corrected — the alt also surfaces if the image fails to load.
 - Customer tokens expire in **7 days** (not 90) — intentional hardening, matches `render.yaml`.
 - `NODE_ENV` must stay `production` on Render: the backend refuses demo mode and picks strict CORS/CSP based on it.
 - Never commit `.env` — the blueprint marks secrets `sync: false` deliberately.
