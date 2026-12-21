@@ -411,7 +411,7 @@ const UPIPaymentPage: React.FC = () => {
             {/* Order Summary */}
             <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 overflow-hidden">
               <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-100">
-                <h3 className="font-semibold text-sm sm:text-base text-gray-900">Order Summary</h3>
+                <h2 className="font-semibold text-sm sm:text-base text-gray-900">Order Summary</h2>
               </div>
               <div className="p-4 sm:p-6">
                 <div className="space-y-2 sm:space-y-3 mb-3 sm:mb-4">
@@ -433,7 +433,7 @@ const UPIPaymentPage: React.FC = () => {
             {/* Transaction ID Input */}
             <div className="bg-white rounded-xl sm:rounded-2xl border border-gray-100 overflow-hidden">
               <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-100">
-                <h3 className="font-semibold text-sm sm:text-base text-gray-900">Confirm Payment</h3>
+                <h2 className="font-semibold text-sm sm:text-base text-gray-900">Confirm Payment</h2>
               </div>
               <div className="p-4 sm:p-6">
                 <label htmlFor="f-transactionId" className="block text-xs sm:text-sm text-gray-600 mb-2">
