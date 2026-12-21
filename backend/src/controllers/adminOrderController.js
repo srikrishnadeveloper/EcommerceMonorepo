@@ -3,8 +3,9 @@ const User = require('../models/User');
 const Product = require('../models/Product');
 const mongoose = require('mongoose');
 const Razorpay = require('razorpay');
+const crypto = require('crypto');
 const { escapeHtml } = require('../utils/htmlEscape');
-const { withTimeout, GATEWAY_TIMEOUT_MS } = require('../utils/withTimeout');
+const { withTimeout, isGatewayTimeout, GATEWAY_TIMEOUT_MS } = require('../utils/withTimeout');
 const escapeRegExp = require('../utils/escapeRegExp');
 const { releaseRedemptionForOrder } = require('../utils/coupons');
 const { shippingForSubtotal } = require('../utils/orderPricing');
@@ -1177,26 +1178,116 @@ const razorpayRefundClient = (process.env.RAZORPAY_KEY_ID && process.env.RAZORPA
   ? new Razorpay({ key_id: process.env.RAZORPAY_KEY_ID, key_secret: process.env.RAZORPAY_KEY_SECRET })
   : null;
 
+const refundAttemptKey = (order, refundAmount, reason) => {
+  const alreadyRefunded = order.refundInfo?.totalRefundedAmount || order.refundInfo?.amount || 0;
+  return crypto
+    .createHash('sha256')
+    .update(JSON.stringify([
+      String(order._id),
+      String(order.paymentInfo?.paymentId || ''),
+      alreadyRefunded.toFixed(2),
+      refundAmount.toFixed(2),
+    ]))
+    .digest('hex')
+    .slice(0, 24);
+};
+
+const controlledRefundError = (message, statusCode = 502) => {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  error.exposeMessage = true;
+  return error;
+};
+
+const refundMatchesAttempt = (refund, order, refundAmount, attemptKey) => refund &&
+  Number(refund.amount) === Math.round(refundAmount * 100) &&
+  refund.notes?.orderId === order._id.toString() &&
+  refund.notes?.refundAttempt === attemptKey;
+
+const findRazorpayRefundAttempt = async (paymentId, order, refundAmount, attemptKey) => {
+  let collection;
+  try {
+    collection = await withTimeout(
+      razorpayRefundClient.refunds.all({ payment_id: paymentId, count: 100 }),
+      GATEWAY_TIMEOUT_MS,
+      'Razorpay refund lookup'
+    );
+  } catch (lookupError) {
+    console.error('Razorpay refund lookup failed:', lookupError?.error?.description || lookupError.message);
+    throw controlledRefundError('Existing gateway refunds could not be verified. Please retry shortly.', 502);
+  }
+
+  if (collection?.has_more === true) {
+    throw controlledRefundError('Too many gateway refunds exist for this payment to verify safely and require manual reconciliation', 409);
+  }
+
+  const matches = (Array.isArray(collection?.items) ? collection.items : [])
+    .filter(refund => refundMatchesAttempt(refund, order, refundAmount, attemptKey) && refund.status !== 'failed');
+  if (matches.length === 1) return matches[0];
+  if (matches.length > 1) {
+    throw controlledRefundError('Duplicate matching gateway refunds already exist and require manual reconciliation', 409);
+  }
+  return null;
+};
+
 const createRazorpayRefund = async (order, refundAmount, reason) => {
   if (!razorpayRefundClient) {
     const error = new Error('Razorpay refund cannot be processed because gateway keys are not configured');
     error.statusCode = 503;
+    error.exposeMessage = true;
     throw error;
   }
   const paymentId = order.paymentInfo?.paymentId;
   if (!paymentId) {
     const error = new Error('Razorpay payment ID is missing for this order');
     error.statusCode = 400;
+    error.exposeMessage = true;
     throw error;
   }
-  return withTimeout(razorpayRefundClient.payments.refund(paymentId, {
+
+  // Razorpay refunds have no documented idempotency key. The deterministic
+  // attempt key is stable across retries of the same logical ledger step
+  // because it includes the pre-refund cumulative total and excludes editable
+  // reason text; a later intentional partial refund starts from a different
+  // cumulative total and is not blocked.
+  const attemptKey = refundAttemptKey(order, refundAmount, reason);
+  const existingRefund = await findRazorpayRefundAttempt(paymentId, order, refundAmount, attemptKey);
+  if (existingRefund) return existingRefund;
+
+  const refundPayload = {
     amount: Math.round(refundAmount * 100),
     speed: 'normal',
     notes: {
       orderId: order._id.toString(),
       reason: reason || 'Refund processed by admin',
+      refundAttempt: attemptKey,
     },
-  }), GATEWAY_TIMEOUT_MS, 'Razorpay refund');
+  };
+
+  try {
+    return await withTimeout(
+      razorpayRefundClient.payments.refund(paymentId, refundPayload),
+      GATEWAY_TIMEOUT_MS,
+      'Razorpay refund'
+    );
+  } catch (refundError) {
+    const ambiguousOutcome = isGatewayTimeout(refundError) || !Number.isInteger(refundError?.statusCode);
+    if (!ambiguousOutcome) throw refundError;
+
+    try {
+      const recoveredRefund = await findRazorpayRefundAttempt(paymentId, order, refundAmount, attemptKey);
+      if (recoveredRefund) return recoveredRefund;
+    } catch (recoveryError) {
+      console.error('Razorpay refund recovery lookup failed:', recoveryError.message);
+    }
+
+    const indeterminateError = controlledRefundError(
+      'Payment gateway refund outcome could not be verified. Wait a few minutes and check the gateway before retrying; a completed attempt will be reused automatically.',
+      502
+    );
+    indeterminateError.preserveRefundLock = true;
+    throw indeterminateError;
+  }
 };
 
 // @desc    Process refund for an order
@@ -1284,6 +1375,7 @@ const processRefund = async (req, res) => {
       });
     }
     let refundLockHeld = true;
+    let preserveRefundLockOnAmbiguousOutcome = false;
     const releaseRefundLock = async () => {
       if (!refundLockHeld) return;
       refundLockHeld = false;
@@ -1317,9 +1409,10 @@ const processRefund = async (req, res) => {
         gatewayRefund = await createRazorpayRefund(order, refundAmount, reason);
         refundReference = gatewayRefund.id;
       } catch (refundError) {
+        if (refundError.preserveRefundLock) preserveRefundLockOnAmbiguousOutcome = true;
         return res.status(refundError.statusCode || 502).json({
           success: false,
-          message: refundError.statusCode ? refundError.message : 'Payment gateway refund failed; order was not marked refunded'
+          message: refundError.exposeMessage ? refundError.message : 'Payment gateway refund failed; order was not marked refunded'
         });
       }
     } else {
@@ -1413,7 +1506,7 @@ const processRefund = async (req, res) => {
       message: isFullRefund ? 'Refund processed successfully' : 'Partial refund processed successfully'
     });
     } finally {
-      await releaseRefundLock();
+      if (!preserveRefundLockOnAmbiguousOutcome) await releaseRefundLock();
     }
   } catch (error) {
     console.error('Process refund error:', error);

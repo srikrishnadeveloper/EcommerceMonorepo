@@ -6,7 +6,7 @@ const Razorpay = require('razorpay');
 const crypto = require('crypto');
 const { guestAccessTokenMatches } = require('../utils/guestAccess');
 const { ensureProcessingReservation } = require('../utils/orderInventory');
-const { withTimeout, GATEWAY_TIMEOUT_MS } = require('../utils/withTimeout');
+const { withTimeout, isGatewayTimeout, GATEWAY_TIMEOUT_MS } = require('../utils/withTimeout');
 const { isNonEmptyString, isObjectIdString } = require('../utils/inputValidation');
 const { escapeHtml } = require('../utils/htmlEscape');
 
@@ -644,7 +644,60 @@ const processCOD = async (req, res) => {
 // @desc    Create Razorpay order for checkout
 // @route   POST /api/payments/razorpay/order
 // @access  Private
+const controlledGatewayError = (message, statusCode = 502) => {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  error.exposeMessage = true;
+  return error;
+};
+
+const razorpayReceiptForOrder = order => `order_${order._id}`;
+
+const gatewayOrderShapeMatches = (candidate, order, receipt) => candidate &&
+  candidate.receipt === receipt &&
+  Number(candidate.amount) === toSubUnit(order.total) &&
+  candidate.currency === PAYMENT_CURRENCY;
+
+const findGatewayOrderByReceipt = async order => {
+  const receipt = razorpayReceiptForOrder(order);
+  let collection;
+  try {
+    collection = await withTimeout(
+      razorpayClient.orders.all({ receipt, count: 10 }),
+      GATEWAY_TIMEOUT_MS,
+      'Razorpay receipt lookup'
+    );
+  } catch (lookupError) {
+    console.error('Razorpay receipt lookup failed:', lookupError?.error?.description || lookupError.message);
+    throw controlledGatewayError('Existing payment orders could not be verified. Please retry shortly.', 502);
+  }
+
+  if (collection?.has_more === true) {
+    throw controlledGatewayError('Too many payment gateway orders share this receipt to verify safely and require manual reconciliation', 409);
+  }
+
+  const items = Array.isArray(collection?.items) ? collection.items : [];
+  const receiptMatches = items.filter(candidate => candidate?.receipt === receipt);
+  if (receiptMatches.length === 0) return null;
+
+  const exactMatches = receiptMatches.filter(candidate => gatewayOrderShapeMatches(candidate, order, receipt));
+  if (exactMatches.length === 1) return exactMatches[0];
+  if (exactMatches.length > 1) {
+    throw controlledGatewayError('Multiple payment gateway orders already exist for this order and require manual reconciliation', 409);
+  }
+  throw controlledGatewayError('An existing payment gateway order conflicts with this order and requires manual reconciliation', 409);
+};
+
+const reusableGatewayOrder = (gatewayOrder, order, expectedId = null) => gatewayOrder &&
+  (!expectedId || gatewayOrder.id === expectedId) &&
+  Number(gatewayOrder.amount) === toSubUnit(order.total) &&
+  gatewayOrder.currency === PAYMENT_CURRENCY &&
+  ['created', 'attempted'].includes(gatewayOrder.status);
+
 const createRazorpayOrderForRequest = async (req, res) => {
+  let orderLockHeld = false;
+  let preserveOrderLockOnAmbiguousOutcome = false;
+  let lockedOrderId = null;
   try {
     ensureRazorpayConfigured();
     const { orderId, guestEmail = '', guestAccessToken = '' } = req.body;
@@ -653,7 +706,7 @@ const createRazorpayOrderForRequest = async (req, res) => {
       return res.status(400).json({ success: false, message: 'A valid order ID is required' });
     }
 
-    const order = await Order.findOne({ _id: orderId }).select('+guestAccessTokenHash');
+    let order = await Order.findOne({ _id: orderId }).select('+guestAccessTokenHash');
     if (!order) {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
@@ -675,12 +728,7 @@ const createRazorpayOrderForRequest = async (req, res) => {
         return res.status(502).json({ success: false, message: 'Existing payment order could not be verified. Please retry shortly.' });
       }
 
-      const reusableGatewayOrder = existingGatewayOrder &&
-        existingGatewayOrder.id === existingOrderId &&
-        Number(existingGatewayOrder.amount) === toSubUnit(order.total) &&
-        existingGatewayOrder.currency === PAYMENT_CURRENCY &&
-        ['created', 'attempted'].includes(existingGatewayOrder.status);
-      if (reusableGatewayOrder) {
+      if (reusableGatewayOrder(existingGatewayOrder, order, existingOrderId)) {
         return res.status(200).json({
           success: true,
           data: {
@@ -695,21 +743,105 @@ const createRazorpayOrderForRequest = async (req, res) => {
       return res.status(409).json({ success: false, message: 'A Razorpay payment attempt is already associated with this order' });
     }
 
-    const razorpayOrder = await withTimeout(razorpayClient.orders.create({
-      amount: toSubUnit(order.total),
-      currency: PAYMENT_CURRENCY,
-      receipt: `order_${order._id}`,
-      // Razorpay treats this deterministic receipt as the cross-process
-      // idempotency key: timeout or rolling-deploy retries reuse one order.
-      unique_receipt: true,
-      notes: {
-        orderId: order._id.toString()
+    // Serialize creation across processes before the receipt lookup/write pair.
+    // The receipt lookup is evidence, not a mutex: two workers could otherwise
+    // both observe no receipt and create duplicate gateway orders.
+    const creationLease = new Date(Date.now() + 2 * 60 * 1000);
+    const creationClaim = await Order.findOneAndUpdate(
+      {
+        _id: orderId,
+        $or: [
+          { razorpayOrderLockUntil: { $exists: false } },
+          { razorpayOrderLockUntil: null },
+          { razorpayOrderLockUntil: { $lt: new Date() } },
+        ],
+      },
+      { $set: { razorpayOrderLockUntil: creationLease } }
+    );
+    if (!creationClaim) {
+      return res.status(409).json({ success: false, message: 'A payment order is already being created for this order. Please wait and retry.' });
+    }
+    orderLockHeld = true;
+    lockedOrderId = orderId;
+
+    // Re-read inside the distributed lease: another worker may have completed
+    // the gateway write and local paymentInfo save while this request waited.
+    order = await Order.findOne({ _id: orderId }).select('+guestAccessTokenHash');
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Order not found' });
+    }
+    if (!requireOrderAccess(req, res, order, guestEmail, guestAccessToken)) return;
+    if (rejectCancelledOrder(res, order)) return;
+    if (order.paymentStatus === 'paid') {
+      return res.status(400).json({ success: false, message: 'Order is already paid' });
+    }
+
+    let gatewayOrder = null;
+    if (order.paymentInfo?.method === 'razorpay' && order.paymentInfo?.paymentId && order.paymentInfo?.status !== 'failed') {
+      try {
+        const existingGatewayOrder = await withTimeout(razorpayClient.orders.fetch(order.paymentInfo.paymentId), GATEWAY_TIMEOUT_MS, 'Razorpay order fetch');
+        if (reusableGatewayOrder(existingGatewayOrder, order, order.paymentInfo.paymentId)) {
+          return res.status(200).json({
+            success: true,
+            data: {
+              orderId: order._id,
+              razorpayOrderId: existingGatewayOrder.id,
+              amount: existingGatewayOrder.amount,
+              currency: existingGatewayOrder.currency,
+              keyId: process.env.RAZORPAY_KEY_ID
+            }
+          });
+        }
+      } catch (fetchError) {
+        console.error('Existing Razorpay order lookup failed:', fetchError?.error?.description || fetchError.message);
+        return res.status(502).json({ success: false, message: 'Existing payment order could not be verified. Please retry shortly.' });
       }
-    }), GATEWAY_TIMEOUT_MS, 'Razorpay order create');
+      return res.status(409).json({ success: false, message: 'A Razorpay payment attempt is already associated with this order' });
+    }
+
+    // Receipt lookup is the application-level idempotency boundary Razorpay
+    // does not provide for orders.create. It is read-only and therefore safe
+    // to bound/retry. If a prior create timed out after reaching the gateway,
+    // this recovers the same gateway order instead of creating a duplicate.
+    gatewayOrder = await findGatewayOrderByReceipt(order);
+
+    if (!gatewayOrder) {
+      const createPayload = {
+        amount: toSubUnit(order.total),
+        currency: PAYMENT_CURRENCY,
+        receipt: razorpayReceiptForOrder(order),
+        notes: {
+          orderId: order._id.toString()
+        }
+      };
+      try {
+        gatewayOrder = await withTimeout(razorpayClient.orders.create(createPayload), GATEWAY_TIMEOUT_MS, 'Razorpay order create');
+      } catch (createError) {
+        const ambiguousOutcome = isGatewayTimeout(createError) || !Number.isInteger(createError?.statusCode);
+        if (ambiguousOutcome) {
+          try {
+            gatewayOrder = await findGatewayOrderByReceipt(order);
+          } catch (recoveryError) {
+            console.error('Razorpay create recovery lookup failed:', recoveryError.message);
+          }
+        }
+        if (!gatewayOrder) {
+          if (ambiguousOutcome) {
+            preserveOrderLockOnAmbiguousOutcome = true;
+            throw controlledGatewayError('Payment gateway order outcome could not be verified. Wait a few minutes before retrying; the existing receipt will be reused if it was created.', 502);
+          }
+          throw createError;
+        }
+      }
+    }
+
+    if (!reusableGatewayOrder(gatewayOrder, order)) {
+      return res.status(409).json({ success: false, message: 'A Razorpay payment attempt is already associated with this order' });
+    }
 
     const paymentInitiatedAt = new Date();
     order.paymentInfo = {
-      paymentId: razorpayOrder.id,
+      paymentId: gatewayOrder.id,
       method: 'razorpay',
       status: 'initiated',
       amount: order.total,
@@ -727,9 +859,9 @@ const createRazorpayOrderForRequest = async (req, res) => {
       success: true,
       data: {
         orderId: order._id,
-        razorpayOrderId: razorpayOrder.id,
-        amount: razorpayOrder.amount,
-        currency: razorpayOrder.currency,
+        razorpayOrderId: gatewayOrder.id,
+        amount: gatewayOrder.amount,
+        currency: gatewayOrder.currency,
         keyId: process.env.RAZORPAY_KEY_ID
       }
     });
@@ -738,8 +870,14 @@ const createRazorpayOrderForRequest = async (req, res) => {
     console.error('Create Razorpay order error:', rzpDescription || error);
     const message = error.message === 'Razorpay keys are missing. Set RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET.'
       ? 'Payment gateway is not configured'
-      : rzpDescription || 'Failed to create Razorpay order';
-    return res.status(500).json({ success: false, message });
+      : error.exposeMessage
+        ? error.message
+        : rzpDescription || 'Failed to create Razorpay order';
+    return res.status(error.exposeMessage ? error.statusCode || 500 : 500).json({ success: false, message });
+  } finally {
+    if (orderLockHeld && lockedOrderId && !preserveOrderLockOnAmbiguousOutcome) {
+      await Order.updateOne({ _id: lockedOrderId }, { $unset: { razorpayOrderLockUntil: 1 } }).catch(() => {});
+    }
   }
 };
 
