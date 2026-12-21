@@ -220,6 +220,46 @@ test('an unrecovered ambiguous create stays indeterminate and does not save loca
   assert.equal(mock.releases.length, 0, 'ambiguous create must keep the lease as a short fail-closed cooldown');
 });
 
+
+test('database: concurrent Razorpay creation-lock claims produce exactly one winner', async () => {
+  if (!process.env.DATABASE) return;
+  const mongoose = require('mongoose');
+  await mongoose.connect(process.env.DATABASE);
+  try {
+    const Order = require('../src/models/Order');
+    const suffix = Date.now().toString(36);
+    const order = await Order.create({
+      guestEmail: `razorlock${suffix}@test.local`, guestName: 'Lock',
+      items: [{ product: new mongoose.Types.ObjectId(), name: 'x', price: 1, quantity: 1, itemTotal: 1 }],
+      subtotal: 1, shipping: 0, total: 100,
+      shippingAddress: { fullName: 'R', addressLine1: 'x', city: 'c', state: 's', postalCode: '1', phone: '9' },
+      paymentMethod: 'upi', paymentStatus: 'unpaid', status: 'pending',
+      timeline: [],
+    });
+
+    const lease = new Date(Date.now() + 2 * 60 * 1000);
+    const fire = () => Order.findOneAndUpdate(
+      {
+        _id: order._id,
+        $or: [
+          { razorpayOrderLockUntil: { $exists: false } },
+          { razorpayOrderLockUntil: null },
+          { razorpayOrderLockUntil: { $lt: new Date() } },
+        ],
+      },
+      { $set: { razorpayOrderLockUntil: lease } }
+    );
+    const results = await Promise.all(Array.from({ length: 10 }, fire));
+    assert.equal(results.filter(Boolean).length, 1, 'exactly one concurrent creation claim may win');
+
+    await Order.updateOne({ _id: order._id }, { $set: { razorpayOrderLockUntil: new Date(Date.now() - 1000) } });
+    assert.ok(await fire(), 'expired creation lease must be re-claimable');
+    await Order.deleteOne({ _id: order._id });
+  } finally {
+    await mongoose.disconnect();
+  }
+});
+
 test('source keeps receipt reconciliation and distributed lease on the exact create-order boundary', () => {
   const { readFileSync } = require('node:fs');
   const { join } = require('node:path');
