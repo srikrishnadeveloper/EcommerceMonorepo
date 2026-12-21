@@ -212,7 +212,7 @@ const Navbar: React.FC = () => {
 
         {/* Logo - Centered on mobile, left on desktop */}
         <div className="flex items-center lg:justify-start justify-center flex-1 lg:flex-none">
-          <Link to="/">
+          <Link to="/" aria-label="NutriNuts — home" className="inline-flex items-center py-2.5 -my-2.5">
             <img
               src={logoUrl}
               alt={logoAlt}
