@@ -213,10 +213,10 @@ const orderSchema = new mongoose.Schema(
     // otherwise both pass validation on stale copies and double-fire real money
     // before either ledger write lands (race class closed 2026-12-19).
     refundLockUntil: Date,
-    // Lease for serializing gateway-order creation per customer order. The
-    // gateway receipt lookup is read-before-write evidence, not a cross-process
-    // mutex; without this atomic lease two workers could both see no existing
-    // receipt and create duplicate Razorpay orders.
+    // Lease for serializing gateway-order creation per customer order.
+    // Razorpay receipt uniqueness rejects duplicate creates, but the rejection
+    // does not include the existing order id; this atomic lease avoids
+    // cross-process duplicate-write recovery races while the id is looked up.
     razorpayOrderLockUntil: Date,
     refundInfo: {
       amount: Number,

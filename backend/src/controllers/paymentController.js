@@ -749,8 +749,9 @@ const createRazorpayOrderForRequest = async (req, res) => {
     }
 
     // Serialize creation across processes before the receipt lookup/write pair.
-    // The receipt lookup is evidence, not a mutex: two workers could otherwise
-    // both observe no receipt and create duplicate gateway orders.
+    // Razorpay rejects duplicate receipts, but that rejection does not include
+    // the existing order id; the lease avoids duplicate-write recovery races
+    // while one worker performs the lookup needed to reuse that existing order.
     const creationLease = new Date(Date.now() + 2 * 60 * 1000);
     const creationClaim = await Order.findOneAndUpdate(
       {
