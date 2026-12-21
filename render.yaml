@@ -21,7 +21,7 @@ services:
     buildCommand: npm ci
     startCommand: node server.js
     healthCheckPath: /api/health
-    autoDeploy: true
+    autoDeployTrigger: commit
     branch: main
     envVars:
       - key: NODE_ENV
@@ -72,7 +72,7 @@ services:
     rootDir: frontend
     buildCommand: npm ci && npm run build
     publishDir: dist
-    autoDeploy: true
+    autoDeployTrigger: commit
     branch: main
     envVars:
       - key: VITE_API_BASE
@@ -101,7 +101,7 @@ services:
     rootDir: adminfrontend
     buildCommand: npm ci && npm run build
     publishDir: dist
-    autoDeploy: true
+    autoDeployTrigger: commit
     branch: main
     envVars:
       - key: VITE_API_BASE

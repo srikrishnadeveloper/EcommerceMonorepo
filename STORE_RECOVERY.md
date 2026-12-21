@@ -52,11 +52,12 @@ The repo is a Render Blueprint — redeploy from scratch:
 
 **Symptom probe**: `curl https://backend-ghv0.onrender.com/api/health` returns only `{"success","message"}` — missing `uptimeSeconds`/`version` fields added 2026-12-16. That means production serves a pre-Dec-16 revision. As of 2026-12-22 the gap was **198 backend-touching commits** (coupon hardening, inventory reconciliation, back-in-stock, order correctness, sitemap routes).
 
-**Why auto-deploy doesn't fire**: `render.yaml` `autoDeploy: true` applies only at service *creation*; it does not retroactively enable auto-deploy on existing services. The GitHub Actions deploy jobs need `RENDER_API_KEY` + `RENDER_BACKEND_SERVICE_ID` secrets that are not configured (and Actions are additionally billing-disabled).
+**Why auto-deploy doesn't fire**: production evidence implies either the existing service's auto-deploy setting is off or the GitHub/Blueprint integration is disconnected. Render's current field is `autoDeployTrigger: commit`; the older `autoDeploy` field is deprecated. Omitting the field means new services default to commit auto-deploy while existing services retain their current setting, but an explicitly connected Blueprint can apply changed configuration when the blueprint file itself changes. The GitHub Actions deploy jobs need `RENDER_API_KEY` + `RENDER_BACKEND_SERVICE_ID` secrets that are not configured (and Actions are additionally billing-disabled).
 
 **Recovery — pick one**:
 1. Fastest (one-time): Render dashboard → backend-ghv0 → "Manual Deploy" → "Deploy latest commit".
 2. Permanent: service Settings → Build & Deploy → enable **Auto-Deploy** for `main`.
-3. CI path: create a Render API key, add GitHub secrets `RENDER_API_KEY` + `RENDER_BACKEND_SERVICE_ID` (and re-enable Actions billing).
+3. If the Blueprint integration is still connected, pushing a `render.yaml` correction can trigger a Blueprint sync and re-apply `autoDeployTrigger: commit`; verify through `/api/health` rather than assuming the sync happened.
+4. CI path: create a Render API key, add GitHub secrets `RENDER_API_KEY` + `RENDER_BACKEND_SERVICE_ID` (and re-enable Actions billing).
 
 **After any catch-up deploy**: verify `curl .../api/health` shows `uptimeSeconds`, then run the data repair scripts once against production (`backfill-user-timestamps.js`, `repair-category-denormalization.js` — see the deployment section above).
