@@ -4,6 +4,7 @@ const Product = require('../models/Product');
 const mongoose = require('mongoose');
 const Razorpay = require('razorpay');
 const { escapeHtml } = require('../utils/htmlEscape');
+const { withTimeout, GATEWAY_TIMEOUT_MS } = require('../utils/withTimeout');
 const escapeRegExp = require('../utils/escapeRegExp');
 const { releaseRedemptionForOrder } = require('../utils/coupons');
 const { shippingForSubtotal } = require('../utils/orderPricing');
@@ -1188,14 +1189,14 @@ const createRazorpayRefund = async (order, refundAmount, reason) => {
     error.statusCode = 400;
     throw error;
   }
-  return razorpayRefundClient.payments.refund(paymentId, {
+  return withTimeout(razorpayRefundClient.payments.refund(paymentId, {
     amount: Math.round(refundAmount * 100),
     speed: 'normal',
     notes: {
       orderId: order._id.toString(),
       reason: reason || 'Refund processed by admin',
     },
-  });
+  }), GATEWAY_TIMEOUT_MS, 'Razorpay refund');
 };
 
 // @desc    Process refund for an order

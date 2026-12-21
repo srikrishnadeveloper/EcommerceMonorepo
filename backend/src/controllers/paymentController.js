@@ -6,6 +6,7 @@ const Razorpay = require('razorpay');
 const crypto = require('crypto');
 const { guestAccessTokenMatches } = require('../utils/guestAccess');
 const { ensureProcessingReservation } = require('../utils/orderInventory');
+const { withTimeout, GATEWAY_TIMEOUT_MS } = require('../utils/withTimeout');
 const { isNonEmptyString, isObjectIdString } = require('../utils/inputValidation');
 const { escapeHtml } = require('../utils/htmlEscape');
 
@@ -668,7 +669,7 @@ const createRazorpayOrderForRequest = async (req, res) => {
       const existingOrderId = order.paymentInfo.paymentId;
       let existingGatewayOrder;
       try {
-        existingGatewayOrder = await razorpayClient.orders.fetch(existingOrderId);
+        existingGatewayOrder = await withTimeout(razorpayClient.orders.fetch(existingOrderId), GATEWAY_TIMEOUT_MS, 'Razorpay order fetch');
       } catch (fetchError) {
         console.error('Existing Razorpay order lookup failed:', fetchError?.error?.description || fetchError.message);
         return res.status(502).json({ success: false, message: 'Existing payment order could not be verified. Please retry shortly.' });
@@ -694,7 +695,7 @@ const createRazorpayOrderForRequest = async (req, res) => {
       return res.status(409).json({ success: false, message: 'A Razorpay payment attempt is already associated with this order' });
     }
 
-    const razorpayOrder = await razorpayClient.orders.create({
+    const razorpayOrder = await withTimeout(razorpayClient.orders.create({
       amount: toSubUnit(order.total),
       currency: PAYMENT_CURRENCY,
       receipt: `order_${order._id}`,
@@ -704,7 +705,7 @@ const createRazorpayOrderForRequest = async (req, res) => {
       notes: {
         orderId: order._id.toString()
       }
-    });
+    }), GATEWAY_TIMEOUT_MS, 'Razorpay order create');
 
     const paymentInitiatedAt = new Date();
     order.paymentInfo = {
@@ -751,7 +752,7 @@ const createRazorpayOrder = async (req, res) => {
 };
 
 const fetchCapturedRazorpayPayment = async (razorpayPaymentId, razorpayOrderId, order) => {
-  let payment = await razorpayClient.payments.fetch(razorpayPaymentId);
+  let payment = await withTimeout(razorpayClient.payments.fetch(razorpayPaymentId), GATEWAY_TIMEOUT_MS, 'Razorpay payment fetch');
   const expectedAmount = toSubUnit(order.total);
   const bindingMatches = payment &&
     payment.order_id === razorpayOrderId &&
@@ -767,11 +768,11 @@ const fetchCapturedRazorpayPayment = async (razorpayPaymentId, razorpayOrderId, 
   // captured it concurrently, refetch and continue from the captured state.
   if (payment.status === 'authorized') {
     try {
-      await razorpayClient.payments.capture(razorpayPaymentId, expectedAmount, PAYMENT_CURRENCY);
+      await withTimeout(razorpayClient.payments.capture(razorpayPaymentId, expectedAmount, PAYMENT_CURRENCY), GATEWAY_TIMEOUT_MS, 'Razorpay payment capture');
     } catch (captureError) {
       console.error('Razorpay capture attempt error:', captureError?.error?.description || captureError.message);
     }
-    payment = await razorpayClient.payments.fetch(razorpayPaymentId);
+    payment = await withTimeout(razorpayClient.payments.fetch(razorpayPaymentId), GATEWAY_TIMEOUT_MS, 'Razorpay payment refetch');
   }
 
   return {
