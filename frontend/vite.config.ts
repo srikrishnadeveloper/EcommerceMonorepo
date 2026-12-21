@@ -1,10 +1,27 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
+import { execSync } from 'child_process'
+
+// Build identity: bake the exact commit into deployed HTML so production
+// freshness is verifiable with one curl instead of invisible.
+function buildCommit() {
+  try {
+    return execSync('git rev-parse --short=10 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  } catch {
+    return 'unknown'
+  }
+}
+const commit = buildCommit()
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), {
+    name: 'build-identity-meta',
+    transformIndexHtml() {
+      return [{ tag: 'meta', attrs: { name: 'build-commit', content: commit }, injectTo: 'head' }]
+    }
+  }],
   server: {
     host: true, // This exposes the dev server to network by default
     port: 5177,

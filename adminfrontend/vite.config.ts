@@ -1,6 +1,18 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'node:path'
+import { execSync } from 'child_process'
+
+// Build identity: bake the exact commit into deployed HTML so production
+// freshness is verifiable with one curl instead of invisible.
+function buildCommit() {
+  try {
+    return execSync('git rev-parse --short=10 HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+  } catch {
+    return 'unknown'
+  }
+}
+const commit = buildCommit()
 import { fileURLToPath } from 'node:url'
 
 // https://vite.dev/config/
@@ -13,7 +25,12 @@ const __dirname = path.dirname(__filename)
 const backendTarget = process.env.ADMIN_PROXY_TARGET || 'http://localhost:5001'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react()].concat([{
+    name: 'build-identity-meta',
+    transformIndexHtml() {
+      return [{ tag: 'meta', attrs: { name: 'build-commit', content: commit }, injectTo: 'head' }]
+    }
+  }]),
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
