@@ -18,7 +18,7 @@ describe('admin error announcements', () => {
     ];
     for (const f of files) {
       const src = readSrc(f);
-      const errorDivs = src.match(/<div[^>]*className="[^"]*(?:red|destructive)[^"]*"[^>]*>/g) || [];
+      const errorDivs: string[] = src.match(/<div[^>]*className="[^"]*(?:red|destructive)[^"]*"[^>]*>/g) || [];
       const unannounced = errorDivs.filter((tag) => !tag.includes('role=') && !tag.includes('aria-live'));
       expect(unannounced, `${f}: ${unannounced[0] ?? ''}`).toHaveLength(0);
     }
