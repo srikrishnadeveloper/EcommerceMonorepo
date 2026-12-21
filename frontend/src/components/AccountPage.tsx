@@ -344,6 +344,10 @@ const AccountPage = () => {
 
   const handleAccountSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (accountForm.currentPassword && accountForm.newPassword && accountForm.newPassword !== accountForm.confirmPassword) {
+      showToast('New passwords do not match', 'error');
+      return;
+    }
     if (accountSubmittingRef.current) return;
     accountSubmittingRef.current = true;
     setAccountSaving(true);
@@ -370,13 +374,6 @@ const AccountPage = () => {
       
       // Update password if provided
       if (accountForm.currentPassword && accountForm.newPassword) {
-        if (accountForm.newPassword !== accountForm.confirmPassword) {
-          showToast('New passwords do not match', 'error');
-          accountSubmittingRef.current = false;
-          setAccountSaving(false);
-          return;
-        }
-        
         // Use correct endpoint (PATCH /api/auth/updatePassword)
         const passwordResponse = await fetch('/api/auth/updatePassword', {
           method: 'PATCH',
