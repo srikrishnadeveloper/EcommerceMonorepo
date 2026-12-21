@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import authService from '../services/authService';
 
@@ -39,8 +39,13 @@ const LoginPage = () => {
     }
   }, [navigate]);
 
+  const loginSubmittingRef = useRef(false);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // Synchronous double-submit latch — see CheckoutPage for the rationale.
+    if (loginSubmittingRef.current) return;
+    loginSubmittingRef.current = true;
     setLoading(true);
     setError('');
 
@@ -55,6 +60,7 @@ const LoginPage = () => {
     } catch (err) {
       setError(err.message || 'Login failed');
     } finally {
+      loginSubmittingRef.current = false;
       setLoading(false);
     }
   };

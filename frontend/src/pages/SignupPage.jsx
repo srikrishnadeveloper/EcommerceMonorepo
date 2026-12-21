@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import authService from '../services/authService';
 
@@ -70,22 +70,27 @@ const SignupPage = () => {
     }
   };
 
+  const signupSubmittingRef = useRef(false);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    // Validation is synchronous — it belongs BEFORE the loading state and the
+    // double-submit latch, so failure neither flashes a spinner nor strands
+    // the latch.
+    if (!formData.password || formData.password.length < 8) {
+      setError('Password must be at least 8 characters long');
+      return;
+    }
+    if (formData.password !== formData.passwordConfirm) {
+      setError('Passwords do not match');
+      return;
+    }
+    if (signupSubmittingRef.current) return;
+    signupSubmittingRef.current = true;
     setLoading(true);
     setError('');
 
     try {
-      if (!formData.password || formData.password.length < 8) {
-        setError('Password must be at least 8 characters long');
-        setLoading(false);
-        return;
-      }
-      if (formData.password !== formData.passwordConfirm) {
-        setError('Passwords do not match');
-        setLoading(false);
-        return;
-      }
       const response = await authService.signup(formData);
       if (response.success) {
         setSuccess('Account created! Redirecting...');
@@ -94,6 +99,7 @@ const SignupPage = () => {
     } catch (err) {
       setError(err.message || 'Signup failed');
     } finally {
+      signupSubmittingRef.current = false;
       setLoading(false);
     }
   };
