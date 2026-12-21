@@ -814,7 +814,9 @@ const ProductListingPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Product Grid/List */}
+            {/* Product Grid/List — visually-hidden H2 keeps the heading chain unbroken
+                when the filter sidebar's H2s are hidden on mobile (axe heading-order) */}
+            <h2 className="sr-only">Products</h2>
             <div className={`mb-8 ${
               viewMode === 'grid' 
                 ? 'grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 md:gap-6' 
