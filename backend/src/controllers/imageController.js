@@ -34,8 +34,7 @@ const getAllImages = async (req, res) => {
     console.error('Error reading images from database:', error);
     res.status(500).json({
       success: false,
-      message: 'Error reading images from database',
-      error: error.message
+      message: 'Error reading images from database'
     });
   }
 };
@@ -161,8 +160,7 @@ const uploadImages = async (req, res) => {
     console.error('Error uploading images:', error);
     res.status(500).json({
       success: false,
-      message: 'Error uploading images',
-      error: error.message
+      message: 'Error uploading images'
     });
   }
 };
@@ -209,8 +207,7 @@ const deleteImage = async (req, res) => {
     console.error('Error deleting image:', error);
     res.status(500).json({
       success: false,
-      message: 'Error deleting image',
-      error: error.message
+      message: 'Error deleting image'
     });
   }
 };

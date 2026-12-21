@@ -279,8 +279,7 @@ const getAllProducts = async (req, res) => {
     console.error('Error fetching products:', error);
     res.status(500).json({
       success: false,
-      message: 'Error fetching products',
-      error: error.message
+      message: 'Error fetching products'
     });
   }
 };
@@ -336,8 +335,7 @@ const getProductById = async (req, res) => {
 
     res.status(500).json({
       success: false,
-      message: 'Error fetching product',
-      error: error.message
+      message: 'Error fetching product'
     });
   }
 };
@@ -400,8 +398,7 @@ const getProductsByCategory = async (req, res) => {
     console.error('Error fetching products by category:', error);
     res.status(500).json({
       success: false,
-      message: 'Error fetching products by category',
-      error: error.message
+      message: 'Error fetching products by category'
     });
   }
 };
@@ -427,8 +424,7 @@ const getHotDealProducts = async (req, res) => {
     console.error('Error fetching hot deal products:', error);
     res.status(500).json({
       success: false,
-      message: 'Error fetching hot deal products',
-      error: error.message
+      message: 'Error fetching hot deal products'
     });
   }
 };
@@ -454,8 +450,7 @@ const getBestsellerProducts = async (req, res) => {
     console.error('Error fetching bestseller products:', error);
     res.status(500).json({
       success: false,
-      message: 'Error fetching bestseller products',
-      error: error.message
+      message: 'Error fetching bestseller products'
     });
   }
 };
@@ -481,8 +476,7 @@ const getFeaturedProducts = async (req, res) => {
     console.error('Error fetching featured products:', error);
     res.status(500).json({
       success: false,
-      message: 'Error fetching featured products',
-      error: error.message
+      message: 'Error fetching featured products'
     });
   }
 };
@@ -549,8 +543,7 @@ const searchProducts = async (req, res) => {
     console.error('Error searching products:', error);
     res.status(500).json({
       success: false,
-      message: 'Error searching products',
-      error: error.message
+      message: 'Error searching products'
     });
   }
 };
@@ -605,8 +598,7 @@ const getProductStats = async (req, res) => {
     console.error('Error fetching product stats:', error);
     res.status(500).json({
       success: false,
-      message: 'Error fetching product statistics',
-      error: error.message
+      message: 'Error fetching product statistics'
     });
   }
 };
@@ -653,8 +645,7 @@ const getRelatedProducts = async (req, res) => {
     console.error('Error fetching related products:', error);
     res.status(500).json({
       success: false,
-      message: 'Error fetching related products',
-      error: error.message
+      message: 'Error fetching related products'
     });
   }
 };
@@ -717,8 +708,7 @@ const createProduct = async (req, res) => {
     console.error('Error creating product:', error);
     res.status(400).json({
       success: false,
-      message: 'Error creating product',
-      error: error.message
+      message: 'Error creating product'
     });
   }
 };
@@ -823,8 +813,7 @@ const updateProduct = async (req, res) => {
     console.error('Error updating product:', error);
     res.status(400).json({
       success: false,
-      message: 'Error updating product',
-      error: error.message
+      message: 'Error updating product'
     });
   }
 };
@@ -867,8 +856,7 @@ const deleteProduct = async (req, res) => {
     console.error('Error deleting product:', error);
     res.status(500).json({
       success: false,
-      message: 'Error deleting product',
-      error: error.message
+      message: 'Error deleting product'
     });
   }
 };
@@ -912,8 +900,7 @@ const updateProductStatus = async (req, res) => {
     console.error('Error updating product status:', error);
     res.status(500).json({
       success: false,
-      message: 'Error updating product status',
-      error: error.message
+      message: 'Error updating product status'
     });
   }
 };
