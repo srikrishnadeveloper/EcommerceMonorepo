@@ -121,7 +121,7 @@ exports.exportOrders = async (req, res) => {
     console.error('Export orders error:', error);
     res.status(500).json({
       status: 'error',
-      message: error.message
+      message: 'Export request failed'
     });
   }
 };
@@ -208,7 +208,7 @@ exports.exportCustomers = async (req, res) => {
     console.error('Export customers error:', error);
     res.status(500).json({
       status: 'error',
-      message: error.message
+      message: 'Export request failed'
     });
   }
 };
@@ -276,7 +276,7 @@ exports.exportProducts = async (req, res) => {
     console.error('Export products error:', error);
     res.status(500).json({
       status: 'error',
-      message: error.message
+      message: 'Export request failed'
     });
   }
 };
@@ -369,7 +369,7 @@ exports.exportSalesReport = async (req, res) => {
     console.error('Export sales report error:', error);
     res.status(500).json({
       status: 'error',
-      message: error.message
+      message: 'Export request failed'
     });
   }
 };
@@ -415,9 +415,10 @@ exports.getExportTypes = async (req, res) => {
       data: exportTypes
     });
   } catch (error) {
+    console.error('exportController error:', error);
     res.status(500).json({
       status: 'error',
-      message: error.message
+      message: 'Export request failed'
     });
   }
 };

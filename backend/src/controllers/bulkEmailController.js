@@ -139,9 +139,10 @@ exports.getTemplates = async (req, res) => {
       data: templates
     });
   } catch (error) {
+    console.error('bulkEmailController error:', error);
     res.status(500).json({
       status: 'error',
-      message: error.message
+      message: 'Bulk email request failed'
     });
   }
 };
@@ -201,9 +202,10 @@ exports.getRecipientGroups = async (req, res) => {
       data: groups
     });
   } catch (error) {
+    console.error('bulkEmailController error:', error);
     res.status(500).json({
       status: 'error',
-      message: error.message
+      message: 'Bulk email request failed'
     });
   }
 };
@@ -229,9 +231,10 @@ exports.previewEmail = async (req, res) => {
       }
     });
   } catch (error) {
+    console.error('bulkEmailController error:', error);
     res.status(500).json({
       status: 'error',
-      message: error.message
+      message: 'Bulk email request failed'
     });
   }
 };
@@ -409,7 +412,7 @@ exports.sendBulkEmail = async (req, res) => {
     console.error('Bulk email error:', error);
     res.status(500).json({
       status: 'error',
-      message: error.message
+      message: 'Bulk email request failed'
     });
   }
 };
@@ -453,9 +456,10 @@ exports.getCampaignStatus = async (req, res) => {
       }
     });
   } catch (error) {
+    console.error('bulkEmailController error:', error);
     res.status(500).json({
       status: 'error',
-      message: error.message
+      message: 'Bulk email request failed'
     });
   }
 };
@@ -472,9 +476,10 @@ exports.getCampaignHistory = async (req, res) => {
       data: campaigns
     });
   } catch (error) {
+    console.error('bulkEmailController error:', error);
     res.status(500).json({
       status: 'error',
-      message: error.message
+      message: 'Bulk email request failed'
     });
   }
 };
@@ -518,9 +523,10 @@ exports.testEmailConnection = async (req, res) => {
       });
     }
   } catch (error) {
+    console.error('bulkEmailController error:', error);
     res.status(500).json({
       status: 'error',
-      message: error.message
+      message: 'Bulk email request failed'
     });
   }
 };
