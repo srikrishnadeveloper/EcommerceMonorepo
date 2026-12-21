@@ -131,6 +131,7 @@ const OrderAnalytics: React.FC = () => {
         </div>
         <div className="flex items-center space-x-3">
           <select
+            aria-label="Analytics time period"
             value={selectedPeriod}
             onChange={(e) => setSelectedPeriod(e.target.value)}
             className="px-3 py-2 bg-background border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-foreground"
@@ -230,7 +231,7 @@ const OrderAnalytics: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Order Status Distribution */}
         <div className="bg-card border border-border rounded-lg p-6">
-          <h3 className="text-lg font-semibold text-foreground mb-4">Order Status Distribution</h3>
+          <h2 className="text-lg font-semibold text-foreground mb-4">Order Status Distribution</h2>
           <div className="space-y-4">
             {Object.entries(analyticsData.statusDistribution).map(([status, count]) => {
               const total = Object.values(analyticsData.statusDistribution).reduce((sum, val) => sum + val, 0);
@@ -261,7 +262,7 @@ const OrderAnalytics: React.FC = () => {
 
         {/* Payment Status Distribution */}
         <div className="bg-card border border-border rounded-lg p-6">
-          <h3 className="text-lg font-semibold text-foreground mb-4">Payment Status Distribution</h3>
+          <h2 className="text-lg font-semibold text-foreground mb-4">Payment Status Distribution</h2>
           <div className="space-y-4">
             {Object.entries(analyticsData.paymentDistribution).map(([status, count]) => {
               const total = Object.values(analyticsData.paymentDistribution).reduce((sum, val) => sum + val, 0);
@@ -293,7 +294,7 @@ const OrderAnalytics: React.FC = () => {
 
       {/* Daily Trends */}
       <div className="bg-card border border-border rounded-lg p-6">
-        <h3 className="text-lg font-semibold text-foreground mb-4">Daily Order Trends</h3>
+        <h2 className="text-lg font-semibold text-foreground mb-4">Daily Order Trends</h2>
         <div className="overflow-x-auto">
           <table className="w-full">
             <thead className="bg-muted/50 border-b border-border">

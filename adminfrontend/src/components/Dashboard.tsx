@@ -397,7 +397,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
           </Button>
         </div>
         
-        <nav className="mt-8 px-4">
+        <nav aria-label="Admin sections" className="mt-8 px-4">
           <div className="space-y-1">
             {/* Analytics - Default Page */}
             <button
