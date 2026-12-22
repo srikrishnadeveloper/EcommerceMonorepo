@@ -144,9 +144,15 @@ JWT_EXPIRE=7d
 JWT_COOKIE_EXPIRE=7
 
 # ===== EMAIL SERVICE (SendGrid) =====
+# IMPORTANT: EMAIL_FROM must be an address on a domain you control AND have
+# authenticated in SendGrid (Settings -> Sender Authentication). Using a
+# gmail.com/outlook.com address here structurally fails SPF+DMARC (those
+# providers never include SendGrid in their records), so order/payment mail
+# lands in spam or is rejected outright. Single-sender verification does NOT
+# fix this for gmail.com — only domain authentication does.
 SENDGRID_API_KEY=SG.your-api-key-here
-SENDGRID_FROM_EMAIL=noreply@nutrinuts.com
-SENDGRID_FROM_NAME=NutriNuts
+EMAIL_FROM=noreply@nutrinuts.com
+EMAIL_FROM_NAME=NutriNuts
 
 # ===== CORS CONFIGURATION =====
 FRONTEND_URL=https://nutrinuts.com
@@ -372,7 +378,7 @@ services:
       DATABASE: mongodb://admin:${MONGO_PASSWORD}@mongodb:27017/ecommerce?authSource=admin
       JWT_SECRET: ${JWT_SECRET}
       SENDGRID_API_KEY: ${SENDGRID_API_KEY}
-      SENDGRID_FROM_EMAIL: ${SENDGRID_FROM_EMAIL}
+      EMAIL_FROM: ${EMAIL_FROM}
     ports:
       - "5001:5001"
     depends_on:
@@ -500,7 +506,7 @@ cat > .env << EOF
 MONGO_PASSWORD=your_strong_password
 JWT_SECRET=your_jwt_secret
 SENDGRID_API_KEY=your_sendgrid_key
-SENDGRID_FROM_EMAIL=noreply@nutrinuts.com
+EMAIL_FROM=noreply@nutrinuts.com
 EOF
 
 # Build and start containers

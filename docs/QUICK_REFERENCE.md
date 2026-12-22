@@ -380,7 +380,9 @@ JWT_EXPIRE=7d
 
 # Email
 SENDGRID_API_KEY=your-sendgrid-api-key
-SENDGRID_FROM_EMAIL=noreply@nutrinuts.com
+EMAIL_FROM=noreply@nutrinuts.com
+EMAIL_FROM_NAME=NutriNuts
+ADMIN_NOTIFICATION_EMAIL=owner@example.com
 
 # CORS
 FRONTEND_URL=http://localhost:5177

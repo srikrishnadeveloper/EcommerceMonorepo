@@ -262,7 +262,9 @@ DATABASE=mongodb://localhost:28000/ecommerce
 JWT_SECRET=your-secret-key
 JWT_EXPIRE=7d
 SENDGRID_API_KEY=your-key
-SENDGRID_FROM_EMAIL=noreply@nutrinuts.com
+EMAIL_FROM=noreply@nutrinuts.com
+EMAIL_FROM_NAME=NutriNuts
+ADMIN_NOTIFICATION_EMAIL=owner@example.com
 ```
 
 </td>
