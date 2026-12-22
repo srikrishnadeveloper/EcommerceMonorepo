@@ -269,7 +269,7 @@ const Footer = () => {
                   <Link
                     key={linkIndex}
                     to={link.link}
-                    className="text-xs sm:text-sm md:text-base lg:text-base text-black hover:text-gray-700 hover:underline transition-colors duration-200"
+                    className="text-xs sm:text-sm md:text-base lg:text-base text-black hover:text-gray-700 hover:underline transition-colors duration-200 py-1"
                   >
                     {link.name}
                   </Link>
@@ -286,19 +286,19 @@ const Footer = () => {
             <div className="flex flex-col gap-1.5 sm:gap-2">
               <Link
                 to="/policies#privacy"
-                className="text-xs sm:text-sm md:text-base lg:text-base text-black hover:text-gray-700 hover:underline transition-colors duration-200"
+                className="text-xs sm:text-sm md:text-base lg:text-base text-black hover:text-gray-700 hover:underline transition-colors duration-200 py-1"
               >
                 Privacy Policy
               </Link>
               <Link
                 to="/policies#terms"
-                className="text-xs sm:text-sm md:text-base lg:text-base text-black hover:text-gray-700 hover:underline transition-colors duration-200"
+                className="text-xs sm:text-sm md:text-base lg:text-base text-black hover:text-gray-700 hover:underline transition-colors duration-200 py-1"
               >
                 Terms & Conditions
               </Link>
               <Link
                 to="/policies#refund"
-                className="text-xs sm:text-sm md:text-base lg:text-base text-black hover:text-gray-700 hover:underline transition-colors duration-200"
+                className="text-xs sm:text-sm md:text-base lg:text-base text-black hover:text-gray-700 hover:underline transition-colors duration-200 py-1"
               >
                 Refund Policy
               </Link>
