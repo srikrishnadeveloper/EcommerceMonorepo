@@ -668,7 +668,7 @@ const ProductDetailPage: React.FC = () => {
             <div className="nn-purchase-ledger" aria-label="Product proof and inventory">
               <div>
                 <span>verified rating</span>
-                <strong>{currentProduct.rating.toFixed(1)} / 5 · {currentProduct.reviews} reviews</strong>
+                <strong>{(currentProduct.rating ?? 0).toFixed(1)} / 5 · {currentProduct.reviews ?? 0} reviews</strong>
               </div>
               <div>
                 <span>available inventory</span>
