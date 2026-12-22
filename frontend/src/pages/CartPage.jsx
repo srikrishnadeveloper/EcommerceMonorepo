@@ -300,13 +300,6 @@ const CartPage = () => {
                   </div>
                 </div>
 
-                <div className="mt-3 lg:mt-4 flex items-start gap-2 text-xs lg:text-sm text-gray-600">
-                  <input id="agree" type="checkbox" className="mt-0.5 w-3.5 h-3.5 lg:w-4 lg:h-4 rounded border-gray-300" defaultChecked />
-                  <label htmlFor="agree" className="select-none">
-                    I agree with the <Link to="/policies#terms" className="underline hover:text-black">terms and conditions</Link>
-                  </label>
-                </div>
-
                 <button
                   onClick={handleCheckout}
                   className="w-full mt-4 lg:mt-6 bg-black text-white py-2.5 lg:py-3 px-4 text-sm lg:text-base rounded-lg hover:bg-gray-900 font-medium"

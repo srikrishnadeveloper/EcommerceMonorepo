@@ -50,6 +50,8 @@ interface Order {
   subtotal: number;
   shipping: number;
   total: number;
+  discount?: number;
+  couponCode?: string;
   status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
   paymentStatus: 'unpaid' | 'paid' | 'refunded';
   createdAt: string;
@@ -695,6 +697,18 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                   {order.shipping === 0 ? 'FREE' : formatPrice(order.shipping)}
                 </span>
               </div>
+              {/* Without this row the visible math cannot add up: an operator
+                  reconciling subtotal + shipping against the total by eye reads
+                  a correct order as broken (surfaced in the first browser-driven
+                  purchase verification). The invoice view already carries it. */}
+              {order.discount ? (
+                <div className="flex justify-between">
+                  <span className="text-sm text-muted-foreground">
+                    Discount{order.couponCode ? ` (${order.couponCode})` : ''}
+                  </span>
+                  <span className="text-sm text-foreground">−{formatPrice(order.discount)}</span>
+                </div>
+              ) : null}
               <div className="border-t border-border pt-3">
                 <div className="flex justify-between">
                   <span className="font-semibold text-foreground">Total</span>
