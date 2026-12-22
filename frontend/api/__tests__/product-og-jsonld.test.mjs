@@ -58,4 +58,19 @@ describe('product-og serverless crawler response', () => {
     expect(res.body.includes('</script><script>alert')).toBe(false);
     expect(res.body.match(/<script type="application\/ld\+json">([^<]+)<\/script>/), 'JSON-LD corrupted by hostile input').toBeTruthy();
   });
+
+  it('emits aggregateRating for rated products and omits it for unrated ones', async () => {
+    mockFetchWith({ _id: 'r', name: 'Rated', price: 100, rating: 4.6, reviews: 78 });
+    const res = mockRes();
+    await handler({ query: { id: 'r' } }, res);
+    const ld = JSON.parse(res.body.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+    expect(ld.aggregateRating).toEqual({ '@type': 'AggregateRating', ratingValue: 4.6, reviewCount: 78 });
+
+    // zero-review products must not carry an invalid zero aggregate
+    mockFetchWith({ _id: 'r2', name: 'Unrated', price: 100, rating: 0, reviews: 0 });
+    const res2 = mockRes();
+    await handler({ query: { id: 'r2' } }, res2);
+    const ld2 = JSON.parse(res2.body.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
+    expect(ld2.aggregateRating).toBeUndefined();
+  });
 });

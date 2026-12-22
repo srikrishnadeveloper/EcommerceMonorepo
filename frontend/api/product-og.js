@@ -111,6 +111,15 @@ export default async function handler(req, res) {
       availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
       url: finalCanonical,
     } : undefined,
+    // Parity with the client-injected JSON-LD: star ratings in search results
+    // are the single highest-CTR rich-result feature for products. Only emit
+    // when both signals exist — a zero-review aggregate is invalid markup.
+    aggregateRating: (Number.isFinite(product.rating) && product.rating > 0
+      && Number.isFinite(product.reviews) && product.reviews > 0) ? {
+      '@type': 'AggregateRating',
+      ratingValue: product.rating,
+      reviewCount: product.reviews,
+    } : undefined,
   }).replace(/</g, '\\u003c');
 
   res.status(200).send(renderOgPage({
