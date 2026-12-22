@@ -106,6 +106,11 @@ jobs:
           ADMIN_INITIAL_USERNAME: uitest-admin
           ADMIN_INITIAL_PASSWORD: UiTest@12345
           RAZORPAY_WEBHOOK_SECRET: probe-webhook-secret-12345
+          # The suite's hundreds of mutation probes share one harness IP and the
+          # production-shaped global mutation cap (100/15min) otherwise turns
+          # later tests into 429 collateral — endpoint-specific limiter pins
+          # (coupons, auth, newsletter) have their own budgets and are unaffected.
+          API_RATE_LIMIT_MAX: '100000'
         run: |
           # Live behavioral pins authenticate as the shared e2e customer AND the
           # shared e2e admin — seed both here. Red in CI 2026-12-19 (401 !== 200)
@@ -231,6 +236,7 @@ jobs:
           # every browser order POST dies as a CORS 500 (root-caused 2026-12-19
           # from the collected backend log).
           ALLOWED_ORIGINS: http://localhost:5177,http://localhost:8091
+          API_RATE_LIMIT_MAX: '100000'  # browser e2e drives real mutations through one harness IP
         run: |
           node server.js > /tmp/e2e-backend.log 2>&1 &
           for i in $(seq 1 30); do
