@@ -573,6 +573,26 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                   </div>
                 </div>
 
+                {/* Inventory control. This input did not exist at all before the
+                    browser-driven admin-ops verification: stockQuantity was silently
+                    initialized to 0 and the only way to stock a product was the raw
+                    JSON editor — meaning every product created through the normal UI
+                    was born unsellable. */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="stockQuantity">Stock Quantity</Label>
+                    <Input
+                      id="stockQuantity"
+                      name="stockQuantity"
+                      type="number"
+                      min="0"
+                      value={displayNumber(formData.stockQuantity, true)}
+                      onChange={(e) => handleNumberChange('stockQuantity', e.target.value, 0)}
+                      placeholder="0"
+                    />
+                  </div>
+                </div>
+
                 <div className="flex space-x-6">
                   <div className="flex items-center space-x-2">
                     <Checkbox

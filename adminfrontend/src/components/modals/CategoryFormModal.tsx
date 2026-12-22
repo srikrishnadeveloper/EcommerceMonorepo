@@ -60,22 +60,34 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
         adminNotes: ''
       });
     }
+    slugManuallyEdited.current = false;
     setErrors({});
   }, [category, mode, isOpen, totalCategories]);
 
-  // Auto-generate slug from name
+  // Auto-generate slug from name — but only until the user edits the slug
+  // field themselves. Regenerating on every name keystroke unconditionally
+  // meant manual slug input was overwritten or interleaved with the generated
+  // value, producing garbage like 'browser-verified-browser-verified-
+  // categorycategory' (surfaced in the browser-driven admin-ops verification).
+  const slugManuallyEdited = useRef(false);
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const name = e.target.value;
     setFormData(prev => ({
       ...prev,
       name,
-      slug: name.toLowerCase()
-        .replace(/[^a-z0-9\s-]/g, '')
-        .replace(/\s+/g, '-')
-        .replace(/-+/g, '-')
-        .replace(/^-+|-+$/g, ''),
+      slug: slugManuallyEdited.current
+        ? prev.slug
+        : name.toLowerCase()
+            .replace(/[^a-z0-9\s-]/g, '')
+            .replace(/\s+/g, '-')
+            .replace(/-+/g, '-')
+            .replace(/^-+|-+$/g, ''),
       metaTitle: prev.metaTitle || name
     }));
+  };
+  const handleSlugChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    slugManuallyEdited.current = true;
+    setFormData(prev => ({ ...prev, slug: e.target.value }));
   };
 
   const validateForm = (): boolean => {
@@ -179,7 +191,7 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
               <input id="f-fd-slug"
                 type="text"
                 value={formData.slug || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, slug: e.target.value }))}
+                onChange={handleSlugChange}
                 className={`w-full px-3 py-2 bg-background border rounded-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring ${
                   errors.slug ? 'border-destructive' : 'border-border'
                 }`}

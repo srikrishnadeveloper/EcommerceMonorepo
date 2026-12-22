@@ -203,17 +203,24 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
       
       let savedProduct: Product;
       
-      if (updatedProduct._id) {
+      // Create-vs-update is decided by the editing CONTEXT (was this modal
+      // opened for an existing product?), never by whether the payload happens
+      // to carry _id. The raw-JSON editor round-trips the document — an admin
+      // tidying the JSON can drop _id, and keying off the payload then
+      // silently DUPLICATES the product instead of updating it (surfaced in
+      // the browser-driven admin-ops verification).
+      const editingId = editingProduct?._id || updatedProduct._id;
+      if (editingId) {
         // Update existing product
         const loadingToast = toast.loading('Updating product...');
-        const response = await productsAPI.update(updatedProduct._id, updatedProduct);
+        const response = await productsAPI.update(editingId, updatedProduct);
         
         // Extract the product data from the response
         savedProduct = response.data || response;
         
         // Optimistic update - immediately update the UI
         setProducts(products.map(p => 
-          p._id === updatedProduct._id ? { ...savedProduct } : p
+          p._id === editingId ? { ...savedProduct } : p
         ));
         
         toast.success('Product updated successfully!', { id: loadingToast });
