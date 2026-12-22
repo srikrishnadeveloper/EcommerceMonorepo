@@ -46,14 +46,14 @@ test('behavioral: cancel guard rejects money-in-flight, allows unpaid abandonmen
     assert.strictEqual(login.status, 200, `login failed: ${JSON.stringify(login.json).slice(0, 120)}`);
     const token = login.json.token;
 
-    const mkOrder = async (label, paymentStatus, paymentInfoStatus) => {
+    const mkOrder = async (label, paymentStatus, paymentInfoStatus, orderStatus = 'pending') => {
       const doc = {
         user: user._id,
         orderItems: [{ name: 'fixture', qty: 1, price: 100, product: new mongoose.Types.ObjectId() }],
         shippingAddress: { fullName: 'Guard Test', phone: '9999999999', addressLine1: '1 T', city: 'X', state: 'Y', postalCode: '600001', country: 'India' },
         paymentMethod: 'upi',
         itemsPrice: 100, shippingPrice: 0, taxPrice: 0, totalPrice: 100,
-        status: 'pending',
+        status: orderStatus,
         paymentStatus,
         ...(paymentInfoStatus ? { paymentInfo: { status: paymentInfoStatus } } : {}),
         createdAt: new Date(),
@@ -94,6 +94,16 @@ test('behavioral: cancel guard rejects money-in-flight, allows unpaid abandonmen
       assert.strictEqual(r4.status, 400, 'paid order cancellation accepted — direct money loss!');
       const after4 = await db.collection('orders').findOne({ _id: paid });
       assert.strictEqual(after4.status, 'pending', 'paid order mutated');
+
+      // 5. processing order (fulfilment begun) — the atomic guard is
+      // conditioned on pending, so a mid-fulfilment cancel must reject even
+      // when unpaid. This is the read-then-write race window made explicit.
+      const processing = await mkOrder('processing-unpaid', 'unpaid', undefined, 'processing');
+      cleanup.push(processing);
+      const r5 = await api(`/orders/${processing}/cancel`, { method: 'PATCH', token });
+      assert.strictEqual(r5.status, 400, 'processing order cancellation accepted — fulfilment race open!');
+      const after5 = await db.collection('orders').findOne({ _id: processing });
+      assert.strictEqual(after5.status, 'processing', 'processing order mutated by rejected cancel');
     } finally {
       await db.collection('orders').deleteMany({ _id: { $in: cleanup } });
     }
