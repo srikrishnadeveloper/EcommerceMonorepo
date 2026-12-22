@@ -12,7 +12,7 @@
     "db:check": "node scripts/checkDb.js",
     "test:signup": "node scripts/signupTest.js",
     "migrate": "node scripts/migrateImages.js",
-    "test": "node --test tests/*.test.js"
+    "test": "node --test --test-concurrency=1 tests/*.test.js"
   },
   "keywords": [
     "ecommerce",
