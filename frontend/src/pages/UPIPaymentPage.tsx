@@ -37,7 +37,41 @@ const UPIPaymentPage: React.FC = () => {
     let cancelled = false;
     const probe = new Image();
     probe.onload = () => {
-      if (!cancelled) setUploadedQrUsable(probe.naturalWidth >= 48 && probe.naturalHeight >= 48);
+      if (cancelled) return;
+      if (probe.naturalWidth < 48 || probe.naturalHeight < 48) {
+        setUploadedQrUsable(false);
+        return;
+      }
+      // Dimensions are not enough: a solid-color image of any size passes the
+      // size probe yet encodes nothing — the browser-driven money-path lane
+      // watched exactly such an image render as a scannable-looking square.
+      // Probe content variance; a valid QR is high-contrast noise, a
+      // degenerate asset is near-uniform.
+      try {
+        const canvas = document.createElement('canvas');
+        const size = 32;
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) { setUploadedQrUsable(true); return; }
+        ctx.drawImage(probe, 0, 0, size, size);
+        const pixels = ctx.getImageData(0, 0, size, size).data;
+        let sum = 0;
+        let sumSq = 0;
+        const count = size * size;
+        for (let i = 0; i < pixels.length; i += 4) {
+          const lum = 0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2];
+          sum += lum;
+          sumSq += lum * lum;
+        }
+        const mean = sum / count;
+        const variance = sumSq / count - mean * mean;
+        setUploadedQrUsable(variance > 100);
+      } catch {
+        // Canvas readback blocked (cross-origin without CORS) — fall back to
+        // the dimension-only judgment rather than breaking the money path.
+        setUploadedQrUsable(true);
+      }
     };
     probe.onerror = () => { if (!cancelled) setUploadedQrUsable(false); };
     probe.src = src;
