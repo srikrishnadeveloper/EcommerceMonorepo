@@ -75,8 +75,8 @@ services:
     autoDeployTrigger: commit
     branch: main
     envVars:
-      - key: VITE_API_BASE
-        sync: false
+      - key: VITE_API_BASE_URL
+        value: /api
       - key: NODE_ENV
         value: production
     routes:
@@ -104,8 +104,8 @@ services:
     autoDeployTrigger: commit
     branch: main
     envVars:
-      - key: VITE_API_BASE
-        sync: false
+      - key: VITE_API_BASE_URL
+        value: /api
       - key: NODE_ENV
         value: production
     routes:
