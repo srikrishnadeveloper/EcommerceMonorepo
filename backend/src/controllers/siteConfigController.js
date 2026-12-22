@@ -65,9 +65,9 @@ const DEFAULT_SECTIONS = {
   },
   announcementbar: {
     enabled: true,
-    text: 'Free shipping on orders over ₹50',
+    text: 'Free shipping on orders over ₹500',
     announcements: [
-      'Free shipping on orders over ₹50',
+      'Free shipping on orders over ₹500',
       'Freshly packed almonds, cashews, dates and pistachios',
       'Easy returns on eligible dry-fruit orders'
     ],

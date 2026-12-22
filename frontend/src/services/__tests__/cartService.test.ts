@@ -35,24 +35,32 @@ describe('cartService guest cart math', () => {
     const svc = await importService();
     const res = await svc.addToCart('p1', 2, '', '', { name: 'Almonds', price: 20, images: [] });
     expect(res.data.subtotal).toBe(40);
-    expect(res.data.shipping).toBe(10); // ₹40 < ₹50 threshold → flat fee
+    expect(res.data.shipping).toBe(10); // ₹40 < ₹500 threshold → flat fee
     expect(res.data.total).toBe(50);
     expect(res.data.totalItems).toBe(2);
   });
 
-  it('ships free strictly above the ₹50 threshold', async () => {
+  it('ships free strictly above the ₹500 threshold', async () => {
     const svc = await importService();
-    const res = await svc.addToCart('p1', 3, '', '', { name: 'Almonds', price: 20, images: [] });
-    expect(res.data.subtotal).toBe(60);
+    const res = await svc.addToCart('p1', 3, '', '', { name: 'Almonds', price: 200, images: [] });
+    expect(res.data.subtotal).toBe(600);
     expect(res.data.shipping).toBe(0);
-    expect(res.data.total).toBe(60);
+    expect(res.data.total).toBe(600);
   });
 
-  it('at exactly ₹50 the flat fee still applies (boundary is strict)', async () => {
+  it('at exactly ₹500 the flat fee still applies (boundary is strict)', async () => {
     const svc = await importService();
-    const res = await svc.addToCart('p1', 5, '', '', { name: 'Almonds', price: 10, images: [] });
-    expect(res.data.subtotal).toBe(50);
+    const res = await svc.addToCart('p1', 5, '', '', { name: 'Almonds', price: 100, images: [] });
+    expect(res.data.subtotal).toBe(500);
     expect(res.data.shipping).toBe(10);
+  });
+
+  it('quantity updates enforce the same merchandise cap as additions', async () => {
+    const svc = await importService();
+    await svc.addToCart('p1', 1, '', '', { name: 'Almonds', price: 1000, images: [] });
+    const res = await svc.updateCartItem('p1_0', 3);
+    expect(res.data.items[0].quantity).toBe(2);
+    expect(res.data.subtotal).toBe(2000);
   });
 
   it('merges same product+variant into one line but keeps different variants separate', async () => {

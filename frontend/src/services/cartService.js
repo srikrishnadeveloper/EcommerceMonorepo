@@ -173,9 +173,8 @@ class CartService {
     if (idx !== -1) {
       const itemPrice = items[idx].price || 0;
       const otherItemsTotal = items.reduce((sum, it, i) => i !== idx ? sum + it.price * it.quantity : sum, 0);
-      const shipping = otherItemsTotal + itemPrice * quantity > 50 ? 0 : (items.length > 0 ? 10 : 0);
-      const newTotal = otherItemsTotal + itemPrice * quantity + shipping;
-      if (newTotal > 2000) {
+      const newMerchandiseSubtotal = otherItemsTotal + itemPrice * quantity;
+      if (newMerchandiseSubtotal > 2000) {
         const maxQty = Math.floor((2000 - otherItemsTotal) / itemPrice);
         const remaining = Math.max(0, 2000 - otherItemsTotal - itemPrice * items[idx].quantity);
         try {

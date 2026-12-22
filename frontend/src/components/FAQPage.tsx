@@ -32,7 +32,7 @@ const FAQPage: React.FC = () => {
         {
           id: 1,
           question: "How much does shipping cost?",
-          answer: "Shipping is free on orders above ₹50 (after any coupon discount). Orders below that threshold carry a flat ₹10 shipping fee. The exact amount is always shown in your order summary before you pay."
+          answer: "Shipping is free on orders above ₹500 (after any coupon discount). Orders below that threshold carry a flat ₹10 shipping fee. The exact amount is always shown in your order summary before you pay."
         },
         {
           id: 2,

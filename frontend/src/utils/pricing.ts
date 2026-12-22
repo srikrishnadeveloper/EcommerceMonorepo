@@ -6,9 +6,9 @@ export interface OrderEstimate {
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
-// Mirrors the server's shipping logic: free shipping over ₹50 of the
+// Mirrors the server's shipping logic: free shipping over ₹500 of the
 // discounted subtotal, otherwise a flat ₹10.
-export const FREE_SHIPPING_THRESHOLD = 50;
+export const FREE_SHIPPING_THRESHOLD = 500;
 export const FLAT_SHIPPING_FEE = 10;
 
 export function computeOrderEstimate(cartSubtotal: number, couponDiscount = 0): OrderEstimate {

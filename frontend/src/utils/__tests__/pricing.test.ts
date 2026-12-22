@@ -10,17 +10,17 @@ describe('computeOrderEstimate', () => {
   });
 
   it('ships free above the threshold', () => {
-    const est = computeOrderEstimate(100);
+    const est = computeOrderEstimate(600);
     expect(est.estimatedShipping).toBe(0);
-    expect(est.estimatedTotal).toBe(100);
+    expect(est.estimatedTotal).toBe(600);
   });
 
   it('applies coupon discount before the shipping decision', () => {
-    // 60 - 20 coupon = 40, which is below 50 → shipping applies
-    const est = computeOrderEstimate(60, 20);
-    expect(est.discountedSubtotal).toBe(40);
+    // 600 - 120 coupon = 480, which is below 500 → shipping applies
+    const est = computeOrderEstimate(600, 120);
+    expect(est.discountedSubtotal).toBe(480);
     expect(est.estimatedShipping).toBe(10);
-    expect(est.estimatedTotal).toBe(50);
+    expect(est.estimatedTotal).toBe(490);
   });
 
   it('never goes negative when the coupon exceeds the subtotal', () => {
@@ -41,8 +41,8 @@ describe('computeOrderEstimate', () => {
   });
 
   it('exactly at threshold still charges shipping', () => {
-    // strictly greater-than comparison: 50.00 → shipping, 50.01 → free
-    expect(computeOrderEstimate(50).estimatedShipping).toBe(10);
-    expect(computeOrderEstimate(50.01).estimatedShipping).toBe(0);
+    // strictly greater-than comparison: 500.00 → shipping, 500.01 → free
+    expect(computeOrderEstimate(500).estimatedShipping).toBe(10);
+    expect(computeOrderEstimate(500.01).estimatedShipping).toBe(0);
   });
 });

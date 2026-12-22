@@ -46,13 +46,13 @@ test('findMatchingVariant ignores inactive variants', () => {
   assert.equal(findMatchingVariant(product, 'M', 'Blue').price, 140);
 });
 
-test('shippingForSubtotal is free strictly above 50 and flat otherwise', () => {
+test('shippingForSubtotal is free strictly above 500 and flat otherwise', () => {
   const { shippingForSubtotal } = require('../src/utils/orderPricing');
-  assert.equal(shippingForSubtotal(50), 10);
-  assert.equal(shippingForSubtotal(50.01), 0);
-  assert.equal(shippingForSubtotal(100), 0);
+  assert.equal(shippingForSubtotal(500), 10);
+  assert.equal(shippingForSubtotal(500.01), 0);
+  assert.equal(shippingForSubtotal(600), 0);
   assert.equal(shippingForSubtotal(0), 10);
-  assert.equal(shippingForSubtotal(49.99), 10);
+  assert.equal(shippingForSubtotal(499.99), 10);
 });
 
 test('cart and admin order totals use the shared shipping rule', () => {

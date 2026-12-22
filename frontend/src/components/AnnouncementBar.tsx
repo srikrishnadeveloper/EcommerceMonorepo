@@ -26,7 +26,7 @@ const AnnouncementBar: React.FC = () => {
       return announcementData.announcements.filter((a: string) => a && a.trim().length > 0);
     }
     return [
-      'Free shipping on orders over ₹50',
+      'Free shipping on orders over ₹500',
       'Freshly packed almonds, cashews, dates and pistachios',
       'Easy returns on eligible dry-fruit orders'
     ];

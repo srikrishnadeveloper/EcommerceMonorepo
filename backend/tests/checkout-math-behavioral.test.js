@@ -36,21 +36,24 @@ test('behavioral: checkout total is exactly subtotal - coupon + shipping-on-disc
     });
     cleanup.categories.push(cat.insertedId);
 
-    // product priced 30 — below the free-shipping threshold math matters
-    const prod = await db.collection('products').insertOne({
-      name: `math-probe-${suffix}`, slug: `math-probe-${suffix}`,
-      price: 30, stockQuantity: 100, reservedQuantity: 0,
+    const mkProduct = (label, price) => ({
+      name: `math-${label}-${suffix}`, slug: `math-${label}-${suffix}`,
+      price, stockQuantity: 100, reservedQuantity: 0,
       trackInventory: true, inStock: true, status: 'active',
       categoryId: cat.insertedId,
       images: [{ url: '/images/x.png', publicId: 'x' }],
       createdAt: new Date(), updatedAt: new Date(),
     });
-    cleanup.products.push(prod.insertedId);
+    const prod300 = await db.collection('products').insertOne(mkProduct('p300', 300));
+    const prod500 = await db.collection('products').insertOne(mkProduct('p500', 500));
+    cleanup.products.push(prod300.insertedId, prod500.insertedId);
 
-    // 10% coupon
+    // 20% coupon: large enough to cross the ₹500 free-shipping boundary in
+    // the coupon proof, so the test cannot pass if shipping is computed from
+    // the pre-discount subtotal.
     const cp = await db.collection('coupons').insertOne({
       code: `MATH${suffix}`.toUpperCase().replace(/[^A-Z0-9]/g, 'X'),
-      type: 'percent', value: 10, minOrderAmount: 0,
+      type: 'percent', value: 20, minOrderAmount: 0,
       usageLimit: null, perUserLimit: null, usageCount: 0,
       expiresAt: null, active: true,
       createdAt: new Date(), updatedAt: new Date(),
@@ -58,8 +61,8 @@ test('behavioral: checkout total is exactly subtotal - coupon + shipping-on-disc
     cleanup.coupons.push(cp.insertedId);
     const couponDoc = await db.collection('coupons').findOne({ _id: cp.insertedId });
 
-    const guestBody = (quantity, couponCode) => ({
-      items: [{ productId: String(prod.insertedId), quantity }],
+    const guestBody = (productId, quantity, couponCode) => ({
+      items: [{ productId: String(productId), quantity }],
       shippingAddress: { fullName: 'Probe', phone: '9999999999', addressLine1: '1 T', city: 'X', state: 'Y', postalCode: '600001', country: 'India' },
       customerEmail: `math-${suffix}-${Math.random().toString(36).slice(2, 6)}@test.local`,
       customerName: 'Probe', customerPhone: '9999999999',
@@ -68,36 +71,26 @@ test('behavioral: checkout total is exactly subtotal - coupon + shipping-on-disc
     });
 
     const orderTotal = (json) => json.order?.total ?? json.data?.total ?? json.order?.totalPrice ?? json.data?.totalPrice;
-
-    // 1. no coupon, qty 1: subtotal 30 <= 50 threshold -> shipping 10 -> total 40
-    const r1 = await api('/orders/guest', { method: 'POST', body: guestBody(1) });
-    assert.strictEqual(r1.status, 201, `plain checkout failed: ${JSON.stringify(r1.json).slice(0, 200)}`);
-    const t1 = orderTotal(r1.json);
-    assert.strictEqual(t1, 40, `30 + 10 shipping must be 40, got ${t1}`);
-
-    // 2. no coupon, qty 2: subtotal 60 > 50 -> free shipping -> total 60
-    const r2 = await api('/orders/guest', { method: 'POST', body: guestBody(2) });
-    assert.strictEqual(r2.status, 201);
-    const t2 = orderTotal(r2.json);
-    assert.strictEqual(t2, 60, `60 free-shipping must be 60, got ${t2}`);
-
-    // 3. coupon crossing the shipping boundary: qty 2 = 60, minus 10% = 54 still
-    //    free shipping -> 54. AND qty 1 with coupon: 30 - 3 = 27 + 10 shipping = 37
-    const r3 = await api('/orders/guest', { method: 'POST', body: guestBody(2, couponDoc.code) });
-    assert.strictEqual(r3.status, 201, `coupon checkout failed: ${JSON.stringify(r3.json).slice(0, 200)}`);
-    const t3 = orderTotal(r3.json);
-    assert.strictEqual(t3, 54, `60 - 6 coupon + 0 shipping must be 54, got ${t3}`);
-
-    const r4 = await api('/orders/guest', { method: 'POST', body: guestBody(1, couponDoc.code) });
-    assert.strictEqual(r4.status, 201);
-    const t4 = orderTotal(r4.json);
-    assert.strictEqual(t4, 37, `30 - 3 coupon + 10 shipping must be 37, got ${t4} — shipping must price on the DISCOUNTED subtotal`);
-
-    // cleanup orders
-    for (const r of [r1, r2, r3, r4]) {
-      const oid = r.json.order?._id || r.json.data?._id;
+    const create = async (productId, quantity, couponCode) => {
+      const res = await api('/orders/guest', { method: 'POST', body: guestBody(productId, quantity, couponCode) });
+      assert.strictEqual(res.status, 201, `checkout failed: ${JSON.stringify(res.json).slice(0, 200)}`);
+      const oid = res.json.order?._id || res.json.data?._id;
       if (oid) cleanup.orders.push(new mongoose.Types.ObjectId(String(oid)));
-    }
+      return orderTotal(res.json);
+    };
+
+    // 1. below ₹500: subtotal 300 + shipping 10 -> total 310
+    assert.strictEqual(await create(prod300.insertedId, 1), 310, 'below-threshold order must include flat shipping');
+
+    // 2. above ₹500: subtotal 600 -> free shipping -> total 600
+    assert.strictEqual(await create(prod300.insertedId, 2), 600, 'above-threshold order must ship free');
+
+    // 3. exactly ₹500 is not “over ₹500”: subtotal 500 + shipping 10 -> 510
+    assert.strictEqual(await create(prod500.insertedId, 1), 510, 'exact-threshold order must still charge shipping');
+
+    // 4. coupon is applied before shipping: 600 - 20% = 480, so shipping returns: 480 + 10 = 490
+    assert.strictEqual(await create(prod300.insertedId, 2, couponDoc.code), 490,
+      'shipping must be decided from the discounted subtotal');
   } finally {
     const db = conn.db;
     if (cleanup.orders.length) await db.collection('orders').deleteMany({ _id: { $in: cleanup.orders } });

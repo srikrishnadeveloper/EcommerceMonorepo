@@ -1,4 +1,4 @@
-const FREE_SHIPPING_THRESHOLD = 50;
+const FREE_SHIPPING_THRESHOLD = 500;
 const FLAT_SHIPPING_FEE = 10;
 
 // Free shipping strictly above the threshold of the discounted subtotal.
@@ -61,6 +61,8 @@ function resolveItemUnitPrice(product, selectedSize, selectedColor) {
 }
 
 module.exports = {
+  FREE_SHIPPING_THRESHOLD,
+  FLAT_SHIPPING_FEE,
   shippingForSubtotal,
   parseOrderQuantity,
   resolveItemUnitPrice,
