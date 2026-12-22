@@ -999,6 +999,7 @@ const ProductDetailPage: React.FC = () => {
             <div className="flex items-center gap-2 lg:hidden">
               <button
                 onClick={() => setCarouselIndex(prev => prev === 0 ? relatedProducts.length - 1 : prev - 1)}
+                aria-label="Previous related products"
                 className="w-8 h-8 rounded-full flex items-center justify-center border border-gray-300 text-gray-600 hover:bg-gray-100 hover:border-gray-400 transition-all"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -1007,6 +1008,7 @@ const ProductDetailPage: React.FC = () => {
               </button>
               <button
                 onClick={() => setCarouselIndex(prev => prev === relatedProducts.length - 1 ? 0 : prev + 1)}
+                aria-label="Next related products"
                 className="w-8 h-8 rounded-full flex items-center justify-center border border-gray-300 text-gray-600 hover:bg-gray-100 hover:border-gray-400 transition-all"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
