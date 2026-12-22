@@ -24,6 +24,22 @@ test('anonymous catalog responses carry bounded edge-cache policy and purge tag'
   assert.strictEqual(headers['vercel-cache-tag'], PUBLIC_CATALOG_CACHE_TAG);
 });
 
+test('swr window is long enough to outlive a backend outage — the resilience contract', () => {
+  // The storefront must stay browsable through backend cold starts, suspensions
+  // and multi-hour outages (2026-12-22: the API was down for hours while the
+  // shell still loaded — product pages went empty). Anything shorter than a
+  // few hours fails that purpose; anything longer than a day risks unacceptable
+  // staleness when the cache cannot be purged. Freshness in normal operation
+  // is unchanged: max-age bounds it at 45s either way.
+  const swr = PUBLIC_CATALOG_CACHE_CONTROL.match(/stale-while-revalidate=(\d+)/);
+  assert.ok(swr, 'cache policy carries a stale-while-revalidate window');
+  const seconds = Number(swr[1]);
+  assert.ok(seconds >= 6 * 3600, `swr ${seconds}s too short to survive an outage`);
+  assert.ok(seconds <= 24 * 3600, `swr ${seconds}s too long — staleness risk`);
+  const maxAge = PUBLIC_CATALOG_CACHE_CONTROL.match(/max-age=(\d+)/);
+  assert.ok(Number(maxAge[1]) <= 60, 'normal-time freshness must stay under a minute');
+});
+
 test('admin-expanded catalog responses are never marked edge-cacheable', () => {
   const { headers, continued } = runMiddleware({ admin: { id: 'admin' } });
   assert.strictEqual(continued, true);
