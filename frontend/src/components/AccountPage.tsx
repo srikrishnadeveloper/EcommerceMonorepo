@@ -344,6 +344,13 @@ const AccountPage = () => {
 
   const handleAccountSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    // The markers promise required-ness; blanking your first name must not
+    // silently persist a hollow identity (surfaced as validation theater by
+    // the account-management verification lane).
+    if (!accountForm.firstName.trim()) {
+      showToast('First name is required', 'error');
+      return;
+    }
     if (accountForm.currentPassword && accountForm.newPassword && accountForm.newPassword !== accountForm.confirmPassword) {
       showToast('New passwords do not match', 'error');
       return;
@@ -813,18 +820,6 @@ const AccountPage = () => {
           </div>
         </div>
         
-        <div className="mb-4 sm:mb-6 lg:mb-8">
-          <label htmlFor="acct-displayName" className="block text-xs sm:text-sm lg:text-base font-medium text-gray-700 mb-1 sm:mb-2">
-            Display Name *
-          </label>
-          <input id="acct-displayName"
-            type="text"
-            value={accountForm.displayName}
-            onChange={(e) => setAccountForm({...accountForm, displayName: e.target.value})}
-            className="w-full border border-gray-300 px-3 lg:px-4 py-2 lg:py-3 text-sm sm:text-base lg:text-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent rounded lg:rounded-md"
-          />
-        </div>
-
         <div className="mb-6 sm:mb-8 lg:mb-10">
           <label htmlFor="acct-email" className="block text-xs sm:text-sm lg:text-base font-medium text-gray-700 mb-1 sm:mb-2">
             Email Address *
