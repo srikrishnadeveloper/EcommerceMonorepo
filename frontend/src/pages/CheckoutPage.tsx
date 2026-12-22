@@ -1022,7 +1022,7 @@ const CheckoutPage: React.FC = () => {
                     : 'bg-black text-white hover:bg-gray-800'
                 }`}
               >
-                {submitting ? 'Processing...' : paymentMode === 'razorpay' ? 'Pay securely' : 'Place order'}
+                {submitting ? 'Processing...' : paymentMode === 'razorpay' && paymentMethod !== 'cod' ? 'Pay securely' : 'Place order'}
               </button>
             </div>
           </div>
