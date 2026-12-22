@@ -57,6 +57,15 @@ function buildOrderTrackingPayload(order) {
       paymentStatus: order.paymentStatus,
       paymentMethod: order.paymentInfo?.method || null,
       paymentSubmitted: Boolean(order.paymentInfo?.upiTransactionId),
+      // Verification outcome — without it a rejected payment renders as
+      // "verification in progress" forever (paymentSubmitted keys off UTR
+      // presence, which rejection does not clear). The admin console tells
+      // the operator "the customer sees this reason" and the rejection email
+      // already discloses it, so exposing it here is consistent, not a leak.
+      paymentVerificationStatus: order.paymentInfo?.status || null,
+      paymentFailureReason: order.paymentInfo?.status === 'failed'
+        ? (order.paymentInfo?.failureReason || 'Payment verification failed')
+        : null,
       // Invoice fields — the customer's own order data, needed for the
       // printable invoice on the tracking page.
       subtotal: order.subtotal,

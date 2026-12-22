@@ -41,6 +41,8 @@ interface OrderTrackingData {
     paymentStatus?: string;
     paymentMethod?: string;
     paymentSubmitted?: boolean;
+    paymentVerificationStatus?: string | null;
+    paymentFailureReason?: string | null;
     subtotal?: number;
     shipping?: number;
     discount?: number;
@@ -326,20 +328,33 @@ const OrderTracking: React.FC = () => {
               }`}>
                 {trackingData.order.paymentStatus === 'paid' && 'Payment confirmed'}
                 {trackingData.order.paymentStatus === 'refunded' && 'Payment refunded'}
-                {trackingData.order.paymentStatus === 'unpaid' && trackingData.order.paymentSubmitted && 'Payment received — verification in progress'}
+                {trackingData.order.paymentStatus === 'unpaid' && trackingData.order.paymentVerificationStatus === 'failed' && 'Payment verification failed'}
+                {trackingData.order.paymentStatus === 'unpaid' && trackingData.order.paymentVerificationStatus !== 'failed' && trackingData.order.paymentSubmitted && 'Payment received — verification in progress'}
                 {trackingData.order.paymentStatus === 'unpaid' && !trackingData.order.paymentSubmitted && trackingData.order.paymentMethod !== 'cod' && 'Payment not completed'}
                 {trackingData.order.paymentStatus === 'unpaid' && trackingData.order.paymentMethod === 'cod' && 'Cash on delivery'}
               </p>
-              {trackingData.order.paymentStatus === 'unpaid' && trackingData.order.paymentSubmitted && (
+              {trackingData.order.paymentStatus === 'unpaid' && trackingData.order.paymentVerificationStatus !== 'failed' && trackingData.order.paymentSubmitted && (
                 <p className="text-amber-800 text-xs sm:text-sm lg:text-base mt-0.5">
                   Your UPI payment reference has been submitted and is being verified — usually within a few hours. You don't need to pay again.
                 </p>
               )}
-              {trackingData.order.paymentStatus === 'unpaid' && !trackingData.order.paymentSubmitted && trackingData.order.paymentMethod !== 'cod' && (
+              {trackingData.order.paymentStatus === 'unpaid' && trackingData.order.paymentVerificationStatus === 'failed' && (
                 <div className="mt-0.5">
-                  <p className="text-amber-800 text-xs sm:text-sm lg:text-base">
-                    This order hasn't been paid yet. If you already paid, submit your UPI transaction reference so we can verify it.
+                  <p className="text-red-800 text-xs sm:text-sm lg:text-base">
+                    We couldn't verify your payment{trackingData.order.paymentFailureReason ? `: ${trackingData.order.paymentFailureReason}` : '.'}
                   </p>
+                  <p className="text-red-700 text-xs sm:text-sm mt-0.5">
+                    If you did pay, check the reference in your payment app and submit the correct one below — or contact support.
+                  </p>
+                </div>
+              )}
+              {trackingData.order.paymentStatus === 'unpaid' && (!trackingData.order.paymentSubmitted || trackingData.order.paymentVerificationStatus === 'failed') && trackingData.order.paymentMethod !== 'cod' && (
+                <div className="mt-0.5">
+                  {trackingData.order.paymentVerificationStatus !== 'failed' && (
+                    <p className="text-amber-800 text-xs sm:text-sm lg:text-base">
+                      This order hasn't been paid yet. If you already paid, submit your UPI transaction reference so we can verify it.
+                    </p>
+                  )}
                   {(trackingData.order.paymentMethod === 'manual_upi' || trackingData.order.paymentMethod === 'upi') && utrState !== 'submitted' && (
                     <div className="mt-2">
                       <div className="flex flex-col sm:flex-row gap-2">
