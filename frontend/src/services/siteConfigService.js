@@ -2,51 +2,121 @@
 // Prefer env override, fallback to /api for local development
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
-// API request helper with error handling
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const RETRYABLE_STATUSES = new Set([502, 503, 504]);
+const RETRY_DELAYS_MS = [2000, 5000, 10000, 15000, 20000];
+
+// API request helper with error handling. Public config reads are GET-only and
+// may arrive while the free backend is waking; retry transient gateway states,
+// but never retry 429 because repeating a rate-limited request makes the storm worse.
 const apiRequest = async (endpoint, options = {}) => {
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    },
-    ...options,
-  });
+  const attempts = RETRY_DELAYS_MS.length + 1;
+  let lastError;
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    if (attempt > 0) await sleep(RETRY_DELAYS_MS[attempt - 1]);
+    const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+      ...options,
+    });
 
-  if (!response.ok) {
-    const message = `HTTP ${response.status}: ${response.statusText} at ${endpoint}`;
-    throw new Error(message);
+    if (!response.ok) {
+      const message = `HTTP ${response.status}: ${response.statusText} at ${endpoint}`;
+      lastError = new Error(message);
+      if (RETRYABLE_STATUSES.has(response.status) && attempt < attempts - 1) continue;
+      throw lastError;
+    }
+
+    return response.json();
   }
+  throw lastError;
+};
 
-  const json = await response.json();
-  return json;
+const CONFIG_CACHE_TTL_MS = 30_000;
+
+const configMapFromResponse = (response) => {
+  if (response && response.success && response.data) return response.data;
+  if (response && !response.success) throw new Error(response.message || 'Invalid response format');
+  return response;
+};
+
+const sectionFromResponse = (response, key) => {
+  if (response && response.success && response.data) return response.data;
+  if (response && response.success === false) throw new Error(response.message || `Invalid response for key: ${key}`);
+  return response;
+};
+
+const sectionCaseInsensitive = (config, keyLower) => {
+  if (!config || typeof config !== 'object') return undefined;
+  if (config[keyLower] !== undefined) return config[keyLower];
+  const actualKey = Object.keys(config).find((configKey) => configKey.toLowerCase() === keyLower);
+  return actualKey ? config[actualKey] : undefined;
 };
 
 // Main site configuration service
 class SiteConfigService {
-  // Get all site configurations
-  async getAllConfigs() {
-    const response = await apiRequest('/siteconfig');
-    // Accept both wrapped and direct formats
-    if (response && response.success && response.data) {
-      return response.data;
-    }
-    if (response && !response.success) {
-      throw new Error(response.message || 'Invalid response format');
-    }
-    return response; // direct config map fallback
+  constructor() {
+    this.allCache = { data: null, expiresAt: 0, promise: null };
+    this.sectionCache = new Map();
   }
 
-  // Get specific configuration by key
+  // Get all site configurations. Public storefront configuration changes rarely,
+  // while many independent sections mount together; share one low-frequency read.
+  async getAllConfigs({ force = false } = {}) {
+    const now = Date.now();
+    if (!force && this.allCache.data && now < this.allCache.expiresAt) return this.allCache.data;
+    if (!force && this.allCache.promise) return this.allCache.promise;
+
+    const promise = apiRequest('/siteconfig')
+      .then(configMapFromResponse)
+      .then((data) => {
+        this.allCache.data = data || {};
+        this.allCache.expiresAt = Date.now() + CONFIG_CACHE_TTL_MS;
+        return this.allCache.data;
+      })
+      .finally(() => {
+        if (this.allCache.promise === promise) this.allCache.promise = null;
+      });
+    this.allCache.promise = promise;
+    return promise;
+  }
+
+  async getSectionFallback(keyLower) {
+    const cached = this.sectionCache.get(keyLower);
+    const now = Date.now();
+    if (cached?.data !== undefined && now < cached.expiresAt) return cached.data;
+    if (cached?.promise) return cached.promise;
+
+    const promise = apiRequest(`/siteconfig/${keyLower}`)
+      .then((response) => sectionFromResponse(response, keyLower))
+      .then((data) => {
+        this.sectionCache.set(keyLower, { data, expiresAt: Date.now() + CONFIG_CACHE_TTL_MS, promise: null });
+        return data;
+      })
+      .finally(() => {
+        const current = this.sectionCache.get(keyLower);
+        if (current?.promise === promise) this.sectionCache.delete(keyLower);
+      });
+    this.sectionCache.set(keyLower, { data: undefined, expiresAt: 0, promise });
+    return promise;
+  }
+
+  // Get specific configuration by key. The consolidated public document is the
+  // primary read path; per-key endpoints remain a fallback for omitted/defaulted sections.
   async getConfig(key) {
-    const response = await apiRequest(`/siteconfig/${key}`);
-    // Accept both wrapped and direct formats
-    if (response && response.success && response.data) {
-      return response.data;
-    }
-    if (response && response.success === false) {
-      throw new Error(response.message || `Invalid response for key: ${key}`);
-    }
-    return response; // direct section fallback
+    const keyLower = String(key || '').toLowerCase();
+    if (!keyLower) throw new Error('A site configuration key is required');
+    if (keyLower === 'all') return this.getAllConfigs();
+
+    const all = await this.getAllConfigs();
+    const section = sectionCaseInsensitive(all, keyLower);
+    if (section !== undefined) return section;
+    // Only a successful consolidated read can prove a section is absent enough
+    // to need the legacy/defaulted per-key endpoint. If the consolidated read
+    // itself failed, fanning out into section requests would multiply the outage.
+    return this.getSectionFallback(keyLower);
   }
 
   // Normalize homepage to prevent undefined access in UI components
@@ -75,26 +145,7 @@ class SiteConfigService {
           text: t?.text || "",
           rating: t?.rating || 5
         }))
-      : [
-          {
-            name: "John Doe",
-            role: "Customer",
-            text: "Great service and fast delivery!",
-            rating: 5
-          },
-          {
-            name: "Jane Smith",
-            role: "Customer",
-            text: "Excellent quality products.",
-            rating: 5
-          },
-          {
-            name: "Mike Johnson",
-            role: "Customer",
-            text: "Highly recommended!",
-            rating: 5
-          }
-        ];
+      : [];
 
     // Featured Collections defaults
     homepage.featuredCollections = homepage.featuredCollections || {};
@@ -154,44 +205,54 @@ class SiteConfigService {
   getHero = () => this.getConfig('hero');
   getSEO = () => this.getConfig('seo');
   getCompany = () => this.getConfig('company');
-}
 
-// Create and export a singleton instance
-const siteConfigService = new SiteConfigService();
-// no-op b/c hooks may call these; they can be implemented later without breaking callers
-siteConfigService.refreshConfig = async () => {};
-siteConfigService.refreshAll = async () => {};
-siteConfigService.clearCache = () => {};
+  clearCache(key) {
+    if (!key || String(key).toLowerCase() === 'all') {
+      this.allCache.data = null;
+      this.allCache.expiresAt = 0;
+      this.sectionCache.clear();
+      return;
+    }
+    this.sectionCache.delete(String(key).toLowerCase());
+    // Most sections are projections of the consolidated document, so invalidate
+    // that projection source too without dropping an already-running shared read.
+    this.allCache.expiresAt = 0;
+  }
 
-// Fetch multiple config keys in a single request to avoid many parallel calls
-siteConfigService.getMultipleConfigs = async (keys = []) => {
-  try {
+  async refreshConfig(key) {
+    this.clearCache(key);
+    await this.getAllConfigs({ force: true });
+  }
+
+  async refreshAll() {
+    this.clearCache();
+    await this.getAllConfigs({ force: true });
+  }
+
+  // Fetch multiple config keys through the same consolidated cached read.
+  async getMultipleConfigs(keys = []) {
     if (!Array.isArray(keys) || keys.length === 0) {
-      const all = await siteConfigService.getAllConfigs();
+      const all = await this.getAllConfigs();
       return all || {};
     }
 
-    const allConfigs = await apiRequest('/siteconfig');
-    const configMap = (allConfigs && allConfigs.data) ? allConfigs.data : allConfigs || {};
-    const result = {};
-    keys.forEach((k) => {
-      const key = String(k).toLowerCase();
-      result[key] = configMap[key];
-    });
-    return result;
-  } catch {
     const result = {};
     await Promise.all(keys.map(async (k) => {
+      const key = String(k).toLowerCase();
       try {
-        const r = await siteConfigService.getConfig(k);
-        result[String(k).toLowerCase()] = r;
+        result[key] = await this.getConfig(key);
       } catch {
-        result[String(k).toLowerCase()] = null;
+        result[key] = null;
       }
     }));
     return result;
   }
-};
 
-siteConfigService.healthCheck = async () => ({ status: 'unknown' });
+  async healthCheck() {
+    return { status: 'unknown' };
+  }
+}
+
+// Create and export a singleton instance
+const siteConfigService = new SiteConfigService();
 export default siteConfigService;

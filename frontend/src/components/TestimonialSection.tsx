@@ -41,6 +41,7 @@ const TestimonialSection: React.FC = () => {
   }
 
   const testimonials = testimonialSection.testimonials || [];
+  if (testimonials.length === 0) return null;
 
   const nextTestimonial = (): void => {
     setCurrentTestimonial((prev) => (prev + 1) % testimonials.length);

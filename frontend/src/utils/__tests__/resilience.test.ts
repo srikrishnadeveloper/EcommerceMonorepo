@@ -31,9 +31,12 @@ describe('storefront resilience guards', () => {
 
   it('testimonials are never fabricated on backend failure', () => {
     const src = readSrc('components/TestimonialSection.tsx');
-    expect(src).not.toContain('John Doe');
-    expect(src).not.toContain('Jane Smith');
-    expect(src).not.toContain('Highly recommended!');
+    const service = readSrc('services/siteConfigService.js');
+    for (const fabricated of ['John Doe', 'Jane Smith', 'Mike Johnson', 'Great service and fast delivery!', 'Excellent quality products.', 'Highly recommended!']) {
+      expect(src).not.toContain(fabricated);
+      expect(service).not.toContain(fabricated);
+    }
+    expect(src).toContain('testimonials.length === 0');
   });
 
   it('service feature icons resolve case-insensitively', () => {

@@ -6,6 +6,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import cartService from '../services/cartService';
 import addressService from '../services/addressService';
+import siteConfigService from '../services/siteConfigService';
 import { Address } from '../types/Address';
 import DialogPanel from '../components/DialogPanel';
 import {
@@ -131,10 +132,9 @@ const CheckoutPage: React.FC = () => {
 
   useEffect(() => {
     let cancelled = false;
-    fetch('/api/siteconfig/branding')
-      .then((r) => (r.ok ? r.json() : null))
+    siteConfigService.getConfig('branding')
       .then((d) => {
-        const name = d?.data?.name || d?.data?.siteName || d?.data?.logo?.alt?.replace(/\s+Logo$/i, '');
+        const name = d?.name || d?.siteName || d?.logo?.alt?.replace(/\s+Logo$/i, '');
         if (!cancelled && typeof name === 'string' && name.trim()) setBrandName(name.trim().slice(0, 60));
       })
       .catch(() => {});

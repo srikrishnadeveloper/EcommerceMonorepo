@@ -1,41 +1,17 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { useSiteConfig } from '../hooks/useSiteConfig';
 
 const Footer = () => {
   const [email, setEmail] = useState('');
-  const [footerConfig, setFooterConfig] = useState(null);
   const [isSubscribing, setIsSubscribing] = useState(false);
   const [subscribeSuccess, setSubscribeSuccess] = useState(false);
   const [subscribeMessage, setSubscribeMessage] = useState('');
 
-  // Fetch the 'all' config which contains footer data
-  const { data: siteConfig, loading: configLoading, error: configError } = useSiteConfig('all');
-
-  // Also try to fetch data directly from API as fallback
-  useEffect(() => {
-    const fetchFooterData = async () => {
-      try {
-        const response = await fetch('/api/siteconfig/all');
-
-        if (response.ok) {
-          const data = await response.json();
-
-          if (data.success && data.data) {
-            setFooterConfig(data.data);
-          }
-        }
-      } catch (error) {
-        // Silent fail - use default footer data
-      }
-    };
-
-    // Always try direct fetch as backup
-    fetchFooterData();
-  }, []);
-
-  // Use data from either hook or direct fetch
-  const activeConfig = siteConfig?.config || footerConfig || {};
+  // Use the shared consolidated config read; independent direct fetches turn
+  // one page view into a burst of duplicate public-config API requests.
+  const { data: siteConfig, loading: configLoading, error: configError } = useSiteConfig();
+  const activeConfig = siteConfig || {};
 
   // Use default values if data is not loaded yet
   const configData = activeConfig;

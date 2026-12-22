@@ -2,6 +2,8 @@
 // This service handles all data operations for the e-commerce platform
 // Updated to use backend API endpoints instead of static JSON files
 
+import siteConfigService from './siteConfigService';
+
 // Environment-aware API base: production builds set VITE_API_BASE_URL to the
 // backend origin; locally '/api' is proxied/rewritten. API_ROOT_URL strips the
 // /api suffix for direct asset URLs.
@@ -16,7 +18,7 @@ const API_ROOT_URL = API_BASE_URL.replace(/\/api\/?$/, '');
 // idempotent, so they retry through the wake window with capped backoff;
 // mutations never retry (a retried POST could double-create).
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const RETRYABLE_STATUSES = new Set([502, 503, 504, 429]);
+const RETRYABLE_STATUSES = new Set([502, 503, 504]);
 const RETRY_DELAYS_MS = [2000, 5000, 10000, 15000, 20000]; // ~52s of wake window
 
 const apiRequest = async (endpoint, options = {}) => {
@@ -271,32 +273,33 @@ export const getCategoryById = async (categoryId) => {
 
 /**
  * Get site configuration
- * Also fetches productPages separately and merges it
+ * Uses the shared consolidated config cache and fills productPages when absent
  * @param {string} businessType - Optional business type filter
  * @returns {Promise<Object>} Site configuration object
  */
 export const getSiteConfig = async (businessType = null) => {
   try {
-    const timestamp = Date.now();
-    const endpoint = businessType
-      ? `/siteconfig?businessType=${businessType}&_t=${timestamp}`
-      : `/siteconfig?_t=${timestamp}`;
+    if (!businessType) {
+      const mainConfig = { ...(await siteConfigService.getAllConfigs()) };
+      if (!mainConfig.productPages) {
+        const productPagesConfig = await siteConfigService.getConfig('productPages').catch(() => null);
+        if (productPagesConfig) mainConfig.productPages = productPagesConfig;
+      }
+      return mainConfig;
+    }
 
-    // Fetch main config and productPages in parallel
+    // The backend currently ignores businessType, but keep the explicit legacy
+    // path for callers that still pass it rather than silently changing that contract.
+    const timestamp = Date.now();
+    const endpoint = `/siteconfig?businessType=${businessType}&_t=${timestamp}`;
     const [mainResponse, productPagesResponse] = await Promise.all([
       apiRequest(endpoint),
       apiRequest(`/siteconfig/productPages?_t=${timestamp}`).catch(() => ({ data: null }))
     ]);
-
-    // Get the main config data directly
     const mainConfig = mainResponse.data || {};
-    const productPagesConfig = productPagesResponse.data;
-
-    // Merge productPages into main config if not already present
-    if (productPagesConfig && !mainConfig.productPages) {
-      mainConfig.productPages = productPagesConfig;
+    if (productPagesResponse.data && !mainConfig.productPages) {
+      mainConfig.productPages = productPagesResponse.data;
     }
-
     return mainConfig;
   } catch (error) {
     console.error('getSiteConfig error:', error);
@@ -441,8 +444,7 @@ export const getDealsProducts = async (limit = 8) => {
 // duplicate typed copy whose edits never reached runtime).
 export const getBrandingConfig = async () => {
   try {
-    const res = await apiRequest(`/siteconfig/branding?_t=${Date.now()}`);
-    return res.data || res;
+    return await siteConfigService.getConfig('branding');
   } catch {
     return null;
   }
@@ -450,8 +452,7 @@ export const getBrandingConfig = async () => {
 
 export const getFooterConfig = async () => {
   try {
-    const res = await apiRequest(`/siteconfig/footer?_t=${Date.now()}`);
-    return res.data || res;
+    return await siteConfigService.getConfig('footer');
   } catch {
     return null;
   }
@@ -459,8 +460,7 @@ export const getFooterConfig = async () => {
 
 export const getHomepageConfig = async () => {
   try {
-    const res = await apiRequest(`/siteconfig/homepage?_t=${Date.now()}`);
-    return res.data || res;
+    return await siteConfigService.getConfig('homepage');
   } catch {
     return null;
   }
@@ -468,8 +468,7 @@ export const getHomepageConfig = async () => {
 
 export const getNavigationConfig = async () => {
   try {
-    const res = await apiRequest(`/siteconfig/navigation?_t=${Date.now()}`);
-    return res.data || res;
+    return await siteConfigService.getConfig('navigation');
   } catch {
     return null;
   }
