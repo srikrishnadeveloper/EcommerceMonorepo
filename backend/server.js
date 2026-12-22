@@ -251,7 +251,9 @@ app.use('/api/auth/resend-otp', otpLimiter);
 app.use('/api/auth/verify-otp', authLimiter);
 app.use('/api/admin-auth/login', authLimiter);
 app.use('/api/products/search', searchLimiter);
-app.use('/api/contact', contactLimiter);
+// contactLimiter moved onto the public POST route itself (contactRoutes.js) —
+// the tree-wide application put admin inbox operations on the 5/hour public
+// anti-spam budget, 429ing owners mid-workflow.
 app.use('/api/payments/cod', paymentLimiter);
 app.use('/api/payments/razorpay/order', paymentLimiter);
 app.use('/api/payments/razorpay/verify', paymentLimiter);

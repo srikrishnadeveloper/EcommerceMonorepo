@@ -9,12 +9,13 @@ const {
   markAsRead
 } = require('../controllers/contactController');
 const { protectAdmin } = require('../middleware/adminAuth');
+const { contactLimiter } = require('../middleware/rateLimiter');
 
 // Public route - submit contact form. The limiter existed unapplied for
 // months: an unwatched public database-write endpoint is a spam pump.
-// Rate limiting lives at the server level (server.js applies contactLimiter to
-// /api/contact) — applying it here too would count every request twice.
-router.post('/', submitInquiry);
+// The limiter guards only this public submission — admin operations on the
+// same router must not share the anti-spam budget.
+router.post('/', contactLimiter, submitInquiry);
 
 // Admin routes - protected with admin authentication
 router.get('/', protectAdmin, getAllInquiries);
