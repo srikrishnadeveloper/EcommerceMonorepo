@@ -9,6 +9,10 @@ const assert = require('node:assert/strict');
 const BASE = process.env.E2E_API_URL || 'http://localhost:5099/api';
 
 test('behavioral: disallowed-origin POSTs reject as clean 403, never 500', async () => {
+  // Harness-only like every behavioral pin in this suite: the CI unit-test
+  // step runs without a server, and DATABASE is the suite-wide sentinel for
+  // "the seeded harness is up" — missing this guard turned CI red for hours.
+  if (!process.env.DATABASE) return;
   const r = await fetch(`${BASE}/admin-auth/login`, {
     method: 'POST',
     headers: {
