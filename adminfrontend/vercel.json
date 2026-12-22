@@ -22,20 +22,8 @@
       "source": "/images/(.*)",
       "headers": [
         {
-          "key": "CDN-Cache-Control",
-          "value": "public, max-age=86400, stale-while-revalidate=604800"
-        },
-        {
-          "key": "Vercel-CDN-Cache-Control",
-          "value": "public, max-age=86400, stale-while-revalidate=604800"
-        },
-        {
           "key": "x-vercel-enable-rewrite-caching",
           "value": "1"
-        },
-        {
-          "key": "Vercel-Cache-Tag",
-          "value": "catalog-image"
         }
       ]
     },

@@ -10,6 +10,7 @@ const {
   getConfigHistory
 } = require('../controllers/siteConfigController');
 const { protectAdmin, optionalAdmin } = require('../middleware/adminAuth');
+const { publicCatalogCache } = require('../middleware/publicCatalogCache');
 
 const router = express.Router();
 
@@ -41,12 +42,12 @@ router.get('/history', protectAdmin, getConfigHistory);
 // @route   GET /api/siteconfig
 // @desc    Get all site configurations
 // @access  Public
-router.get('/', optionalAdmin, getSiteConfig);
+router.get('/', optionalAdmin, publicCatalogCache, getSiteConfig);
 
 // @route   GET /api/siteconfig/:key
 // @desc    Get specific site configuration by key
 // @access  Public
-router.get('/:key', optionalAdmin, getSiteConfig);
+router.get('/:key', optionalAdmin, publicCatalogCache, getSiteConfig);
 
 // @route   POST /api/siteconfig/:key
 // @desc    Create or update site configuration

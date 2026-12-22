@@ -67,7 +67,7 @@ test('admin catalog expansion requires an authenticated admin token', () => {
   assert.match(products, /admin === 'true' && !!req\.admin/);
   assert.match(categories, /if \(!req\.admin\) \{\s+query\.status = 'active';/);
   assert.equal(categories.includes('!req.query.admin'), false);
-  assert.match(productRoutes, /router\.get\('\/', optionalAdmin, getAllProducts\)/);
+  assert.match(productRoutes, /router\.get\('\/', optionalAdmin, publicCatalogCache, getAllProducts\)/);
 });
 
 test('category mongoose hooks do not use removed next callbacks', () => {
@@ -106,7 +106,7 @@ test('public site configuration redacts credential-shaped values', () => {
   assert.match(controller, /SENSITIVE_CONFIG_KEY/);
   assert.match(controller, /\[REDACTED_SECRET\]/);
   assert.match(controller, /req\.admin \? consolidated\.config : sanitizePublicConfig/);
-  assert.match(routes, /router\.get\('\/', optionalAdmin, getSiteConfig\)/);
+  assert.match(routes, /router\.get\('\/', optionalAdmin, publicCatalogCache, getSiteConfig\)/);
 });
 
 test('product page configuration has safe defaults and camelCase legacy lookup support', () => {
