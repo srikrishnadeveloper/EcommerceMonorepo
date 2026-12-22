@@ -18,7 +18,7 @@ const AppError = require('./src/utils/appError');
 const globalErrorHandler = require('./src/controllers/errorController');
 const { releaseStaleOrderReservations } = require('./src/utils/orderInventory');
 const { resumeInterruptedCampaigns } = require('./src/utils/emailCampaignProcessor');
-const { apiLimiter, authLimiter, createAccountLimiter, passwordResetLimiter, otpLimiter, contactLimiter, backInStockLimiter, unsubscribeLimiter, orderLimiter, guestRecoveryLimiter, paymentLimiter, reviewLimiter, searchLimiter } = require('./src/middleware/rateLimiter');
+const { apiLimiter, authLimiter, createAccountLimiter, passwordResetLimiter, otpLimiter, contactLimiter, backInStockLimiter, unsubscribeLimiter, couponValidateLimiter, orderLimiter, guestRecoveryLimiter, paymentLimiter, reviewLimiter, searchLimiter } = require('./src/middleware/rateLimiter');
 const mongoSanitize = require('./src/middleware/mongoSanitize');
 
 const app = express();
@@ -290,7 +290,7 @@ app.use('/api/newsletter', backInStockLimiter, require('./src/routes/newsletterR
 app.use('/api/marketing', unsubscribeLimiter, require('./src/routes/marketingRoutes')); // HMAC-signed one-click unsubscribe — lenient budget, see rateLimiter.js
 app.use('/api/aboutus', aboutUsRoutes);
 const { publicRouter: couponPublicRoutes, adminRouter: couponAdminRoutes } = require('./src/routes/couponRoutes');
-app.use('/api/coupons', contactLimiter, couponPublicRoutes);
+app.use('/api/coupons', couponValidateLimiter, couponPublicRoutes);
 app.use('/api/admin/coupons', couponAdminRoutes);
 app.use('/api/admin/wiki-export', require('./src/routes/wikiExportRoutes'));
 app.use('/api/admin/media', require('./src/routes/mediaMaintenanceRoutes'));

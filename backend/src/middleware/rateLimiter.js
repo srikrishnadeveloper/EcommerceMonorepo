@@ -147,6 +147,26 @@ const unsubscribeLimiter = rateLimit({
   keyGenerator: proxiedKeyGenerator
 });
 
+// Coupon validation sits on the shopping path: customers typo codes, retry,
+// and compare several coupons in one session. Sharing the 5/hour contact-form
+// budget meant a handful of carrier-NAT shoppers (thousands of users behind
+// one mobile IP) could burn the budget and block coupon entry for everyone
+// else on that carrier — a storefront-visible breakage of a revenue feature.
+// Validation is read-only (the atomic redemption at order creation is the
+// enforcer), so the abuse surface is enumeration, which a moderate budget
+// still frustrates.
+const couponValidateLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 60,
+  message: {
+    success: false,
+    message: 'Too many coupon attempts, please try again later'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: proxiedKeyGenerator
+});
+
 // Limiter for order creation
 // Guest order recovery emails cost real money per send and the endpoint is
 // public by design — keep the quota tight so it cannot become a mail bomb.
@@ -237,6 +257,7 @@ module.exports = {
   contactLimiter,
   backInStockLimiter,
   unsubscribeLimiter,
+  couponValidateLimiter,
   orderLimiter,
   guestRecoveryLimiter,
   paymentLimiter,
