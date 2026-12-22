@@ -37,7 +37,8 @@ const ProductReviews: React.FC<{ productId: string }> = ({ productId }) => {
   const [loading, setLoading] = useState(true);
   const [canReview, setCanReview] = useState<{ canReview: boolean; reason?: string } | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [rating, setRating] = useState(5);
+  // 0 = no selection — a tapless submit must not silently post five stars.
+  const [rating, setRating] = useState(0);
   const [title, setTitle] = useState('');
   const [comment, setComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -95,6 +96,10 @@ const ProductReviews: React.FC<{ productId: string }> = ({ productId }) => {
   }, [productId, token]);
 
   const submitReview = async () => {
+    if (!rating) {
+      setFormError('Please select a star rating');
+      return;
+    }
     if (!comment.trim()) {
       setFormError('Please write a review comment');
       return;
