@@ -65,6 +65,10 @@ const OrderTracking: React.FC = () => {
   const [returnState, setReturnState] = useState<'idle' | 'composing' | 'submitting' | 'submitted'>('idle');
   const [returnReason, setReturnReason] = useState('');
   const [returnError, setReturnError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const [utrValue, setUtrValue] = useState('');
+  const [utrState, setUtrState] = useState<'idle' | 'submitting' | 'submitted'>('idle');
+  const [utrError, setUtrError] = useState('');
 
   useEffect(() => {
     const fetchTracking = async () => {
@@ -95,7 +99,62 @@ const OrderTracking: React.FC = () => {
     };
 
     fetchTracking();
-  }, [orderId]);
+  }, [orderId, reloadKey]);
+
+  // UTR self-service: the post-checkout payment page is reachable only through
+  // checkout navigation state, so a customer who pays and closes the tab had no
+  // way to submit their transaction reference — their order sat unverifiable
+  // until auto-cancel (surfaced by the browser-driven money-path lane). The
+  // tracking page is the persistent link they DO have (email/confirmation), so
+  // the submission form lives here too. Validation mirrors UPIPaymentPage and
+  // the server re-validates regardless.
+  const handleUtrSubmit = async () => {
+    const trimmed = utrValue.trim();
+    if (!trimmed) {
+      setUtrError('Please enter your UPI Transaction ID');
+      return;
+    }
+    if (trimmed.length < 10) {
+      setUtrError('Transaction ID must be at least 10 characters long');
+      return;
+    }
+    if (trimmed.length > 35) {
+      setUtrError('Transaction ID is too long. Please check and re-enter.');
+      return;
+    }
+    if (!/^[a-zA-Z0-9]+$/.test(trimmed)) {
+      setUtrError('Transaction ID should only contain letters and numbers');
+      return;
+    }
+    if (!trackingData || utrState === 'submitting') return;
+    try {
+      setUtrState('submitting');
+      setUtrError('');
+      const token = localStorage.getItem('token');
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) headers.Authorization = `Bearer ${token}`;
+      const response = await fetch('/api/payment-settings/submit-upi', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          orderId: trackingData.order._id,
+          upiTransactionId: trimmed,
+          guestAccessToken: getGuestOrderToken(trackingData.order._id)
+        })
+      });
+      const data = await response.json();
+      if (data.success) {
+        setUtrState('submitted');
+        setReloadKey((key) => key + 1);
+      } else {
+        setUtrError(data.message || 'Failed to submit transaction ID');
+        setUtrState('idle');
+      }
+    } catch (err: any) {
+      setUtrError(err.message || 'Something went wrong');
+      setUtrState('idle');
+    }
+  };
 
   const getStatusColor = (status: string, completed: boolean) => {
     if (!completed) return 'bg-gray-200 text-gray-600';
@@ -277,9 +336,38 @@ const OrderTracking: React.FC = () => {
                 </p>
               )}
               {trackingData.order.paymentStatus === 'unpaid' && !trackingData.order.paymentSubmitted && trackingData.order.paymentMethod !== 'cod' && (
-                <p className="text-amber-800 text-xs sm:text-sm lg:text-base mt-0.5">
-                  This order hasn't been paid yet. If you already paid, submit your UPI transaction reference so we can verify it.
-                </p>
+                <div className="mt-0.5">
+                  <p className="text-amber-800 text-xs sm:text-sm lg:text-base">
+                    This order hasn't been paid yet. If you already paid, submit your UPI transaction reference so we can verify it.
+                  </p>
+                  {(trackingData.order.paymentMethod === 'manual_upi' || trackingData.order.paymentMethod === 'upi') && utrState !== 'submitted' && (
+                    <div className="mt-2">
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="text"
+                          value={utrValue}
+                          onChange={(e) => setUtrValue(e.target.value)}
+                          placeholder="UPI Transaction ID (UTR)"
+                          maxLength={35}
+                          className="flex-1 px-3 py-2 border border-amber-300 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent"
+                        />
+                        <button
+                          onClick={handleUtrSubmit}
+                          disabled={utrState === 'submitting'}
+                          className="px-4 py-2 bg-amber-600 text-white text-sm font-medium rounded-lg hover:bg-amber-700 disabled:opacity-50 transition-colors whitespace-nowrap"
+                        >
+                          {utrState === 'submitting' ? 'Submitting…' : 'Submit reference'}
+                        </button>
+                      </div>
+                      {utrError && (
+                        <p className="text-red-600 text-xs mt-1">{utrError}</p>
+                      )}
+                      <p className="text-amber-700 text-xs mt-1">
+                        Find the 12-digit UTR in your payment app after paying.
+                      </p>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           </div>
