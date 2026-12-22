@@ -115,12 +115,12 @@ const Footer = () => {
       <footer className="bg-white border-t border-gray-100 py-8 px-4 sm:px-6 lg:px-8">
         <div className="max-w-[1600px] mx-auto flex flex-col items-center gap-4">
           <nav aria-label="Footer" className="flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-gray-700">
-            <a href="/products" className="hover:text-black">Shop</a>
-            <a href="/about" className="hover:text-black">About Us</a>
-            <a href="/contact" className="hover:text-black">Contact</a>
-            <a href="/faq" className="hover:text-black">FAQ</a>
-            <a href="/policies" className="hover:text-black">Policies</a>
-            <a href="/order-tracking" className="hover:text-black">Track Order</a>
+            <a href="/products" className="hover:text-black py-1">Shop</a>
+            <a href="/about" className="hover:text-black py-1">About Us</a>
+            <a href="/contact" className="hover:text-black py-1">Contact</a>
+            <a href="/faq" className="hover:text-black py-1">FAQ</a>
+            <a href="/policies" className="hover:text-black py-1">Policies</a>
+            <a href="/order-tracking" className="hover:text-black py-1">Track Order</a>
           </nav>
           <p className="text-xs text-gray-500">&copy; {new Date().getFullYear()} NutriNuts. All rights reserved.</p>
         </div>

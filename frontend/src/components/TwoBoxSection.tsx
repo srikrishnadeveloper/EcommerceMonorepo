@@ -167,7 +167,7 @@ const TwoBoxSection: React.FC = () => {
               <button
                 key={index}
                 onClick={() => handleDotClick(index)}
-                className={`w-2.5 h-2.5 rounded-full transition-all duration-300 ${
+                className={`w-2.5 h-2.5 rounded-full transition-all duration-300 p-2 -m-2 box-content bg-clip-content ${
                   index === currentSlide ? 'bg-black scale-110' : 'bg-gray-300 hover:bg-gray-400'
                 }`}
                 aria-label={`Go to collection ${index + 1}`}
