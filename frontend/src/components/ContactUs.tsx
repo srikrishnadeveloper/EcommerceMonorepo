@@ -103,11 +103,16 @@ const ContactUs: React.FC = () => {
   const sectionTitle = contactUs.sectionTitle || 'Visit Our Store';
   const formTitle = contactUs.formTitle || 'Get in Touch';
   const formDescription = contactUs.formDescription || "If you've got great products your making or looking to work with us then drop us a line.";
-  const address = contactUs.address || '66 Mott St, New York, New York, Zip Code: 10006, AS';
-  const phone = contactUs.phone || '(623) 934-2400';
-  const email = contactUs.email || 'EComposer@example.com';
+  // Honesty rule: never fabricate contact details. These fallbacks used to be
+  // untouched EComposer template defaults (a New York address and an
+  // EComposer mailbox on an Indian dry-fruits store) — a customer writing to
+  // or visiting them would reach nothing. Unconfigured blocks now simply do
+  // not render; the admin fills real details in site config.
+  const address = contactUs.address || '';
+  const phone = contactUs.phone || '';
+  const email = contactUs.email || '';
   const businessHoursTitle = contactUs.businessHoursTitle || 'Open Time';
-  const businessHours = contactUs.businessHours || 'Our store has re-opened for shopping,\nexchange Every day 11am to 7pm';
+  const businessHours = contactUs.businessHours || '';
   const footerSocialMedia = siteConfig.footer?.socialMedia || {};
   const socialMediaPlatforms = ['youtube', 'facebook', 'instagram', 'telegram'];
 
@@ -151,30 +156,37 @@ const ContactUs: React.FC = () => {
               
               <div className="space-y-3 lg:space-y-5">
                 {/* Address */}
+                {address ? (
                 <div>
                   <h3 className="text-lg lg:text-xl font-semibold text-gray-900 mb-1 lg:mb-2">Address</h3>
                   <p className="text-gray-600 leading-relaxed text-base lg:text-lg">
                     {address}
                   </p>
                 </div>
+                ) : null}
 
                 {/* Phone */}
+                {phone ? (
                 <div>
                   <h3 className="text-lg lg:text-xl font-semibold text-gray-900 mb-1 lg:mb-2">Phone</h3>
                   <p className="text-gray-600 text-base lg:text-lg">
                     {phone}
                   </p>
                 </div>
+                ) : null}
 
                 {/* Email */}
+                {email ? (
                 <div>
                   <h3 className="text-lg lg:text-xl font-semibold text-gray-900 mb-1 lg:mb-2">Email</h3>
                   <p className="text-gray-600 text-base lg:text-lg">
                     {email}
                   </p>
                 </div>
+                ) : null}
 
                 {/* Open Time */}
+                {businessHours ? (
                 <div>
                   <h3 className="text-lg lg:text-xl font-semibold text-gray-900 mb-1 lg:mb-2">{businessHoursTitle}</h3>
                   <p className="text-gray-600 leading-relaxed text-base lg:text-lg">
@@ -186,6 +198,7 @@ const ContactUs: React.FC = () => {
                     ))}
                   </p>
                 </div>
+                ) : null}
 
                 {/* Social Media Icons */}
                 <div className="flex space-x-4 lg:space-x-5 pt-4 lg:pt-6">
