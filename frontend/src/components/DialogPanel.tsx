@@ -19,6 +19,15 @@ export function DialogPanel({
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  // Callers pass inline closures with a new identity every render — depending
+  // on `onClose` re-ran this effect on every keystroke, yanking focus back to
+  // the panel's first focusable element mid-typing and making every consumer
+  // modal untypeable (surfaced by the browser-driven account-management lane).
+  // Mount-only effect; the escape handler reads the latest close through a ref.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     const restore = document.activeElement as HTMLElement | null;
@@ -33,7 +42,7 @@ export function DialogPanel({
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        onCloseRef.current();
       }
     };
     document.addEventListener('keydown', onKey);
@@ -42,7 +51,7 @@ export function DialogPanel({
       document.removeEventListener('keydown', onKey);
       restore?.focus?.();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div role="dialog" aria-modal="true" aria-label={label} ref={ref} tabIndex={-1} className={className}>
