@@ -85,12 +85,10 @@ test('behavioral: activeThisWeek counts order activity, not signups or cancelled
     const token = login.json.token;
     const base = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
 
-    let cleanPass = false;
-    for (let i = 0; i < 8 && !cleanPass; i++) {
-      cleanPass = await attempt(api, token, conn, `${base}x${i}`);
-    }
-    assert.ok(cleanPass,
-      'no clean delta-1 measurement in 8 attempts — signups or cancelled orders are being miscounted (or noise is systemic)');
+    // the suite runs serialized against the shared seeded database, so the
+    // measurement is deterministic — a single exact-delta assertion is honest
+    assert.ok(await attempt(api, token, conn, `${base}x0`),
+      'delta was not exactly 1 — signups or cancelled orders are being miscounted as activity');
   } finally {
     await conn.close();
   }
