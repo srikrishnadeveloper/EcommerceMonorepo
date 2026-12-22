@@ -58,9 +58,14 @@ test('behavioral: concurrent admin transitions — exactly one wins the claim', 
     const results = await Promise.all([fire('cancelled', 1), fire('processing', 2)]);
     const statuses = results.map(r => r.status).sort();
     const ok = statuses.filter(s => s === 200).length;
-    const conflicts = statuses.filter(s => s === 409).length;
+    // The loser can surface two honest ways depending on who won: 409 when the
+    // atomic version claim fails (both transitions individually legal), or 400
+    // when the winner moved the order into a state where the loser's transition
+    // is illegal outright (e.g. processing-from-cancelled). Both prove the
+    // double-claim race is closed; only a second 200 would be a defect.
+    const rejected = statuses.filter(s => s === 409 || s === 400).length;
     assert.strictEqual(ok, 1, `expected exactly one winner, got statuses ${statuses} — double-claim race is open!`);
-    assert.ok(conflicts === 1, `loser should get 409 conflict, got statuses ${statuses}`);
+    assert.ok(rejected === 1, `loser should get 409 conflict or 400 illegal-transition, got statuses ${statuses}`);
 
     // inventory effect fired exactly once: if cancel won, reservedQuantity
     // dropped by exactly 1 (not 2); verify against fixture baseline
