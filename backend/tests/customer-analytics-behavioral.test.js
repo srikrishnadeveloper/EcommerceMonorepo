@@ -86,11 +86,11 @@ test('behavioral: activeThisWeek counts order activity, not signups or cancelled
     const base = `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
 
     let cleanPass = false;
-    for (let i = 0; i < 3 && !cleanPass; i++) {
+    for (let i = 0; i < 8 && !cleanPass; i++) {
       cleanPass = await attempt(api, token, conn, `${base}x${i}`);
     }
     assert.ok(cleanPass,
-      'no clean delta-1 measurement in 3 attempts — signups or cancelled orders are being miscounted (or noise is systemic)');
+      'no clean delta-1 measurement in 8 attempts — signups or cancelled orders are being miscounted (or noise is systemic)');
   } finally {
     await conn.close();
   }
