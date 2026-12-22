@@ -89,3 +89,52 @@ test('behavioral: cumulative refunds can never exceed the order total', async ()
     await conn.close();
   }
 });
+
+test('behavioral: concurrent identical refunds — exactly one fires', async () => {
+  if (!process.env.DATABASE) return;
+  const mongoose = require('mongoose');
+  const conn = await mongoose.createConnection(process.env.DATABASE).asPromise();
+  const ids = [];
+  try {
+    const login = await api('/admin-auth/login', {
+      method: 'POST',
+      body: { username: 'uitest-admin', password: 'UiTest@12345' },
+    });
+    assert.strictEqual(login.status, 200, 'admin login failed');
+    const token = login.json.token;
+    const db = conn.db;
+
+    const ord = await db.collection('orders').insertOne({
+      user: new mongoose.Types.ObjectId(),
+      items: [{ name: 'race-fixture', quantity: 1, price: 500, itemTotal: 500, product: new mongoose.Types.ObjectId() }],
+      shippingAddress: { fullName: 'T', phone: '9', addressLine1: '1', city: 'X', state: 'Y', postalCode: '600001', country: 'India' },
+      paymentMethod: 'upi', itemsPrice: 500, shippingPrice: 0, taxPrice: 0, totalPrice: 500,
+      subtotal: 500, total: 500,
+      status: 'delivered', paymentStatus: 'paid',
+      paymentInfo: { status: 'completed', method: 'upi' },
+      inventoryUpdated: true,
+      createdAt: new Date(), updatedAt: new Date(),
+    });
+    ids.push(ord.insertedId);
+    const oid = String(ord.insertedId);
+
+    // the double-click race: two admins (or one impatient one) fire the same
+    // refund simultaneously — the leased mutex must admit exactly one
+    const [r1, r2] = await Promise.all([
+      api(`/admin/orders/${oid}/refund`, { method: 'POST', token, body: { amount: 500, reason: 'race probe a' } }),
+      api(`/admin/orders/${oid}/refund`, { method: 'POST', token, body: { amount: 500, reason: 'race probe b' } }),
+    ]);
+    const statuses = [r1.status, r2.status].sort();
+    const successes = statuses.filter((s) => s === 200).length;
+    assert.strictEqual(successes, 1,
+      `exactly one concurrent refund may succeed, got statuses ${statuses} — double payout possible!`);
+
+    // ledger: exactly one refund of 500 recorded, never 1000
+    const after = await db.collection('orders').findOne({ _id: ord.insertedId });
+    assert.strictEqual(after.refundInfo?.totalRefundedAmount, 500,
+      `double-fire reached the ledger: ${after.refundInfo?.totalRefundedAmount} — money loss!`);
+  } finally {
+    if (ids.length) await conn.db.collection('orders').deleteMany({ _id: { $in: ids } });
+    await conn.close();
+  }
+});
