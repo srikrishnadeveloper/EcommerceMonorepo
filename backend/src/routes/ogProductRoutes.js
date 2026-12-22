@@ -67,17 +67,41 @@ router.get('/og-product/:id', async (req, res) => {
     }
 
     const priceText = Number.isFinite(product.price) ? ` — ₹${product.price}` : '';
+    const imageUrl = resolveImageUrl(product.images?.[0], apiOrigin, storefrontOrigin);
+    // Product structured data: the SPA injects JSON-LD client-side, which
+    // non-rendering crawlers never see — without it here, Google rich results
+    // (price/availability in search) are impossible for every product URL.
+    const inStock = product.inStock !== false && (product.trackInventory !== true || (product.stockQuantity ?? 0) - (product.reservedQuantity ?? 0) > 0);
+    const jsonLd = {
+      '@context': 'https://schema.org',
+      '@type': 'Product',
+      name: product.name,
+      description: (product.description || '').slice(0, 500) || undefined,
+      image: imageUrl || undefined,
+      url: canonicalUrl,
+      offers: {
+        '@type': 'Offer',
+        price: product.price,
+        priceCurrency: 'INR',
+        availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+        url: canonicalUrl,
+      },
+    };
     res.set('Content-Type', 'text/html; charset=utf-8');
     res.set('Cache-Control', 'public, max-age=300');
     return res.send(renderOgPage({
       title: `${product.name} — NutriNuts`,
       description: (product.description || '').slice(0, 200) || 'Premium dry fruits, nuts and healthy snacks.',
-      image: resolveImageUrl(product.images?.[0], apiOrigin, storefrontOrigin),
+      image: imageUrl,
       canonicalUrl,
       extras: [
         '<meta property="og:type" content="product" />',
         `<meta property="product:price:amount" content="${escapeHtml(String(product.price ?? ''))}" />`,
         '<meta property="product:price:currency" content="INR" />',
+        // JSON-LD cannot use HTML escaping (it would corrupt the JSON), so
+        // neutralize the only dangerous sequence instead: `<` as \u003c —
+        // a product named `</script><script>…` must not break out of the block.
+        `<script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>`,
       ].join('\n    '),
       heading: `${product.name}${priceText}`,
     }));

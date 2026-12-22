@@ -77,6 +77,19 @@ test('og-product serves correct meta for a real product end-to-end', async (t) =
     assert.ok(html.includes(encodeURI(String(product.name).slice(0, 20))) || html.includes(String(product.name).slice(0, 20).replace(/&/g, '&amp;')), 'product name in preview');
     assert.ok(!html.includes('undefined'), 'no undefined leakage');
 
+    // JSON-LD structured data must serve in the crawler HTML — the SPA's
+    // client-side injection is invisible to non-rendering crawlers, so
+    // without it here rich results are impossible for every product URL.
+    const ldMatch = html.match(/application\/ld\+json">([^]+?)<\/script>/);
+    assert.ok(ldMatch, 'JSON-LD block present in crawler html');
+    const ld = JSON.parse(ldMatch[1]);
+    assert.strictEqual(ld['@type'], 'Product');
+    assert.strictEqual(ld.name, product.name);
+    assert.strictEqual(ld.offers.price, product.price);
+    assert.strictEqual(ld.offers.priceCurrency, 'INR');
+    assert.ok(ld.offers.availability.endsWith('InStock'), 'in-stock product marked InStock');
+    assert.ok(!ldMatch[1].includes('</script'), 'no script-breakout sequence in JSON payload');
+
     const missing = await fetch(`http://127.0.0.1:${port}/og-product/000000000000000000000000`);
     const missingHtml = await missing.text();
     assert.strictEqual(missing.status, 404);
