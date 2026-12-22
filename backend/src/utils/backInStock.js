@@ -30,12 +30,32 @@ async function notifyBackInStock(product, options = {}) {
 
     const pending = await BackInStockSubscription.find({ product: product._id, notifiedAt: null }).limit(200);
     if (pending.length === 0) return;
+
+    // Suppression enforcement, same compliance class as campaigns/cart/review
+    // mail: a user whose latest act was "stop emailing me" must not get this
+    // notification — a spam complaint from an angry unsubscribed user costs
+    // the whole store's deliverability, while a missed alert costs one sale.
+    // The exception is re-opt-in: a signup that postdates the unsubscribe is
+    // the user explicitly asking again for this one product, which is fresh
+    // consent (createdAt is restamped on re-arm). Skipped rows stay pending —
+    // they are never burned silently.
+    const EmailSuppression = require('../models/EmailSuppression');
+    const suppressedRows = await EmailSuppression.find({
+      email: { $in: pending.map((s) => s.email) },
+    }).select('email unsubscribedAt').lean();
+    const suppressedAt = new Map(suppressedRows.map((row) => [row.email, row.unsubscribedAt]));
+    const eligible = pending.filter((sub) => {
+      const unsubAt = suppressedAt.get(sub.email);
+      if (!unsubAt) return true;
+      return sub.createdAt && new Date(sub.createdAt) > new Date(unsubAt);
+    });
+    if (eligible.length === 0) return;
     let sent = 0, attempted = 0, failed = 0;
 
     const storefrontUrl = (process.env.STOREFRONT_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '');
     const productUrl = storefrontUrl ? `${storefrontUrl}/product/${product._id}` : null;
 
-    for (const sub of pending) {
+    for (const sub of eligible) {
       try {
         // Claim before sending: if the process dies mid-loop, the worst case
         // is one missing email — never a duplicate.
@@ -66,7 +86,7 @@ async function notifyBackInStock(product, options = {}) {
     }
     // Honest accounting: claimed ≠ emailed — without SMTP credentials the send
     // layer no-ops, and "notified N" would overstate what actually happened.
-    console.log(`Back-in-stock: claimed ${pending.length} subscription(s) for ${product.name || product._id} — ${sent} email(s) sent, ${failed} not sent (check email config)`);
+    console.log(`Back-in-stock: claimed ${eligible.length} subscription(s) for ${product.name || product._id} — ${sent} email(s) sent, ${failed} not sent (check email config)`);
   } catch (error) {
     console.error('Back-in-stock notification scan failed:', error.message);
   }

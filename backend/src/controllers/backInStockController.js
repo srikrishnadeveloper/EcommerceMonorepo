@@ -46,6 +46,10 @@ exports.subscribeBackInStock = async (req, res) => {
     } else if (existing.notifiedAt) {
       existing.notifiedAt = null;
       existing.productName = product.name;
+      // A re-arm is a fresh act of consent — stamp it. The notifier honors the
+      // suppression list unless the signup postdates the unsubscribe, and that
+      // ordering is only meaningful if re-arms carry their true timestamp.
+      existing.createdAt = new Date();
       await existing.save();
     }
 

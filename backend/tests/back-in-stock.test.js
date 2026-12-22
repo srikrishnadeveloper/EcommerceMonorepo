@@ -84,3 +84,109 @@ test('notifyBackInStock without SMTP consumes nothing — subscriptions stay pen
     if (typeof connectedDefault !== 'undefined' && connectedDefault) await require('mongoose').disconnect();
   }
 });
+
+test('restock notifies eligible subscribers exactly once, honors suppression, allows re-opt-in', async (t) => {
+  if (!process.env.DATABASE) return; // harness-guard: needs the shared CI database
+  const mongoose = require('mongoose');
+  var openedHere = false;
+  if (mongoose.connection.readyState !== 1) {
+    await mongoose.connect(process.env.DATABASE);
+    openedHere = true;
+  }
+  const Sub = mongoose.model('BackInStockSubscription', require('../src/models/BackInStockSubscription').schema);
+  const Suppression = mongoose.model('EmailSuppression', require('../src/models/EmailSuppression').schema);
+  const { notifyBackInStock } = require('../src/utils/backInStock');
+  const pid = new mongoose.Types.ObjectId();
+  const emails = {
+    plain: 'bis-plain@example.com',
+    suppressedBefore: 'bis-suppressed@example.com', // unsubscribed AFTER subscribing → skip
+    reopted: 'bis-reopted@example.com',             // unsubscribed but re-subscribed later → send
+  };
+  try {
+    await Sub.deleteMany({ product: pid });
+    await Suppression.deleteMany({ email: { $in: Object.values(emails) } });
+
+    const t1 = new Date('2026-01-01T00:00:00Z');
+    const t2 = new Date('2026-02-01T00:00:00Z');
+    const t3 = new Date('2026-03-01T00:00:00Z');
+    await Sub.create([
+      { product: pid, email: emails.plain, productName: 'Test Product', createdAt: t1 },
+      { product: pid, email: emails.suppressedBefore, productName: 'Test Product', createdAt: t1 },
+      { product: pid, email: emails.reopted, productName: 'Test Product', createdAt: t3 },
+    ]);
+    await Suppression.create([
+      { email: emails.suppressedBefore, unsubscribedAt: t2 }, // after their t1 signup
+      { email: emails.reopted, unsubscribedAt: t2 },          // before their t3 re-signup
+    ]);
+
+    const captured = [];
+    const product = {
+      _id: pid, name: 'Test Product', trackInventory: true, inStock: true,
+      stockQuantity: 5, reservedQuantity: 0,
+      getAvailableQuantity() { return 5; },
+    };
+    await notifyBackInStock(product, { sendEmail: async (args) => { captured.push(args); return { success: true }; } });
+
+    const recipients = captured.map((c) => c.email).sort();
+    assert.deepStrictEqual(recipients, [emails.plain, emails.reopted].sort(),
+      'unsuppressed + re-opted-in subscribers are emailed; suppressed-after-signup is not');
+    assert.ok(!recipients.includes(emails.suppressedBefore), 'suppressed-after-signup must be skipped');
+    assert.ok(captured[0].subject.includes('Test Product'), 'subject carries the product name');
+    assert.ok(captured[0].html.includes('back in stock'), 'html body present');
+
+    // One-shot guarantee: every emailed row is consumed; second scan sends nothing.
+    const rows = await Sub.find({ product: pid }).lean();
+    const byEmail = Object.fromEntries(rows.map((r) => [r.email, r]));
+    assert.ok(byEmail[emails.plain].notifiedAt, 'emailed row consumed');
+    assert.ok(byEmail[emails.reopted].notifiedAt, 're-opted row consumed');
+    assert.strictEqual(byEmail[emails.suppressedBefore].notifiedAt, null, 'suppressed row stays pending — never burned silently');
+
+    captured.length = 0;
+    await notifyBackInStock(product, { sendEmail: async (args) => { captured.push(args); return { success: true }; } });
+    assert.strictEqual(captured.length, 0, 'second scan emails nobody — one-shot holds');
+  } finally {
+    await Sub.deleteMany({ product: pid });
+    await Suppression.deleteMany({ email: { $in: Object.values(emails) } });
+    if (openedHere) await mongoose.disconnect();
+  }
+});
+
+test('re-arming a spent subscription restamps createdAt (fresh consent timestamp)', async (t) => {
+  if (!process.env.DATABASE) return;
+  const mongoose = require('mongoose');
+  var openedHere = false;
+  if (mongoose.connection.readyState !== 1) {
+    await mongoose.connect(process.env.DATABASE);
+    openedHere = true;
+  }
+  const Sub = mongoose.model('BackInStockSubscription', require('../src/models/BackInStockSubscription').schema);
+  const pid = new mongoose.Types.ObjectId();
+  try {
+    await Sub.deleteMany({ product: pid });
+    const old = new Date('2025-06-01T00:00:00Z');
+    await Sub.create({ product: pid, email: 'bis-rearm@example.com', productName: 'X', createdAt: old, notifiedAt: new Date('2025-06-02T00:00:00Z') });
+
+    // Drive the real controller with a minimal req/res harness.
+    const Product = mongoose.model('Product', require('../src/models/Product').schema);
+    const productDoc = await Product.create({
+      name: 'rearm-probe-product', price: 100, categoryId: new mongoose.Types.ObjectId(), category: 'probe-category',
+      description: 'probe', inStock: false, trackInventory: true, stockQuantity: 0, reservedQuantity: 0,
+    });
+    const { subscribeBackInStock } = require('../src/controllers/backInStockController');
+    const req = { body: { productId: String(productDoc._id), email: 'bis-rearm@example.com' } };
+    let statusCode = 0;
+    const res = { status(c) { statusCode = c; return this; }, json() { return this; } };
+    // Point the subscription at the real product so the controller path is genuine.
+    await Sub.updateOne({ product: pid }, { $set: { product: productDoc._id } });
+    await subscribeBackInStock(req, res);
+    assert.strictEqual(statusCode, 200);
+    const after = await Sub.findOne({ product: productDoc._id, email: 'bis-rearm@example.com' }).lean();
+    assert.strictEqual(after.notifiedAt, null, 're-armed');
+    assert.ok(new Date(after.createdAt) > new Date('2025-12-01'), 'createdAt restamped to now — not the stale original');
+    await Sub.deleteMany({ product: productDoc._id });
+    await Product.deleteOne({ _id: productDoc._id });
+  } finally {
+    await Sub.deleteMany({ product: pid });
+    if (openedHere) await mongoose.disconnect();
+  }
+});
