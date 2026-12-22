@@ -43,7 +43,28 @@ test('abandoned-cart recovery: eligibility window, cooldown, and recent-order su
       createdAt: new Date(), updatedAt: new Date()
     });
     assert.strictEqual((await processAbandonedCarts(new Date(), { sendEmail: fakeSender })).attempted, 0, 'recent buyer is never nudged');
+
+    // suppression list is absolute: an unsubscribed user must never receive
+    // a cart nudge, and every nudge must carry its own opt-out mechanism —
+    // promotional re-engagement mail without both is a sender-reputation
+    // violation under Gmail/Yahoo bulk-sender rules.
+    await db.collection('orders').deleteMany({ user: uid });
+    await db.collection('abandonedcartreminders').deleteMany({ user: uid });
+    await db.collection('emailsuppressions').insertOne({
+      email: 'carttest@test.local', reason: 'unsubscribe', createdAt: new Date(), updatedAt: new Date(),
+    });
+    assert.strictEqual(
+      (await processAbandonedCarts(new Date(), { sendEmail: fakeSender })).attempted, 0,
+      'unsubscribed user still nudged — suppression bypass!'
+    );
+    await db.collection('emailsuppressions').deleteMany({ email: 'carttest@test.local' });
+    const sentHtml = [];
+    const capturingSender = async (args) => { sentHtml.push(args.html); return { success: true }; };
+    const rerun = await processAbandonedCarts(new Date(), { sendEmail: capturingSender });
+    assert.ok(rerun.attempted >= 1, 'unsuppressed user is nudged again');
+    assert.ok(sentHtml.length >= 1 && /unsubscribe/i.test(sentHtml[0]), 'reminder html carries an unsubscribe mechanism');
   } finally {
+    await db.collection('emailsuppressions').deleteMany({ email: 'carttest@test.local' });
     await db.collection('users').deleteOne({ _id: uid });
     await db.collection('orders').deleteMany({ user: uid });
     await db.collection('abandonedcartreminders').deleteMany({ user: uid });

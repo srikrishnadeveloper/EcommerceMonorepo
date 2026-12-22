@@ -4,6 +4,8 @@ require('../models/Product'); // register schema for populate() when this module
 const Order = require('../models/Order');
 const { sendEmail } = require('./email');
 const { escapeHtml, safeHttpUrl } = require('./htmlEscape');
+const EmailSuppression = require('../models/EmailSuppression');
+const { appendUnsubscribeFooter } = require('./unsubscribe');
 
 // Abandoned-cart recovery — the highest-ROI automation in ecommerce
 // (industry-standard recovery rates run 5-10% of emailed carts). A shopper
@@ -96,6 +98,16 @@ async function processAbandonedCarts(now = new Date(), options = {}) {
 
   if (!candidates.length) return { attempted: 0, sent: 0 };
 
+  // Marketing consent applies to cart nudges too: they are promotional
+  // re-engagement mail under every bulk-sender regime, not order
+  // transactional mail. Without this check a user who unsubscribed keeps
+  // getting weekly reminders with no way out — the exact complaint-driven
+  // spam-classification pattern that kills sender reputation.
+  const suppressedRows = await EmailSuppression.find({
+    email: { $in: candidates.map((u) => u.email) },
+  }).select('email').lean();
+  const suppressed = new Set(suppressedRows.map((row) => row.email));
+
   const branding = await loadBranding();
   const baseUrl = (process.env.STOREFRONT_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '');
   if (!baseUrl) return { attempted: 0, sent: 0 }; // without a storefront URL the email's call-to-action is broken — skip rather than send a dead link
@@ -114,6 +126,8 @@ async function processAbandonedCarts(now = new Date(), options = {}) {
   for (const user of candidates) {
     try {
       // Cooldown check — one nudge per week at most.
+      if (suppressed.has(user.email)) continue;
+
       const reminder = await AbandonedCartReminder.findOne({ user: user._id }).lean();
       if (reminder && now.getTime() - new Date(reminder.lastSentAt).getTime() < COOLDOWN_MS) continue;
 
@@ -135,7 +149,7 @@ async function processAbandonedCarts(now = new Date(), options = {}) {
       const result = await deliverEmail({
         email: user.email,
         subject: `You left something in your cart — ${branding.companyName}`,
-        html: buildReminderEmail(user, items, branding, cartUrl),
+        html: appendUnsubscribeFooter(buildReminderEmail(user, items, branding, cartUrl), user.email),
       });
       if (result && result.success !== false) sent += 1;
     } catch (_) {
