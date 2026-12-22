@@ -59,6 +59,7 @@ export default async function handler(req, res) {
   const canonicalUrl = `${STOREFRONT}/product/${encodeURIComponent(id)}`;
 
   let product = null;
+  let upstreamGone = false;
   try {
     // Crawlers are patient but not infinitely so — bound the upstream wait.
     const controller = new AbortController();
@@ -71,15 +72,34 @@ export default async function handler(req, res) {
     if (upstream.ok) {
       const body = await upstream.json();
       product = body?.data || null;
+    } else if (upstream.status === 404) {
+      // A definitive upstream 404 means the product does not exist — distinct
+      // from a cold start or 5xx, where the honest answer is the generic card.
+      upstreamGone = true;
     }
   } catch {
     // backend cold start or network — degrade to the generic card below
   }
 
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
-  res.setHeader('Cache-Control', 'public, max-age=300');
 
   if (!product || typeof product.name !== 'string') {
+    if (upstreamGone) {
+      // Soft-404 correctness: deleted/nonexistent products must answer 404 or
+      // crawlers index an unbounded space of junk product URLs and social
+      // cards get cached for links that never existed. The page body stays
+      // the branded generic card — only the status line changes.
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.status(404).send(renderOgPage({
+        title: 'Product not found — NutriNuts',
+        description: 'This product is no longer available. Browse premium dry fruits, nuts and healthy snacks at NutriNuts.',
+        image: `${STOREFRONT}/og-image.webp`,
+        canonicalUrl,
+        isProduct: false,
+      }));
+      return;
+    }
+    res.setHeader('Cache-Control', 'public, max-age=300');
     res.status(200).send(renderOgPage({
       title: 'NutriNuts — Premium Dry Fruits',
       description: 'Premium dry fruits, nuts and healthy snacks delivered to your door.',
@@ -122,6 +142,7 @@ export default async function handler(req, res) {
     } : undefined,
   }).replace(/</g, '\\u003c');
 
+  res.setHeader('Cache-Control', 'public, max-age=300');
   res.status(200).send(renderOgPage({
     title: `${product.name} — NutriNuts`,
     description: String(product.description || '').slice(0, 200) || 'Premium dry fruits, nuts and healthy snacks.',

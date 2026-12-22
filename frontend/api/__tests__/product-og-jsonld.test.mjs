@@ -73,4 +73,28 @@ describe('product-og serverless crawler response', () => {
     const ld2 = JSON.parse(res2.body.match(/<script type="application\/ld\+json">([^<]+)<\/script>/)[1]);
     expect(ld2.aggregateRating).toBeUndefined();
   });
+  it('answers a true 404 for nonexistent products but degrades to 200-generic on backend failure', async () => {
+    // Upstream definitively says the product does not exist — the crawler must
+    // receive a real 404 or junk product URLs pollute the index (soft-404).
+    vi.stubGlobal('fetch', async () => ({ ok: false, status: 404 }));
+    const res = mockRes();
+    await handler({ query: { id: '000000000000000000000000' } }, res);
+    expect(res.statusCode).toBe(404);
+    expect(res.body).toContain('Product not found');
+    expect(res.headers['Cache-Control']).toBe('public, max-age=3600');
+
+    // Backend cold-start/5xx/network failure is NOT proof of nonexistence —
+    // the honest degradation stays the generic 200 card, never a false 404.
+    vi.stubGlobal('fetch', async () => ({ ok: false, status: 503 }));
+    const res2 = mockRes();
+    await handler({ query: { id: '000000000000000000000000' } }, res2);
+    expect(res2.statusCode).toBe(200);
+    expect(res2.body).toContain('NutriNuts — Premium Dry Fruits');
+
+    vi.stubGlobal('fetch', async () => { throw new Error('network down'); });
+    const res3 = mockRes();
+    await handler({ query: { id: '000000000000000000000000' } }, res3);
+    expect(res3.statusCode).toBe(200);
+  });
 });
+
