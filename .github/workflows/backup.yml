@@ -48,8 +48,11 @@ jobs:
             # annotation shows up on the Actions run list and the run summary.
             echo "::warning title=BACKUPS NOT RUNNING::BACKUP_DATABASE_URI secret is not set — nightly backups are skipping. The store has NO disaster recovery until this and BACKUP_ENCRYPTION_KEY are configured in repo secrets."
             echo "### ⚠️ BACKUPS NOT RUNNING" >> "$GITHUB_STEP_SUMMARY"
-            echo "The BACKUP_DATABASE_URI secret is not set, so this run backed up nothing. Atlas M0 has no automated backups — the store currently has no disaster recovery. Configure BACKUP_DATABASE_URI and BACKUP_ENCRYPTION_KEY in Settings → Secrets → Actions." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            echo "The BACKUP_DATABASE_URI secret is not set, so this run backed up nothing. Atlas M0 has no automated backups — the store currently has no disaster recovery. Configure BACKUP_DATABASE_URI and BACKUP_ENCRYPTION_KEY in Settings → Secrets → Actions. To intentionally disable backups instead, set the BACKUP_ENABLED repository variable to false." >> "$GITHUB_STEP_SUMMARY"
+            # Hard-fail: warnings did not surface this for 3+ further days. The
+            # BACKUP_ENABLED=false escape hatch is the honest way to run
+            # backup-less; a green checkmark must never mean "no backup".
+            exit 1
           fi
           node scripts/backup-mongo.js /tmp/mongo-backup
 
@@ -60,7 +63,7 @@ jobs:
           if [ -z "$BACKUP_KEY" ] || [ ! -d /tmp/mongo-backup ]; then
             echo "::warning title=BACKUP INCOMPLETE::BACKUP_ENCRYPTION_KEY missing or export absent — no encrypted backup was produced this run."
             echo "### ⚠️ BACKUP INCOMPLETE — no encrypted artifact produced" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            exit 1  # hard-fail: partial backups are not backups
           fi
           cd /tmp/mongo-backup
           tar czf - . | openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -pass pass:"$BACKUP_KEY" -out /tmp/backup-$(date +%Y%m%d).tar.gz.enc
