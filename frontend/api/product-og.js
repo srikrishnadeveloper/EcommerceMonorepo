@@ -15,7 +15,7 @@ const escapeHtml = (value) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-function renderOgPage({ title, description, image, canonicalUrl, isProduct, price }) {
+function renderOgPage({ title, description, image, canonicalUrl, isProduct, price, jsonLd }) {
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -33,6 +33,7 @@ function renderOgPage({ title, description, image, canonicalUrl, isProduct, pric
     ${image ? `<meta name="twitter:image" content="${escapeHtml(image)}" />` : ''}
     <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />
     <meta http-equiv="refresh" content="0; url=${escapeHtml(canonicalUrl)}" />
+    ${jsonLd ? `<script type="application/ld+json">${jsonLd}</script>` : ''}
   </head>
   <body>
     <p>${escapeHtml(title)} — continue to <a href="${escapeHtml(canonicalUrl)}">NutriNuts</a>.</p>
@@ -89,12 +90,36 @@ export default async function handler(req, res) {
     return;
   }
 
+  const finalCanonical = `${STOREFRONT}/product/${encodeURIComponent(product.slug || product._id || id)}`;
+  const finalImage = resolveImageUrl(Array.isArray(product.images) ? product.images[0] : '');
+  // JSON-LD cannot use HTML escaping (it would corrupt the JSON), so
+  // neutralize the only dangerous sequence instead: `<` as \u003c —
+  // a product named `</script><script>…` must not break out of the block.
+  const inStock = product.inStock !== false
+    && (product.trackInventory !== true || (product.stockQuantity ?? 0) - (product.reservedQuantity ?? 0) > 0);
+  const jsonLd = JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: String(product.description || '').slice(0, 500) || undefined,
+    image: finalImage || undefined,
+    url: finalCanonical,
+    offers: Number.isFinite(product.price) ? {
+      '@type': 'Offer',
+      price: product.price,
+      priceCurrency: 'INR',
+      availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      url: finalCanonical,
+    } : undefined,
+  }).replace(/</g, '\\u003c');
+
   res.status(200).send(renderOgPage({
     title: `${product.name} — NutriNuts`,
     description: String(product.description || '').slice(0, 200) || 'Premium dry fruits, nuts and healthy snacks.',
-    image: resolveImageUrl(Array.isArray(product.images) ? product.images[0] : ''),
-    canonicalUrl: `${STOREFRONT}/product/${encodeURIComponent(product.slug || product._id || id)}`,
+    image: finalImage,
+    canonicalUrl: finalCanonical,
     isProduct: true,
     price: Number.isFinite(product.price) ? product.price : null,
+    jsonLd,
   }));
 };
