@@ -248,6 +248,24 @@ const createAccountLimiter = rateLimit({
   keyGenerator: proxiedKeyGenerator
 });
 
+// Client-error telemetry intake. Crashes are rare per session, but a crash
+// LOOP (broken page reloading itself) can fire many reports from one browser,
+// and the endpoint is a public database write — the budget absorbs real crash
+// volume while capping abuse. Dedupe-by-hash in the controller means repeated
+// identical crashes cost one row regardless, so even a moderate budget leak
+// cannot flood storage.
+const clientErrorLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 40,
+  message: {
+    success: false,
+    message: 'Too many requests, please try again later'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: proxiedKeyGenerator
+});
+
 module.exports = {
   resolveClientIp,
   apiLimiter,
@@ -263,5 +281,6 @@ module.exports = {
   paymentLimiter,
   reviewLimiter,
   searchLimiter,
-  createAccountLimiter
+  createAccountLimiter,
+  clientErrorLimiter
 };

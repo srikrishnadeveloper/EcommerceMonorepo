@@ -1,4 +1,5 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
+import { reportClientError } from '../utils/errorTelemetry';
 
 interface Props {
   children: ReactNode;
@@ -21,6 +22,11 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('App crash caught by boundary:', error, info.componentStack);
+    reportClientError({
+      message: error?.message || 'render crash',
+      stack: error?.stack || '',
+      componentStack: info?.componentStack || '',
+    });
   }
 
   handleReload = () => {
