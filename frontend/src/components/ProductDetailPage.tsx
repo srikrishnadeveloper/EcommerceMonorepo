@@ -430,7 +430,15 @@ const ProductDetailPage: React.FC = () => {
   const handleAddToWishlist = async () => {
     if (!currentProduct) return;
     try {
-      await wishlistService.addToWishlist(currentProduct._id || currentProduct.id);
+      const pid = currentProduct._id || currentProduct.id;
+      // Toggle like the list-page heart does — an add-only heart meant the
+      // filled state could never be undone from the detail page (surfaced by
+      // the browser-driven wishlist-sync verification lane).
+      if (inWishlist) {
+        await wishlistService.removeFromWishlist(pid);
+      } else {
+        await wishlistService.addToWishlist(pid);
+      }
       // wishlistService already dispatches 'wishlist:changed'
     } catch (error) {
       // Error handled silently
