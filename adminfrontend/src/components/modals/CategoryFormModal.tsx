@@ -61,6 +61,7 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
       });
     }
     slugManuallyEdited.current = false;
+    metaTitleManuallyEdited.current = false;
     setErrors({});
   }, [category, mode, isOpen, totalCategories]);
 
@@ -70,6 +71,7 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
   // value, producing garbage like 'browser-verified-browser-verified-
   // categorycategory' (surfaced in the browser-driven admin-ops verification).
   const slugManuallyEdited = useRef(false);
+  const metaTitleManuallyEdited = useRef(false);
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const name = e.target.value;
     setFormData(prev => ({
@@ -82,7 +84,7 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
             .replace(/\s+/g, '-')
             .replace(/-+/g, '-')
             .replace(/^-+|-+$/g, ''),
-      metaTitle: prev.metaTitle || name
+      metaTitle: metaTitleManuallyEdited.current ? prev.metaTitle : name
     }));
   };
   const handleSlugChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -267,7 +269,7 @@ const CategoryFormModal: React.FC<CategoryFormModalProps> = ({
               <input id="f-fd-metaTitle"
                 type="text"
                 value={formData.metaTitle || ''}
-                onChange={(e) => setFormData(prev => ({ ...prev, metaTitle: e.target.value }))}
+                onChange={(e) => { metaTitleManuallyEdited.current = true; setFormData(prev => ({ ...prev, metaTitle: e.target.value })) }}
                 className={`w-full px-3 py-2 bg-background border rounded-md text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring ${
                   errors.metaTitle ? 'border-destructive' : 'border-border'
                 }`}
