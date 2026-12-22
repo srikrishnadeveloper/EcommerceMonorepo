@@ -105,6 +105,7 @@ jobs:
           NODE_ENV: production
           ADMIN_INITIAL_USERNAME: uitest-admin
           ADMIN_INITIAL_PASSWORD: UiTest@12345
+          RAZORPAY_WEBHOOK_SECRET: probe-webhook-secret-12345
         run: |
           # Live behavioral pins authenticate as the shared e2e customer AND the
           # shared e2e admin — seed both here. Red in CI 2026-12-19 (401 !== 200)
