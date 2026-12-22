@@ -17,10 +17,19 @@ vi.mock('../../services/dataService', () => ({
   calculateDiscountPercentage: vi.fn().mockReturnValue(0),
 }));
 vi.mock('../../services/cartService', () => ({
-  default: { addToCart: vi.fn(), getCart: vi.fn().mockReturnValue([]) },
+  default: {
+    addToCart: vi.fn(),
+    getCart: vi.fn().mockReturnValue([]),
+    getCartIds: vi.fn().mockResolvedValue(new Set()),
+  },
 }));
 vi.mock('../../services/wishlistService', () => ({
-  default: { isInWishlist: vi.fn().mockReturnValue(false), toggleWishlist: vi.fn() },
+  default: {
+    isInWishlist: vi.fn().mockReturnValue(false),
+    toggleWishlist: vi.fn(),
+    addToWishlist: vi.fn(),
+    getWishlistIds: vi.fn().mockResolvedValue(new Set()),
+  },
 }));
 vi.mock('../ProductReviews', () => ({ default: () => null }));
 
