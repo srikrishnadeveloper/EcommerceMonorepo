@@ -23,4 +23,18 @@ describe('CSP / JSON-LD hash drift', () => {
       expect(cspEntry.value).toContain(`'${hash}'`);
     }
   });
+
+  it('every preconnect origin is allowed by connect-src', () => {
+    const html = readFileSync(join(__dirname, '..', '..', '..', 'index.html'), 'utf8');
+    const vercel = JSON.parse(readFileSync(join(__dirname, '..', '..', '..', 'vercel.json'), 'utf8'));
+    const cspEntry = vercel.headers
+      .flatMap((h: any) => h.headers)
+      .find((h: any) => h.key === 'Content-Security-Policy');
+    const connectSrc = cspEntry.value.match(/connect-src ([^;]+)/)?.[1] || '';
+    const preconnectHosts = [...html.matchAll(/<link rel="preconnect" href="https:\/\/([^"/]+)/g)].map((m) => m[1]);
+    expect(preconnectHosts.length).toBeGreaterThan(0);
+    for (const host of preconnectHosts) {
+      expect(connectSrc).toContain(`https://${host}`);
+    }
+  });
 });
