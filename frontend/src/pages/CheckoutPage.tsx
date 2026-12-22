@@ -289,6 +289,9 @@ const CheckoutPage: React.FC = () => {
         if (paymentSettingsResponse.data.upiSettings) {
           setUpiSettings(paymentSettingsResponse.data.upiSettings);
         }
+        // The selected method must match the rails actually offered — in
+        // Razorpay mode the online radio is the default, otherwise UPI.
+        setPaymentMethod(paymentSettingsResponse.data.paymentMode === 'razorpay' ? 'razorpay' : 'upi');
       }
     } catch (err: any) {
       setError(err.message || 'Failed to load checkout data');
@@ -484,8 +487,10 @@ const CheckoutPage: React.FC = () => {
         : {};
 
       // Razorpay flow: create a gateway order, open checkout, then verify the
-      // signed callback server-side before showing confirmation.
-      if (paymentMode === 'razorpay') {
+      // signed callback server-side before showing confirmation. Keys on the
+      // customer's selected method, not only the site mode — COD must remain
+      // reachable in Razorpay mode.
+      if (paymentMode === 'razorpay' && paymentMethod !== 'cod') {
         const razorpayOrderResponse = await fetch('/api/payments/razorpay/order', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', ...authHeaders },
@@ -940,7 +945,11 @@ const CheckoutPage: React.FC = () => {
                 Expected delivery within <span className="font-medium text-gray-700">5–7 business days</span> of dispatch.
               </p>
 
-              {/* Payment Methods */}
+              {/* Payment Methods — COD is independent of the online rail: the
+                  admin payment-mode radio only chooses which online gateway is
+                  offered. Coupling COD to manual-UPI mode meant switching to
+                  Razorpay silently removed cash-on-delivery — and with empty
+                  keys that left customers zero ways to pay at all. */}
               <div className="space-y-3 mt-6">
                 {paymentMode === 'razorpay' ? (
                   <label className="flex items-center space-x-3 cursor-pointer">
@@ -948,40 +957,38 @@ const CheckoutPage: React.FC = () => {
                       type="radio"
                       name="paymentMethod"
                       value="razorpay"
-                      checked
-                      readOnly
+                      checked={paymentMethod === 'razorpay'}
+                      onChange={(e) => setPaymentMethod(e.target.value)}
                       className="w-5 h-5 text-red-500 border-gray-300 focus:ring-red-500"
                     />
                     <span className="text-gray-700">Online payment (UPI, cards, net banking)</span>
                     <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Secure</span>
                   </label>
                 ) : (
-                  <>
-                    <label className="flex items-center space-x-3 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value="upi"
-                        checked={paymentMethod === 'upi'}
-                        onChange={(e) => setPaymentMethod(e.target.value)}
-                        className="w-5 h-5 text-red-500 border-gray-300 focus:ring-red-500"
-                      />
-                      <span className="text-gray-700">UPI (Scan & Pay)</span>
-                      <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Recommended</span>
-                    </label>
-                    <label className="flex items-center space-x-3 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="paymentMethod"
-                        value="cod"
-                        checked={paymentMethod === 'cod'}
-                        onChange={(e) => setPaymentMethod(e.target.value)}
-                        className="w-5 h-5 text-red-500 border-gray-300 focus:ring-red-500"
-                      />
-                      <span className="text-gray-700">Cash on delivery</span>
-                    </label>
-                  </>
+                  <label className="flex items-center space-x-3 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="paymentMethod"
+                      value="upi"
+                      checked={paymentMethod === 'upi'}
+                      onChange={(e) => setPaymentMethod(e.target.value)}
+                      className="w-5 h-5 text-red-500 border-gray-300 focus:ring-red-500"
+                    />
+                    <span className="text-gray-700">UPI (Scan & Pay)</span>
+                    <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Recommended</span>
+                  </label>
                 )}
+                <label className="flex items-center space-x-3 cursor-pointer">
+                  <input
+                    type="radio"
+                    name="paymentMethod"
+                    value="cod"
+                    checked={paymentMethod === 'cod'}
+                    onChange={(e) => setPaymentMethod(e.target.value)}
+                    className="w-5 h-5 text-red-500 border-gray-300 focus:ring-red-500"
+                  />
+                  <span className="text-gray-700">Cash on delivery</span>
+                </label>
               </div>
 
               {/* Privacy Notice */}
