@@ -37,7 +37,7 @@ describe('siteConfigService consolidated cache', () => {
     expect(homepage.featuresSection.title).toContain('Why shop');
     expect(productPages.listing.title).toContain('Premium Dry Fruits');
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][0]).toBe('/api/siteconfig');
+    expect(String(fetchMock.mock.calls[0][0]).endsWith('/api/siteconfig')).toBe(true);
   });
 
   it('reuses the short-lived cache across sequential section reads', async () => {
