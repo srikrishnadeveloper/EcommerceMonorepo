@@ -62,7 +62,7 @@
       ]
     },
     {
-      "source": "/api/(products|categories|siteconfig)(.*)",
+      "source": "/api/(products|categories|siteconfig)(/.*)?",
       "headers": [
         {
           "key": "CDN-Cache-Control",
@@ -75,6 +75,10 @@
         {
           "key": "x-vercel-enable-rewrite-caching",
           "value": "1"
+        },
+        {
+          "key": "Vercel-Cache-Tag",
+          "value": "catalog-api"
         }
       ]
     },
