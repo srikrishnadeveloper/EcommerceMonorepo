@@ -4,12 +4,18 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-const readVercelConfig = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
-const headerBlock = (config: { headers: Array<{ source: string }> }, source: string) =>
-  config.headers.find((entry) => entry.source === source);
+type VercelHeader = { key: string; value: string };
+type VercelHeaderBlock = { source: string; headers: VercelHeader[] };
+type VercelConfig = { headers: VercelHeaderBlock[] };
 
-const expectOriginControlledOnly = (block: { headers: Array<{ key: string; value: string }> }) => {
-  expect(block).toBeDefined();
+const readVercelConfig = (path: string): VercelConfig => JSON.parse(readFileSync(path, 'utf8'));
+const headerBlock = (config: VercelConfig, source: string): VercelHeaderBlock => {
+  const block = config.headers.find((entry) => entry.source === source);
+  if (!block) throw new Error(`missing vercel header block: ${source}`);
+  return block;
+};
+
+const expectOriginControlledOnly = (block: VercelHeaderBlock) => {
   expect(block.headers).toEqual([
     { key: 'x-vercel-enable-rewrite-caching', value: '1' },
   ]);
