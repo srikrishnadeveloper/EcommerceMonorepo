@@ -111,6 +111,10 @@ const AccountPage = () => {
   const [addressLoading, setAddressLoading] = useState(false);
   const [showAddressForm, setShowAddressForm] = useState(false);
   const [editingAddress, setEditingAddress] = useState<Address | null>(null);
+  // Destructive actions get a two-step confirmation — one click must never
+  // permanently erase a saved address (surfaced as a nit by the
+  // browser-driven verification lanes).
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
   const [addressFormData, setAddressFormData] = useState<AddressFormData>({
     label: 'home',
     fullName: '',
@@ -292,6 +296,7 @@ const AccountPage = () => {
     try {
       await addressService.deleteAddress(addressId);
       await fetchAddresses();
+      setConfirmingDeleteId(null);
       showToast('Address deleted successfully!', 'success');
     } catch (error: any) {
       showToast(error.message || 'Failed to delete address', 'error');
@@ -621,12 +626,29 @@ const AccountPage = () => {
                 >
                   Edit
                 </button>
-                <button 
-                  onClick={() => handleDeleteAddress(address._id!)}
-                  className="border border-black text-black px-3 sm:px-4 lg:px-5 py-2 lg:py-2.5 text-xs sm:text-sm lg:text-base font-medium hover:bg-gray-50 transition-colors rounded-none lg:rounded-sm"
-                >
-                  Delete
-                </button>
+                {confirmingDeleteId === address._id ? (
+                  <>
+                    <button
+                      onClick={() => handleDeleteAddress(address._id!)}
+                      className="border border-red-600 bg-red-600 text-white px-3 sm:px-4 lg:px-5 py-2 lg:py-2.5 text-xs sm:text-sm lg:text-base font-medium hover:bg-red-700 transition-colors rounded-none lg:rounded-sm"
+                    >
+                      Confirm delete
+                    </button>
+                    <button
+                      onClick={() => setConfirmingDeleteId(null)}
+                      className="border border-gray-300 text-gray-600 px-3 sm:px-4 lg:px-5 py-2 lg:py-2.5 text-xs sm:text-sm lg:text-base font-medium hover:bg-gray-50 transition-colors rounded-none lg:rounded-sm"
+                    >
+                      Keep
+                    </button>
+                  </>
+                ) : (
+                  <button 
+                    onClick={() => setConfirmingDeleteId(address._id!)}
+                    className="border border-black text-black px-3 sm:px-4 lg:px-5 py-2 lg:py-2.5 text-xs sm:text-sm lg:text-base font-medium hover:bg-gray-50 transition-colors rounded-none lg:rounded-sm"
+                  >
+                    Delete
+                  </button>
+                )}
                 {!address.isDefault && (
                   <button 
                     onClick={() => handleSetDefault(address._id!)}
