@@ -120,7 +120,48 @@ async function main() {
 
   console.log('');
   if (failures) {
-    console.log(`${failures} check(s) failed — production is not fully current.`);
+    console.log('6. Image pipeline modernization (compression migration + cache headers)');
+  try {
+    const res = await fetch(`${STOREFRONT}/images/kiwi-bowl.png`, { signal: AbortSignal.timeout(25000) });
+    const cc = res.headers.get('cache-control') || '';
+    const type = res.headers.get('content-type') || '';
+    const bytes = Number(res.headers.get('content-length') || 0);
+    if (res.status !== 200) {
+      fail(`kiwi-bowl image -> ${res.status}`);
+    } else {
+      const modern = type.includes('webp') || (bytes > 0 && bytes < 400000);
+      if (!modern) {
+        fail(`image still uncompressed (${type}, ${bytes} bytes) — compression migration has not run`);
+      } else {
+        pass(`image compressed (${type}, ${bytes || '?'} bytes)`);
+      }
+      if (/max-age|s-maxage/i.test(cc)) {
+        pass(`cache headers present (${cc.slice(0, 60)})`);
+      } else {
+        fail('no cache-control on image responses — origin-controlled caching not live');
+      }
+    }
+  } catch (e) {
+    fail(`image probe unreachable: ${e.message}`);
+  }
+
+  console.log('7. Read-path rate-limit exemption (carrier-NAT disease fix)');
+  try {
+    let saw429 = false;
+    for (let i = 0; i < 105; i += 1) {
+      const res = await fetch(`${BACKEND}/api/products?limit=1`, { signal: AbortSignal.timeout(10000) });
+      if (res.status === 429) { saw429 = true; break; }
+    }
+    if (saw429) {
+      fail('product reads still rate-limited at 100/15min — bulk-read exemption not live');
+    } else {
+      pass('105 rapid product reads without a 429 — read exemption live');
+    }
+  } catch (e) {
+    fail(`read-exemption probe error: ${e.message}`);
+  }
+
+  console.log(`${failures} check(s) failed — production is not fully current.`);
     console.log('If check 1 fails, none of the others matter: redeploy the Render service first,');
     console.log('then run the two repair scripts from docs/OPERATIONS_RUNBOOK.md.');
     process.exit(1);
