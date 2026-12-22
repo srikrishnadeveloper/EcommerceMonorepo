@@ -49,7 +49,27 @@ test('review requests: exactly-once per order, window bounds, prior-reviewer sup
     const after = await db.collection('orders').countDocuments({ user: uid, reviewRequestSentAt: { $exists: true } });
     assert.strictEqual(after - before, 0, 'neither 1-day nor 15-day deliveries are contacted');
     void fresh; void stale;
+
+    // suppression is absolute and the footer is mandatory — review
+    // solicitations are promotional engagement mail under bulk-sender rules.
+    await db.collection('emailsuppressions').insertOne({
+      email: 'rr-pin@test.local', reason: 'unsubscribe', createdAt: new Date(), updatedAt: new Date(),
+    });
+    await mk(5);
+    const capturedHtml = [];
+    const capturing = async (args) => { capturedHtml.push(args.html); return { success: true }; };
+    const suppressedRun = await processReviewRequests(new Date(), { sendEmail: capturing });
+    assert.strictEqual(suppressedRun.attempted, 0, 'unsubscribed user still solicited — suppression bypass!');
+    await db.collection('emailsuppressions').deleteMany({ email: 'rr-pin@test.local' });
+    // the earlier eligible send proves the footer is present on real output
+    // (re-capture through a fresh order since flags are exactly-once)
+    await mk(5);
+    const footerCapture = [];
+    await processReviewRequests(new Date(), { sendEmail: async (a) => { footerCapture.push(a.html); return { success: true }; } });
+    // note: this user is no longer suppressed, so the send must happen AND carry the opt-out
+    assert.ok(footerCapture.length >= 1 && /unsubscribe/i.test(footerCapture[footerCapture.length - 1]), 'review request missing unsubscribe mechanism');
   } finally {
+    await db.collection('emailsuppressions').deleteMany({ email: 'rr-pin@test.local' });
     await db.collection('users').deleteOne({ _id: uid });
     await db.collection('orders').deleteMany({ user: uid });
     await db.collection('reviews').deleteMany({ user: uid });

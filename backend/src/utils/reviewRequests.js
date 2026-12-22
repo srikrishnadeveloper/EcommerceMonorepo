@@ -4,6 +4,8 @@ const Review = require('../models/Review');
 require('../models/Product'); // register schema for populate()
 const { sendEmail } = require('./email');
 const { escapeHtml } = require('./htmlEscape');
+const EmailSuppression = require('../models/EmailSuppression');
+const { appendUnsubscribeFooter } = require('./unsubscribe');
 
 // Post-delivery review requests — the missing conversion loop. Reviews drive
 // purchase decisions, but nobody writes one unprompted; the proven pattern is
@@ -46,6 +48,14 @@ async function processReviewRequests(now = new Date(), options = {}) {
 
   if (!orders.length) return { attempted: 0, sent: 0 };
 
+  // Review solicitations are promotional engagement mail, not order
+  // transactional mail — suppression and an opt-out mechanism are mandatory
+  // under bulk-sender rules, same as cart nudges and campaigns.
+  const suppressedRows = await EmailSuppression.find({
+    email: { $in: orders.map((o) => o.user?.email).filter(Boolean) },
+  }).select('email').lean();
+  const suppressed = new Set(suppressedRows.map((row) => row.email));
+
   const branding = await loadBranding();
   const baseUrl = (process.env.STOREFRONT_URL || process.env.FRONTEND_URL || '').replace(/\/$/, '');
   if (!baseUrl) return { attempted: 0, sent: 0 }; // dead call-to-action is worse than no email
@@ -63,6 +73,7 @@ async function processReviewRequests(now = new Date(), options = {}) {
     try {
       const customer = order.user;
       if (!customer?.email) continue;
+      if (suppressed.has(customer.email)) continue;
 
       // Only ask about products not already reviewed by this customer.
       const productIds = (order.items || []).map((i) => i.product?._id).filter(Boolean);
@@ -89,10 +100,7 @@ async function processReviewRequests(now = new Date(), options = {}) {
       const firstName = escapeHtml((customer.name || 'there').split(' ')[0]);
 
       attempted += 1;
-      const result = await deliverEmail({
-        email: customer.email,
-        subject: `How are you liking your order, ${firstName}?`,
-        html: `
+      let html = `
           <div style="max-width: 600px; margin: 0 auto; font-family: 'Segoe UI', Tahoma, sans-serif; background: #ffffff;">
             <div style="background: #1a1a1a; padding: 20px 24px;">
               <span style="color: #ffffff; font-size: 18px; font-weight: 600;">${escapeHtml(branding.companyName)}</span>
@@ -108,7 +116,11 @@ async function processReviewRequests(now = new Date(), options = {}) {
                 You receive exactly one review request per order — this is the only one for this purchase.
               </p>
             </div>
-          </div>`,
+          </div>`;
+      const result = await deliverEmail({
+        email: customer.email,
+        subject: `How are you liking your order, ${firstName}?`,
+        html: appendUnsubscribeFooter(html, customer.email),
       });
       if (result && result.success !== false) sent += 1;
     } catch (_) {
