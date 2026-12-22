@@ -83,9 +83,15 @@ const OrderHistoryPage: React.FC = () => {
     setBusyId(orderId);
     try {
       const res: any = await orderService.reorderFromOrder(orderId);
-      const newId = res?.data?._id || res?.data?.order?._id;
+      const newOrder = res?.data?.order || res?.data;
+      const newId = newOrder?._id;
       if (newId) {
-        navigate(`/order-confirmation?orderId=${newId}`);
+        // The confirmation page is navigation-state driven — a bare query-param
+        // navigation lacks `order` in state and bounces straight to /products,
+        // which reads as the reorder having silently failed.
+        navigate(`/order-confirmation?orderId=${newId}`, {
+          state: { order: newOrder, email: (JSON.parse(localStorage.getItem('user') || 'null') as { email?: string } | null)?.email }
+        });
       } else {
         setNotice('Reorder created. Check your cart or orders list.');
         await loadOrders();
