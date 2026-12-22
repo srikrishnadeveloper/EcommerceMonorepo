@@ -600,23 +600,33 @@ const SearchSidebar: React.FC<SearchSidebarProps> = ({ isOpen, onClose }) => {
               ) : results.length === 0 ? (
                 <div className="py-10 text-center text-gray-500 text-sm">
                   No products found.
-                  {/* Did you mean? simple correction by closest trending name */}
-                  {trending.length > 0 && (
-                    <div className="mt-3">
-                      <span className="text-gray-600">Did you mean: </span>
-                      {trending
-                        .map(p => p.name)
-                        .filter(name => name && name.length > 0)
-                        .slice(0, 50)
-                        .sort((a, b) => Math.abs(a.length - query.length) - Math.abs(b.length - query.length))
-                        .slice(0, 3)
-                        .map((name, i) => (
-                          <button key={i} className="text-blue-600 hover:underline ml-1" onClick={() => setQuery(name)}>
-                            {name}
+                  {/* Did you mean — only when a trending name genuinely resembles
+                      the query. The previous heuristic sorted by name-length
+                      proximity, so pure gibberish "zzqxkvjj" suggested unrelated
+                      products: noise dressed as correction. Gate on the same
+                      fuzzyMatch the search itself uses, requiring most query
+                      characters to match in order (or a contains hit). */}
+                  {trending.length > 0 && (() => {
+                    const threshold = Math.max(8, query.length * 1.5);
+                    const suggestions = trending
+                      .map(p => p.name)
+                      .filter(name => name && name.length > 0)
+                      .map(name => ({ name, score: fuzzyMatch(name, query) }))
+                      .filter(s => s.score >= threshold || s.score >= 60)
+                      .sort((a, b) => b.score - a.score)
+                      .slice(0, 3);
+                    if (suggestions.length === 0) return null;
+                    return (
+                      <div className="mt-3">
+                        <span className="text-gray-600">Did you mean: </span>
+                        {suggestions.map((s, i) => (
+                          <button key={i} className="text-blue-600 hover:underline ml-1" onClick={() => setQuery(s.name)}>
+                            {s.name}
                           </button>
                         ))}
-                    </div>
-                  )}
+                      </div>
+                    );
+                  })()}
                 </div>
               ) : (
                 <ul className="divide-y divide-gray-100">
