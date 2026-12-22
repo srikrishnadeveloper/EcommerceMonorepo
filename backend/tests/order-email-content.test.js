@@ -73,3 +73,52 @@ test('order confirmation email carries exact money truth and escapes user input'
     await mongoose.disconnect();
   }
 });
+
+test('payment-received and cancellation emails carry exact money truth', async () => {
+  if (!process.env.DATABASE) return;
+  const mongoose = require('mongoose');
+  await mongoose.connect(process.env.DATABASE);
+
+  const emailPath = require.resolve('../src/utils/email');
+  const captured = [];
+  require.cache[emailPath] = {
+    id: emailPath, filename: emailPath, loaded: true,
+    exports: { sendEmail: async (args) => { captured.push(args); return { success: true }; } },
+  };
+  delete require.cache[require.resolve('../src/utils/orderEmails')];
+  const { sendPaymentReceivedEmail, sendOrderCancellationEmail } = require('../src/utils/orderEmails');
+
+  const order = {
+    _id: new mongoose.Types.ObjectId(),
+    createdAt: new Date(),
+    total: 749.5,
+    subtotal: 749.5,
+    shipping: 0,
+    discount: 0,
+    status: 'processing',
+    paymentStatus: 'paid',
+    items: [{ name: 'Pistachios', quantity: 1, price: 749.5, itemTotal: 749.5 }],
+    shippingAddress: { fullName: 'T', addressLine1: 'x', city: 'c', state: 's', postalCode: '600001', phone: '9999999999' },
+  };
+  const user = { name: 'Buyer', email: 'buyer2@test.local' };
+
+  try {
+    // payment proof is the customer's receipt — the amount must be exact
+    captured.length = 0;
+    await sendPaymentReceivedEmail(user, order);
+    const payMail = captured.find((m) => (m.email || m.to) === 'buyer2@test.local');
+    assert.ok(payMail, 'payment proof sent to buyer');
+    assert.ok(payMail.html.includes('749.50'), 'payment proof carries exact paid amount');
+
+    // cancellation must show the customer what happens to their money
+    captured.length = 0;
+    await sendOrderCancellationEmail(user, order, 'customer-request');
+    const cancelMail = captured.find((m) => (m.email || m.to) === 'buyer2@test.local');
+    assert.ok(cancelMail, 'cancellation email sent to buyer');
+    assert.ok(cancelMail.html.includes('749.50'), 'cancellation carries exact amount at stake');
+  } finally {
+    delete require.cache[emailPath];
+    delete require.cache[require.resolve('../src/utils/orderEmails')];
+    await mongoose.disconnect();
+  }
+});
