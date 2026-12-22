@@ -61,7 +61,12 @@ export default async function handler(req, res) {
     res.setHeader('Content-Type', 'application/xml; charset=utf-8');
     // Same caching semantics as the backend route: sitemaps are hints, and
     // a few minutes of staleness is correct behavior for crawl cadence.
-    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600');
+    // stale-while-revalidate extends the same outage-resilience the catalog
+    // API now carries: during a backend outage the edge keeps serving the
+    // last good sitemap (crawl hints tolerate staleness — product URLs rarely
+    // change) instead of degrading to hours of 503s, while still revalidating
+    // in the background so recovery propagates quickly.
+    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400');
     res.status(200).send(xml);
   } catch {
     // Honest failure: a 503 tells crawlers to retry later; a silently empty
