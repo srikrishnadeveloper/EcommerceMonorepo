@@ -27,16 +27,24 @@ test('behavioral: cancel guard rejects money-in-flight, allows unpaid abandonmen
   if (!process.env.DATABASE) return;
   const mongoose = require('mongoose');
   const conn = await mongoose.createConnection(process.env.DATABASE).asPromise();
+  const userIds = [];
   try {
+    const db = conn.db;
+    const bcrypt = require('bcryptjs');
+    const probeEmail = `bhv${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}@test.local`;
+    const uinsert = await db.collection('users').insertOne({
+      name: 'behavioral-probe', email: probeEmail,
+      password: bcrypt.hashSync('Probe@12345', 10), role: 'user',
+      cart: [], createdAt: new Date(), updatedAt: new Date(),
+    });
+    userIds.push(uinsert.insertedId);
+    const user = { _id: uinsert.insertedId };
     const login = await api('/auth/login', {
       method: 'POST',
-      body: { email: 'e2e@test.local', password: 'E2eTest@12345' },
+      body: { email: probeEmail, password: 'Probe@12345' },
     });
     assert.strictEqual(login.status, 200, `login failed: ${JSON.stringify(login.json).slice(0, 120)}`);
     const token = login.json.token;
-    const db = conn.db;
-    const user = await db.collection('users').findOne({ email: 'e2e@test.local' });
-    assert.ok(user, 'fixture user missing — run seed-e2e-fixtures.js');
 
     const mkOrder = async (label, paymentStatus, paymentInfoStatus) => {
       const doc = {
@@ -58,7 +66,7 @@ test('behavioral: cancel guard rejects money-in-flight, allows unpaid abandonmen
     const cleanup = [];
     try {
       // 1. Unpaid order (no paymentInfo) — cancellation must succeed.
-      const unpaid = await mkOrder('unpaid', 'pending');
+      const unpaid = await mkOrder('unpaid', 'unpaid');
       cleanup.push(unpaid);
       const r1 = await api(`/orders/${unpaid}/cancel`, { method: 'PATCH', token });
       assert.strictEqual(r1.status, 200, `unpaid cancel rejected: ${JSON.stringify(r1.json).slice(0, 150)}`);
@@ -66,13 +74,13 @@ test('behavioral: cancel guard rejects money-in-flight, allows unpaid abandonmen
       assert.strictEqual(after1.status, 'cancelled', 'unpaid order not cancelled');
 
       // 2. initiated payment (abandoned UPI intent) — must stay cancellable.
-      const initiated = await mkOrder('initiated', 'pending', 'initiated');
+      const initiated = await mkOrder('initiated', 'unpaid', 'initiated');
       cleanup.push(initiated);
       const r2 = await api(`/orders/${initiated}/cancel`, { method: 'PATCH', token });
       assert.strictEqual(r2.status, 200, `initiated cancel rejected: ${JSON.stringify(r2.json).slice(0, 150)}`);
 
       // 3. pending_verification (UTR submitted, money possibly in flight) — must reject.
-      const verifying = await mkOrder('verifying', 'pending', 'pending_verification');
+      const verifying = await mkOrder('verifying', 'unpaid', 'pending_verification');
       cleanup.push(verifying);
       const r3 = await api(`/orders/${verifying}/cancel`, { method: 'PATCH', token });
       assert.strictEqual(r3.status, 400, `pending_verification cancel accepted — money race open!`);
@@ -90,6 +98,9 @@ test('behavioral: cancel guard rejects money-in-flight, allows unpaid abandonmen
       await db.collection('orders').deleteMany({ _id: { $in: cleanup } });
     }
   } finally {
+    try {
+      await conn.db.collection('users').deleteMany({ _id: { $in: userIds } });
+    } catch {}
     await conn.close();
   }
 });

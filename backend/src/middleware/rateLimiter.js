@@ -128,6 +128,25 @@ const backInStockLimiter = rateLimit({
   keyGenerator: proxiedKeyGenerator
 });
 
+// One-click marketing unsubscribe. The HMAC token is unforgeable, so write
+// abuse is impossible without a real recipient's link — the tight signup
+// budget would only false-positive real users. Mobile carriers NAT thousands
+// of subscribers behind one public IP, and a campaign blast concentrates
+// their clicks into minutes: 10/hour per IP meant carrier users simply could
+// not unsubscribe, which is both a user harm and a bulk-sender compliance
+// failure (Gmail/Yahoo require functioning one-click unsubscribe).
+const unsubscribeLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 300,
+  message: {
+    success: false,
+    message: 'Too many requests, please try again later'
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: proxiedKeyGenerator
+});
+
 // Limiter for order creation
 // Guest order recovery emails cost real money per send and the endpoint is
 // public by design — keep the quota tight so it cannot become a mail bomb.
@@ -217,6 +236,7 @@ module.exports = {
   otpLimiter,
   contactLimiter,
   backInStockLimiter,
+  unsubscribeLimiter,
   orderLimiter,
   guestRecoveryLimiter,
   paymentLimiter,

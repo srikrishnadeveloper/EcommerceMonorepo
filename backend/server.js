@@ -18,7 +18,7 @@ const AppError = require('./src/utils/appError');
 const globalErrorHandler = require('./src/controllers/errorController');
 const { releaseStaleOrderReservations } = require('./src/utils/orderInventory');
 const { resumeInterruptedCampaigns } = require('./src/utils/emailCampaignProcessor');
-const { apiLimiter, authLimiter, createAccountLimiter, passwordResetLimiter, otpLimiter, contactLimiter, backInStockLimiter, orderLimiter, guestRecoveryLimiter, paymentLimiter, reviewLimiter, searchLimiter } = require('./src/middleware/rateLimiter');
+const { apiLimiter, authLimiter, createAccountLimiter, passwordResetLimiter, otpLimiter, contactLimiter, backInStockLimiter, unsubscribeLimiter, orderLimiter, guestRecoveryLimiter, paymentLimiter, reviewLimiter, searchLimiter } = require('./src/middleware/rateLimiter');
 const mongoSanitize = require('./src/middleware/mongoSanitize');
 
 const app = express();
@@ -287,7 +287,7 @@ app.use('/api/payment-settings', paymentSettingsRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/back-in-stock', backInStockLimiter, require('./src/routes/backInStockRoutes'));
 app.use('/api/newsletter', backInStockLimiter, require('./src/routes/newsletterRoutes')); // same abuse shape as back-in-stock: public email capture
-app.use('/api/marketing', backInStockLimiter, require('./src/routes/marketingRoutes')); // public one-click unsubscribe — same rate-limit family
+app.use('/api/marketing', unsubscribeLimiter, require('./src/routes/marketingRoutes')); // HMAC-signed one-click unsubscribe — lenient budget, see rateLimiter.js
 app.use('/api/aboutus', aboutUsRoutes);
 const { publicRouter: couponPublicRoutes, adminRouter: couponAdminRoutes } = require('./src/routes/couponRoutes');
 app.use('/api/coupons', contactLimiter, couponPublicRoutes);
