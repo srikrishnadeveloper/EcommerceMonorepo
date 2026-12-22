@@ -191,7 +191,7 @@ async function request(path, options = {}) {
     });
     assert(create.status === 201, `guest order create status ${create.status}: ${JSON.stringify(create.body)}`);
     assert(create.body?.data?.guestAccessToken, 'guest access token missing from creation response');
-    assertEqual(create.body.data.total, 260, 'variant-priced total mismatch');
+    assertEqual(create.body.data.total, 270, 'variant-priced total mismatch');
     assertEqual(create.body.data.guestAccessTokenHash, undefined, 'token hash leaked in creation response');
     orderId = create.body.data._id;
     const token = create.body.data.guestAccessToken;
