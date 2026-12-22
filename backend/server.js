@@ -120,7 +120,11 @@ app.use(cors((req, resCallback) => {
       if (allowedOrigins.has(normalizedOrigin)) {
         callback(null, true);
       } else {
-        callback(new Error('Not allowed by CORS'));
+        // A 403 AppError, not a bare Error: the error is deliberate server-side
+        // enforcement (browsers alone can't be trusted to block credentialed
+        // requests), but it is not a server fault — a 500 miscounts every
+        // internet scanner and misconfigured integration as an incident.
+        callback(new AppError('Origin not allowed', 403));
       }
     },
     credentials: true,
