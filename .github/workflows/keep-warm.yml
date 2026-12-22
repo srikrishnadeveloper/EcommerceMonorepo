@@ -1,24 +1,11 @@
-name: Keep backend warm
+name: Backend health diagnostic
 
-# Render's free tier suspends the backend after ~15 minutes without traffic,
-# and the next visitor pays a 30-60s cold start. This cron pings the public
-# health endpoint so the storefront stays responsive. It exercises no
-# authenticated or mutating surface — just the same health check Render uses.
+# Manual diagnostic only. Render's free tier sleeps after inactivity, but
+# scheduled probes that suppress that sleep keep the service awake 24/7 and
+# burn the finite account-level instance-hour budget without user traffic.
+# Run this only when an operator intentionally needs backend/storefront truth.
 
 on:
-  schedule:
-    # MEASURED reality (2026-12-17): GitHub throttles `*/N` sub-hourly cron on
-    # free accounts to near-zero firings (zero fires in 9h of observation).
-    # Fixed-minute hourly entries are the reliable form — each fires roughly
-    # once an hour, so four of them staggered across the hour approximate the
-    # 15-minute cadence Render's sleep window needs. Even partial firing
-    # (GitHub drops some under load) beats the sub-hourly syntax that never
-    # fires at all. The external VM pinger remains the primary mechanism while
-    # it exists; this is the survivor when it does not.
-    - cron: '4 * * * *'
-    - cron: '19 * * * *'
-    - cron: '34 * * * *'
-    - cron: '49 * * * *'
   workflow_dispatch:
 
 jobs:
