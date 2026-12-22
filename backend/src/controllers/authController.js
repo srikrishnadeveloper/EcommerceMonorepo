@@ -721,10 +721,26 @@ const updatePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword, newPasswordConfirm } = req.body;
 
-    if (!isNonEmptyString(currentPassword, 500) || typeof newPassword !== 'string' || typeof newPasswordConfirm !== 'string' || newPassword.length < 8 || newPassword.length > 500) {
+    if (!isNonEmptyString(currentPassword, 500) || typeof newPassword !== 'string' || typeof newPasswordConfirm !== 'string') {
       return res.status(400).json({
         success: false,
         message: 'Please provide valid password values'
+      });
+    }
+
+    // Length failures deserve a specific message: a user whose new password is
+    // too short must be told WHY, not handed a generic validation error
+    // (surfaced by the browser-driven verification lane).
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be at least 8 characters long'
+      });
+    }
+    if (newPassword.length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password is too long'
       });
     }
 
