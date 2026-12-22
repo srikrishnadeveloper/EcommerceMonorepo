@@ -133,6 +133,7 @@ test('restock notifies eligible subscribers exactly once, honors suppression, al
     assert.ok(!recipients.includes(emails.suppressedBefore), 'suppressed-after-signup must be skipped');
     assert.ok(captured[0].subject.includes('Test Product'), 'subject carries the product name');
     assert.ok(captured[0].html.includes('back in stock'), 'html body present');
+    assert.ok(captured[0].html.includes('/api/marketing/unsubscribe?e='), 'one-click unsubscribe link present');
 
     // One-shot guarantee: every emailed row is consumed; second scan sends nothing.
     const rows = await Sub.find({ product: pid }).lean();

@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const { sendEmail } = require('./email');
 const { escapeHtml } = require('./htmlEscape');
+const { appendUnsubscribeFooter } = require('./unsubscribe');
 
 // Cooldown tracking for price-drop emails. Without this, an admin correcting
 // a typo (price down, then down again) spams every wisher each time — the
@@ -41,9 +42,21 @@ async function notifyPriceDrop(product, oldPrice, newPrice, options = {}) {
     const productUrl = storefrontUrl ? `${storefrontUrl}/product/${product._id}` : null;
     const cutoff = new Date(Date.now() - COOLDOWN_MS);
 
+    // Suppression enforcement — same compliance class as campaigns, cart
+    // nudges, review solicitations and restock alerts. Wishlist membership is
+    // only an implicit opt-in, so a user who unsubscribed must never receive
+    // these; there is no re-opt-in timestamp to weigh here, so suppression
+    // is absolute for this channel.
+    const EmailSuppression = require('../models/EmailSuppression');
+    const suppressedRows = await EmailSuppression.find({
+      email: { $in: wishers.map((w) => w.email).filter(Boolean) },
+    }).select('email').lean();
+    const suppressed = new Set(suppressedRows.map((row) => row.email));
+
     let sent = 0, failed = 0;
     for (const wisher of wishers) {
       if (!wisher.email) continue;
+      if (suppressed.has(wisher.email)) continue;
       try {
         const recent = await PriceDropAlert.findOne({ user: wisher._id, product: product._id }).lean();
         if (recent && recent.lastNotifiedAt > cutoff) continue;
@@ -60,14 +73,14 @@ async function notifyPriceDrop(product, oldPrice, newPrice, options = {}) {
           email: wisher.email,
           subject: `Price drop: ${product.name} is now ₹${newPrice}`,
           message: `${product.name} dropped from ₹${oldPrice} to ₹${newPrice}.`,
-          html: `
+          html: appendUnsubscribeFooter(`
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px;">
               <h2 style="color: #333;">${name} just got cheaper</h2>
               <p>Hi ${escapeHtml(wisher.name || 'there')}, something on your wishlist dropped in price:</p>
               <p style="font-size: 18px;"><s style="color:#999;">₹${oldPrice}</s> <strong style="color:#b91c1c;">₹${newPrice}</strong> <span style="color:#16a34a;">(−${pct}%)</span></p>
               ${productUrl ? `<p><a href="${productUrl}" style="display:inline-block;background:#b91c1c;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;">View product</a></p>` : ''}
               <p style="color:#888;font-size:12px;">You received this because this product is on your wishlist. Remove it from your wishlist to stop these alerts for it.</p>
-            </div>`,
+            </div>`, wisher.email),
         });
         if (result && result.success !== false) sent++; else failed++;
       } catch (sendError) {

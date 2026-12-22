@@ -111,6 +111,7 @@ jobs:
           # later tests into 429 collateral — endpoint-specific limiter pins
           # (coupons, auth, newsletter) have their own budgets and are unaffected.
           API_RATE_LIMIT_MAX: '100000'
+          STOREFRONT_URL: 'https://storefront.test'
         run: |
           # Live behavioral pins authenticate as the shared e2e customer AND the
           # shared e2e admin — seed both here. Red in CI 2026-12-19 (401 !== 200)

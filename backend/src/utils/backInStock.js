@@ -1,6 +1,7 @@
 const BackInStockSubscription = require('../models/BackInStockSubscription');
 const { sendEmail } = require('./email');
 const { escapeHtml } = require('./htmlEscape');
+const { appendUnsubscribeFooter } = require('./unsubscribe');
 
 // Fire-and-forget restock notifications for one product. Called from the
 // inventory paths that make stock available again (release, restore, admin
@@ -70,13 +71,13 @@ async function notifyBackInStock(product, options = {}) {
           email: sub.email,
           subject: `Back in stock: ${sub.productName || product.name}`,
           message: `${sub.productName || product.name} is available again.`,
-          html: `
+          html: appendUnsubscribeFooter(`
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px;">
               <h2 style="color: #333;">${name} is back in stock</h2>
               <p>Good news — the item you asked about is available again. Stock moves fast, so grab it while it's there.</p>
               ${productUrl ? `<p><a href="${productUrl}" style="display:inline-block;background:#b91c1c;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;">View product</a></p>` : ''}
               <p style="color:#888;font-size:12px;">You received this because you asked to be notified. This is a one-time email — you won't hear about this product again unless you sign up again.</p>
-            </div>`,
+            </div>`, sub.email),
         });
         attempted += 1;
         if (result && result.success !== false) sent += 1; else failed += 1;
