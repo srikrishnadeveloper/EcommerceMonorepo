@@ -102,16 +102,18 @@ To test email functionality:
 3. Update order status via admin dashboard
 4. Check email inbox for notification
 
-### Test Email Configuration
-Verify these environment variables in `backend/config.env`:
+### Email Configuration
+The mail system is SendGrid API-only — there is no SMTP/nodemailer path.
+Verify these environment variables (Render dashboard -> Environment):
 ```
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your-email@gmail.com
-SMTP_PASSWORD=your-app-password
-FROM_EMAIL=your-email@gmail.com
-FROM_NAME=Your Company Name
+SENDGRID_API_KEY=SG.xxxxxxxxxxxx
+EMAIL_FROM=noreply@your-authenticated-domain.com
+EMAIL_FROM_NAME=NutriNuts
+ADMIN_NOTIFICATION_EMAIL=owner-address@example.com
 ```
+`EMAIL_FROM` must be on a domain authenticated in SendGrid's Sender
+Authentication — a gmail.com sender structurally fails SPF+DMARC when
+relayed through SendGrid and lands in spam or is rejected.
 
 ## Benefits
 

@@ -1111,7 +1111,6 @@ DATABASE=mongodb://localhost:28000/ecommerce
 PORT=5001
 JWT_SECRET=your-super-secret-jwt-key
 JWT_EXPIRES_IN=90d
-JWT_COOKIE_EXPIRES_IN=90
 
 # Future: Email configuration
 # EMAIL_HOST=smtp.example.com
