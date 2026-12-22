@@ -72,6 +72,7 @@ const Toast: React.FC<ToastProps> = ({
             setIsAnimating(false);
             setTimeout(onClose, 300);
           }}
+          aria-label="Dismiss notification"
           className="flex-shrink-0 hover:bg-white/20 rounded-full p-1 transition-colors"
         >
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
