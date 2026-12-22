@@ -781,6 +781,93 @@ const updatePassword = async (req, res) => {
   }
 };
 
+
+// Permanently delete (anonymize) the customer's own account. Orders are
+// legal/tax business records and survive — the erasure covers everything
+// that identifies the person: name, contact channels, addresses, cart,
+// wishlist, credentials and every live session. The email is scrambled to a
+// unique invalid address so the account can never be signed into again and
+// the original address is free for a future signup.
+const deleteAccount = async (req, res) => {
+  try {
+    const { currentPassword, confirmEmail } = req.body || {};
+    const user = await User.findById(req.user.id).select('+password');
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+
+    // Gate: password for password accounts, exact-email confirmation for
+    // OTP-only accounts that never set one. Either way, an irreversible
+    // action requires a proof only the account owner can produce.
+    const hasPassword = typeof user.password === 'string' && user.password.length > 0;
+    if (hasPassword) {
+      if (!isNonEmptyString(currentPassword, 500) || !(await user.correctPassword(currentPassword, user.password))) {
+        return res.status(401).json({ success: false, message: 'Password is incorrect' });
+      }
+    } else {
+      if (typeof confirmEmail !== 'string' || confirmEmail.trim().toLowerCase() !== String(user.email).toLowerCase()) {
+        return res.status(400).json({ success: false, message: 'Type your account email exactly to confirm deletion' });
+      }
+    }
+
+    const originalEmail = String(user.email || '');
+    const scrambledEmail = `deleted-${user._id}@deleted.invalid`;
+    const randomSecret = crypto.randomBytes(48).toString('hex');
+
+    user.name = 'Deleted user';
+    user.email = scrambledEmail;
+    user.phone = undefined;
+    user.phoneVerified = false;
+    user.phoneVerifiedAt = undefined;
+    user.emailVerified = false;
+    user.emailVerifiedAt = undefined;
+    user.addresses = [];
+    user.cart = [];
+    user.cartUpdatedAt = null;
+    user.wishlist = [];
+    user.passwordResetToken = undefined;
+    user.passwordResetExpires = undefined;
+    user.password = randomSecret; // pre-save hook rehashes — unmatchable
+    user.passwordChangedAt = new Date(); // invalidates every outstanding session token
+    await user.save();
+
+    // Exact invalidation for the token performing the deletion: JWT iat has
+    // one-second granularity, so a token issued in the same second as the
+    // deletion would otherwise survive the passwordChangedAt boundary. Every
+    // other session is covered by the timestamp.
+    try {
+      if (req.userTokenJti && req.userTokenExpiresAt) {
+        await UserTokenBlacklist.updateOne(
+          { jti: req.userTokenJti },
+          { $setOnInsert: { jti: req.userTokenJti, user: user._id, expiresAt: req.userTokenExpiresAt } },
+          { upsert: true }
+        );
+      }
+    } catch (e) { /* best-effort — the timestamp boundary already covers the practical case */ }
+
+    // Marketing suppression: the scrambled account must receive nothing, and
+    // if the original email was ever on the newsletter list it goes quiet too.
+    try {
+      const EmailSuppression = require('../models/EmailSuppression');
+      if (originalEmail) {
+        await EmailSuppression.updateOne(
+          { email: String(originalEmail).toLowerCase() },
+          { $set: { email: String(originalEmail).toLowerCase(), source: 'account-deletion', createdAt: new Date() } },
+          { upsert: true }
+        );
+      }
+    } catch (e) { /* suppression is best-effort — never block erasure on it */ }
+
+    return res.status(200).json({
+      success: true,
+      message: 'Your account has been permanently deleted. Order records are retained as required for tax and legal purposes, but nothing that identifies you remains on the account.'
+    });
+  } catch (error) {
+    console.error('Delete account error:', error);
+    return res.status(500).json({ success: false, message: 'Could not delete the account' });
+  }
+};
+
 module.exports = {
   sendOTP,
   verifyOTP,
@@ -792,5 +879,6 @@ module.exports = {
   getMe,
   updateMe,
   updatePassword,
+  deleteAccount,
   logout
 };

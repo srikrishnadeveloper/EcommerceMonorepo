@@ -7,6 +7,8 @@ import Toast from './Toast';
 import DialogPanel from './DialogPanel';
 import { clearCheckoutDraft } from '../utils/checkoutDraft';
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
+
 interface UserData {
   _id: string;
   name: string;
@@ -149,6 +151,10 @@ const AccountPage = () => {
   
   // Logout state
   const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
+  // Account deletion state — two-step with password confirmation.
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteState, setDeleteState] = useState<'idle' | 'submitting' | 'done'>('idle');
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   
   // Toast state
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' | 'info'; isVisible: boolean }>({ message: '', type: 'success', isVisible: false });
@@ -424,6 +430,38 @@ const AccountPage = () => {
     } finally {
       accountSubmittingRef.current = false;
       setAccountSaving(false);
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!deletePassword) {
+      setDeleteError('Enter your password to confirm deletion');
+      return;
+    }
+    if (deleteState === 'submitting') return;
+    setDeleteState('submitting');
+    setDeleteError(null);
+    try {
+      const token = localStorage.getItem('token');
+      const res = await fetch(`${API_BASE_URL}/auth/account`, {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify({ currentPassword: deletePassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.success) {
+        setDeleteState('done');
+        // The account and every session are gone — drop local credentials and
+        // leave the account area entirely.
+        localStorage.removeItem('token');
+        setTimeout(() => { window.location.href = '/'; }, 1600);
+      } else {
+        setDeleteError(data.message || 'Could not delete the account');
+        setDeleteState('idle');
+      }
+    } catch {
+      setDeleteError('Could not reach the server — try again');
+      setDeleteState('idle');
     }
   };
 
@@ -1010,6 +1048,51 @@ const AccountPage = () => {
             }
           >
             <></>
+          </AccordionSection>
+
+          {/* Delete account — irreversible, password-gated, honest about what survives */}
+          <AccordionSection expandedSection={expandedSection} onToggle={handleSectionToggle}
+            id="delete-account"
+            label="Delete account"
+            icon={
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+              </svg>
+            }
+          >
+            {deleteState === 'done' ? (
+              <div className="text-sm text-green-800 bg-green-50 border border-green-200 rounded-lg px-4 py-3">
+                Your account has been permanently deleted. Taking you back to the store…
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm text-gray-700">
+                  Permanently delete your account and everything that identifies you: name, contact details,
+                  saved addresses, cart and wishlist. <span className="font-medium text-red-700">This cannot be undone.</span>
+                </p>
+                <p className="text-xs text-gray-500">
+                  Order records are retained as required for tax and legal purposes, but they are no longer linked to an account you can access.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <input
+                    type="password"
+                    value={deletePassword}
+                    onChange={(e) => setDeletePassword(e.target.value)}
+                    placeholder="Confirm with your password"
+                    autoComplete="current-password"
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                  />
+                  <button
+                    onClick={handleDeleteAccount}
+                    disabled={deleteState === 'submitting'}
+                    className="px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 disabled:opacity-50 transition-colors whitespace-nowrap"
+                  >
+                    {deleteState === 'submitting' ? 'Deleting…' : 'Permanently delete'}
+                  </button>
+                </div>
+                {deleteError && <p className="text-red-600 text-xs">{deleteError}</p>}
+              </div>
+            )}
           </AccordionSection>
 
           {/* Logout Section */}
