@@ -376,7 +376,7 @@ NODE_ENV=development
 PORT=5001
 DATABASE=mongodb://localhost:28000/ecommerce
 JWT_SECRET=your-secret-32-chars-minimum
-JWT_EXPIRE=7d
+JWT_EXPIRES_IN=7d
 
 # Email
 SENDGRID_API_KEY=your-sendgrid-api-key
@@ -392,7 +392,7 @@ ADMIN_URL=http://localhost:8091
 ### Frontend (.env)
 
 ```bash
-VITE_API_URL=http://localhost:5001
+VITE_API_BASE_URL=http://localhost:5001/api
 ```
 
 ---
@@ -421,7 +421,7 @@ VITE_API_URL=http://localhost:5001
 <td>
 1. Verify backend is running on port 5001<br/>
 2. Check CORS settings in backend<br/>
-3. Verify <code>VITE_API_URL</code> in .env
+3. Verify <code>VITE_API_BASE_URL</code> in .env (it is the only env var either frontend reads; the old docs wrongfully named it VITE_API_URL)
 </td>
 </tr>
 

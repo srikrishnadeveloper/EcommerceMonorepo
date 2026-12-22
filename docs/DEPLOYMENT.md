@@ -140,8 +140,7 @@ DB_LOCAL_URI=mongodb://localhost:27017/ecommerce
 
 # ===== JWT CONFIGURATION =====
 JWT_SECRET=GENERATE_STRONG_SECRET_HERE_32_CHARS_MIN
-JWT_EXPIRE=7d
-JWT_COOKIE_EXPIRE=7
+JWT_EXPIRES_IN=7d
 
 # ===== EMAIL SERVICE (SendGrid) =====
 # IMPORTANT: EMAIL_FROM must be an address on a domain you control AND have
@@ -155,43 +154,40 @@ EMAIL_FROM=noreply@nutrinuts.com
 EMAIL_FROM_NAME=NutriNuts
 
 # ===== CORS CONFIGURATION =====
-FRONTEND_URL=https://nutrinuts.com
-ADMIN_URL=https://admin.nutrinuts.com
+# ALLOWED_ORIGINS is the authoritative list the server enforces (comma-separated).
+# In production NODE_ENV the localhost dev origins are stripped automatically.
+ALLOWED_ORIGINS=https://nutrinuts-store-tan.vercel.app,https://nutrinuts-admin-hub.vercel.app
+# STOREFRONT_URL/FRONTEND_URL are used for links inside customer emails.
+STOREFRONT_URL=https://nutrinuts-store-tan.vercel.app
+FRONTEND_URL=https://nutrinuts-store-tan.vercel.app
+ADMIN_FRONTEND_URL=https://nutrinuts-admin-hub.vercel.app
 
-# ===== FILE UPLOAD =====
-MAX_FILE_SIZE=5242880
-ALLOWED_FILE_TYPES=image/jpeg,image/png,image/webp
-
-# ===== PAYMENT GATEWAY (Future) =====
+# ===== PAYMENT GATEWAY =====
+# Required for online payments; without them every Razorpay attempt fails at
+# checkout with "Payment gateway is not configured" (COD/UPI-manual still work).
 RAZORPAY_KEY_ID=your_key_id
 RAZORPAY_KEY_SECRET=your_key_secret
+RAZORPAY_WEBHOOK_SECRET=your_webhook_secret
 
 # ===== RATE LIMITING =====
-RATE_LIMIT_WINDOW_MS=900000
-RATE_LIMIT_MAX_REQUESTS=100
+# Optional global override; the route-specific budgets (auth, coupons,
+# newsletter, unsubscribe) are deliberately tight and not operator-tunable.
+API_RATE_LIMIT_MAX=1000
 
-# ===== LOGGING =====
-LOG_LEVEL=info
-LOG_FILE_PATH=./logs/app.log
-
-# ===== MONITORING =====
-SENTRY_DSN=https://your-sentry-dsn
-NEW_RELIC_LICENSE_KEY=your_license_key
+# NOTE: this document previously listed MAX_FILE_SIZE, ALLOWED_FILE_TYPES,
+# RATE_LIMIT_WINDOW_MS, RATE_LIMIT_MAX_REQUESTS, LOG_LEVEL, LOG_FILE_PATH,
+# SENTRY_DSN, NEW_RELIC_LICENSE_KEY, ADMIN_URL, JWT_COOKIE_EXPIRE and
+# SENDGRID_FROM_EMAIL — none of those variables are read by any code in this
+# repository. They have been removed so operators do not configure a void.
 ```
 
-#### Frontend (.env.production)
+#### Frontend + Admin Frontend (.env.production)
 
 ```bash
-VITE_API_URL=https://api.nutrinuts.com
-VITE_SITE_NAME=NutriNuts
-VITE_GOOGLE_ANALYTICS_ID=G-XXXXXXXXXX
-```
-
-#### Admin Frontend (.env.production)
-
-```bash
-VITE_API_URL=https://api.nutrinuts.com
-VITE_ADMIN_PANEL_NAME=NutriNuts Admin
+# The ONLY build-time variable either frontend reads. Both apps are
+# same-origin in production (Vercel rewrites /api to the backend), so this
+# is only needed for split-origin deployments or local dev.
+VITE_API_BASE_URL=https://backend-ghv0.onrender.com/api
 ```
 
 ### Generating Secure Secrets

@@ -260,7 +260,7 @@ sequenceDiagram
 # Backend (.env)
 DATABASE=mongodb://localhost:28000/ecommerce
 JWT_SECRET=your-secret-key
-JWT_EXPIRE=7d
+JWT_EXPIRES_IN=7d
 SENDGRID_API_KEY=your-key
 EMAIL_FROM=noreply@nutrinuts.com
 EMAIL_FROM_NAME=NutriNuts
