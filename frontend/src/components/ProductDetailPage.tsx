@@ -157,6 +157,7 @@ const ProductDetailPage: React.FC = () => {
   const [currentProduct, setCurrentProduct] = useState<Product | null>(null);
   const [relatedProducts, setRelatedProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [loadError, setLoadError] = useState<boolean>(false);
 
   useEffect(() => {
     let isActive = true;
@@ -188,6 +189,8 @@ const ProductDetailPage: React.FC = () => {
           if (!isActive) return;
           setRelatedProducts(rel);
         }
+      } catch {
+        if (isActive) setLoadError(true);
       } finally {
         if (isActive) setLoading(false);
       }
@@ -576,6 +579,25 @@ const ProductDetailPage: React.FC = () => {
     return <div className="min-h-[50vh] flex items-center justify-center">Loading...</div>;
   }
   if (!currentProduct) {
+    // A fetch failure is not evidence the product is gone — saying "not found"
+    // during a backend outage tells every shopper the item no longer exists
+    // and loses the sale. Say what actually happened and offer a retry.
+    if (loadError) {
+      return (
+        <div className="min-h-[50vh] flex flex-col items-center justify-center gap-4 px-4 text-center">
+          <p className="text-lg font-medium text-black">We couldn't reach the store just now</p>
+          <p className="text-sm text-gray-500 max-w-sm">
+            The server may be waking up or temporarily unavailable. Please try again in a few moments.
+          </p>
+          <button
+            onClick={() => window.location.reload()}
+            className="text-sm bg-black text-white px-5 py-2 rounded-lg hover:bg-gray-800"
+          >
+            Retry
+          </button>
+        </div>
+      );
+    }
     return <div className="min-h-[50vh] flex items-center justify-center">Product not found.</div>;
   }
 

@@ -43,7 +43,9 @@ const apiRequest = async (endpoint, options = {}) => {
           lastError = new Error(`API Error: ${response.status} ${response.statusText}`);
           continue;
         }
-        throw new Error(`API Error: ${response.status} ${response.statusText}`);
+        const httpError = new Error(`API Error: ${response.status} ${response.statusText}`);
+        httpError.status = response.status;
+        throw httpError;
       }
 
       return await response.json();
@@ -86,8 +88,13 @@ export const getProductById = async (productId) => {
   try {
     const response = await apiRequest(`/products/${productId}`);
     return response.data || null;
-  } catch {
-    return null;
+  } catch (error) {
+    // Only a genuine 404 means "this product does not exist". Network
+    // failures and 5xx must propagate — collapsing them into null makes the
+    // detail page declare every existing product "not found" whenever the
+    // backend is down (the exact wrong message during an outage).
+    if (error && error.status === 404) return null;
+    throw error;
   }
 };
 
