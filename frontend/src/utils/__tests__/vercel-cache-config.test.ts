@@ -4,32 +4,40 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 
-const vercel = JSON.parse(readFileSync('vercel.json', 'utf8'));
-const headerBlock = (source: string) =>
-  vercel.headers.find((entry: { source: string }) => entry.source === source);
+const readVercelConfig = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+const headerBlock = (config: { headers: Array<{ source: string }> }, source: string) =>
+  config.headers.find((entry) => entry.source === source);
 
-describe('vercel external-rewrite cache contract', () => {
+const expectOriginControlledOnly = (block: { headers: Array<{ key: string; value: string }> }) => {
+  expect(block).toBeDefined();
+  expect(block.headers).toEqual([
+    { key: 'x-vercel-enable-rewrite-caching', value: '1' },
+  ]);
+};
+
+describe('storefront vercel external-rewrite cache contract', () => {
+  const vercel = readVercelConfig('vercel.json');
+
   it('enables origin-controlled caching for images without forcing cacheability', () => {
-    const images = headerBlock('/images/(.*)');
-    expect(images).toBeDefined();
-    expect(images.headers).toEqual([
-      { key: 'x-vercel-enable-rewrite-caching', value: '1' },
-    ]);
+    expectOriginControlledOnly(headerBlock(vercel, '/images/(.*)'));
   });
 
   it('enables origin-controlled caching for exactly bounded public catalog APIs', () => {
-    const api = headerBlock('/api/(products|categories|siteconfig)(/.*)?');
-    expect(api).toBeDefined();
-    expect(api.headers).toEqual([
-      { key: 'x-vercel-enable-rewrite-caching', value: '1' },
-    ]);
+    expectOriginControlledOnly(headerBlock(vercel, '/api/(products|categories|siteconfig)(/.*)?'));
   });
 
   it('does not override CDN cache policy or tags at the edge layer', () => {
     const forbidden = new Set(['CDN-Cache-Control', 'Vercel-CDN-Cache-Control', 'Vercel-Cache-Tag']);
     for (const source of ['/images/(.*)', '/api/(products|categories|siteconfig)(/.*)?']) {
-      const keys = headerBlock(source).headers.map((header: { key: string }) => header.key);
+      const keys = headerBlock(vercel, source).headers.map((header: { key: string }) => header.key);
       expect(keys.filter((key: string) => forbidden.has(key))).toEqual([]);
     }
+  });
+});
+
+describe('admin vercel external-rewrite cache contract', () => {
+  it('keeps admin image proxy caching origin-controlled too', () => {
+    const adminVercel = readVercelConfig('../adminfrontend/vercel.json');
+    expectOriginControlledOnly(headerBlock(adminVercel, '/images/(.*)'));
   });
 });
