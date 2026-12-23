@@ -12,7 +12,11 @@
     },
     {
       "source": "/sitemap.xml",
-      "destination": "/api/sitemap"
+      "destination": "https://backend-ghv0.onrender.com/sitemap.xml"
+    },
+    {
+      "source": "/robots.txt",
+      "destination": "https://backend-ghv0.onrender.com/robots.txt"
     },
     {
       "source": "/product/:id",

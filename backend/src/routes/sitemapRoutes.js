@@ -72,4 +72,26 @@ ${urls.join('\n')}
   }
 });
 
+// robots.txt is served by the backend (like the sitemap) so the sitemap URL
+// always derives from the real storefront origin instead of a hardcoded host
+// that silently drifts when the domain changes. Private/customer-auth routes
+// are disallowed — they carry no indexing value and leak URL structure.
+router.get('/robots.txt', (req, res) => {
+  const origin = resolveStorefrontOrigin();
+  const lines = [
+    'User-agent: *',
+    'Allow: /',
+    ...[
+      '/account', '/cart', '/checkout', '/orders', '/order-confirmation',
+      '/order-tracking', '/upi-payment', '/login', '/signup', '/reset-password', '/logout',
+    ].map((p) => `Disallow: ${p}`),
+    '',
+    `Sitemap: ${origin}/sitemap.xml`,
+    '',
+  ];
+  res.set('Content-Type', 'text/plain; charset=utf-8');
+  res.set('Cache-Control', 'public, max-age=86400');
+  res.send(lines.join('\n'));
+});
+
 module.exports = router;
