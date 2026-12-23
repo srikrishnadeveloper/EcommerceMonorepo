@@ -448,6 +448,30 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                     <option value="refunded">Refunded</option>
                   </select>
                 </div>
+                {(order.paymentInfo || order.paymentMethod) && (
+                  <div className="col-span-full rounded-md border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground space-y-1">
+                    <div className="font-medium text-foreground">Payment details</div>
+                    <div>Method: {(order.paymentInfo?.method || order.paymentMethod || '—').replace(/_/g, ' ')}</div>
+                    {order.paymentInfo?.upiTransactionId && (
+                      <div>UPI transaction ref: <span className="font-mono text-foreground">{order.paymentInfo.upiTransactionId}</span></div>
+                    )}
+                    {order.paymentInfo?.transactionId && !order.paymentInfo?.upiTransactionId && (
+                      <div>Transaction id: <span className="font-mono text-foreground">{order.paymentInfo.transactionId}</span></div>
+                    )}
+                    {order.paymentInfo?.status && (
+                      <div>Gateway state: {order.paymentInfo.status.replace(/_/g, ' ')}</div>
+                    )}
+                    {order.paymentInfo?.status === 'pending_verification' && (
+                      <div className="text-amber-500">Awaiting your verification — review it in the Payments surface.</div>
+                    )}
+                    {order.paymentInfo?.status === 'failed' && order.paymentInfo?.failureReason && (
+                      <div className="text-red-400">Verification failed: {order.paymentInfo.failureReason}</div>
+                    )}
+                    {order.paymentInfo?.verifiedAt && (
+                      <div>Verified {formatDate(order.paymentInfo.verifiedAt)}</div>
+                    )}
+                  </div>
+                )}
                 <div className="flex items-end">
                   <Button
                     onClick={handleStatusUpdate}
@@ -740,7 +764,8 @@ const OrderDetailModal: React.FC<OrderDetailModalProps> = ({
                 className="w-full" 
                 size="sm"
                 onClick={() => setIsRefundModalOpen(true)}
-                disabled={order.paymentStatus === 'refunded'}
+                disabled={order.paymentStatus !== 'paid'}
+                title={order.paymentStatus === 'refunded' ? 'Already refunded' : order.paymentStatus !== 'paid' ? 'Only paid orders can be refunded — this order has no captured payment' : undefined}
               >
                 <CreditCard className="h-4 w-4 mr-2" />
                 {order.paymentStatus === 'refunded' ? 'Refund Processed' : 'Process Refund'}
