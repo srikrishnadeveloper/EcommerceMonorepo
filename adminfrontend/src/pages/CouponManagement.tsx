@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '../components/ui/button';
 import toast from 'react-hot-toast';
 import { authFetch } from '../services/api';
-import { Trash2, Plus, TicketPercent } from 'lucide-react';
+import { Trash2, Plus, TicketPercent, Pencil } from 'lucide-react';
 
 interface Coupon {
   _id: string;
@@ -37,6 +37,7 @@ const CouponManagement: React.FC = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const loadCoupons = useCallback(async () => {
@@ -57,7 +58,7 @@ const CouponManagement: React.FC = () => {
     loadCoupons();
   }, [loadCoupons]);
 
-  const handleCreate = async () => {
+  const handleSubmit = async () => {
     if (!form.code.trim() || !form.value) {
       toast.error('Code and value are required');
       return;
@@ -76,25 +77,53 @@ const CouponManagement: React.FC = () => {
       if (form.expiresAt) body.expiresAt = new Date(form.expiresAt).toISOString();
       if (form.description) body.description = form.description;
 
-      const response = await authFetch('/admin/coupons', {
-        method: 'POST',
+      const editing = editingId !== null;
+      const response = await authFetch(editing ? `/admin/coupons/${editingId}` : '/admin/coupons', {
+        method: editing ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
       const data = await response.json();
       if (!data.success) {
-        toast.error(data.message || 'Failed to create coupon');
+        toast.error(data.message || `Failed to ${editing ? 'update' : 'create'} coupon`);
         return;
       }
-      toast.success(`Coupon ${data.data.code} created`);
+      toast.success(editing ? `Coupon ${data.data.code} updated` : `Coupon ${data.data.code} created`);
       setForm(emptyForm);
+      setEditingId(null);
       setShowForm(false);
       loadCoupons();
     } catch {
-      toast.error('Failed to create coupon');
+      toast.error(`Failed to ${editingId !== null ? 'update' : 'create'} coupon`);
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const startEdit = (coupon: Coupon) => {
+    setEditingId(coupon._id);
+    setForm({
+      code: coupon.code,
+      type: coupon.type,
+      value: String(coupon.value),
+      minOrderAmount: coupon.minOrderAmount ? String(coupon.minOrderAmount) : '',
+      maxDiscountAmount: coupon.maxDiscountAmount ? String(coupon.maxDiscountAmount) : '',
+      usageLimit: coupon.usageLimit ? String(coupon.usageLimit) : '',
+      perUserLimit: String(coupon.perUserLimit || 1),
+      // datetime-local wants a local ISO-ish minute-precision string, not the
+      // UTC instant — or the picker shows the wrong wall-clock time.
+      expiresAt: coupon.expiresAt
+        ? new Date(new Date(coupon.expiresAt).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16)
+        : '',
+      description: coupon.description || '',
+    });
+    setShowForm(true);
+  };
+
+  const closeForm = () => {
+    setShowForm(false);
+    setEditingId(null);
+    setForm(emptyForm);
   };
 
   const toggleActive = async (coupon: Coupon) => {
@@ -142,7 +171,7 @@ const CouponManagement: React.FC = () => {
           <TicketPercent className="h-6 w-6 text-foreground" />
           <h2 className="text-xl font-semibold text-foreground">Coupons</h2>
         </div>
-        <Button onClick={() => setShowForm(!showForm)}>
+        <Button onClick={() => { if (showForm) { closeForm(); } else { setEditingId(null); setForm(emptyForm); setShowForm(true); } }}>
           <Plus className="h-4 w-4 mr-2" /> New Coupon
         </Button>
       </div>
@@ -202,8 +231,10 @@ const CouponManagement: React.FC = () => {
             </div>
           </div>
           <div className="flex space-x-3">
-            <Button onClick={handleCreate} disabled={submitting}>{submitting ? 'Creating…' : 'Create Coupon'}</Button>
-            <Button variant="outline" onClick={() => setShowForm(false)}>Cancel</Button>
+            <Button onClick={handleSubmit} disabled={submitting}>
+              {submitting ? (editingId ? 'Saving…' : 'Creating…') : (editingId ? 'Save Changes' : 'Create Coupon')}
+            </Button>
+            <Button variant="outline" onClick={closeForm}>Cancel</Button>
           </div>
         </div>
       )}
@@ -244,9 +275,14 @@ const CouponManagement: React.FC = () => {
                   </button>
                 </td>
                 <td className="px-4 py-3">
-                  <button onClick={() => deleteCoupon(coupon)} className="text-red-400 hover:text-red-300" aria-label={`Delete coupon ${coupon.code}`}>
-                    <Trash2 className="h-4 w-4" />
-                  </button>
+                  <div className="flex items-center space-x-2">
+                    <button onClick={() => startEdit(coupon)} className="text-muted-foreground hover:text-foreground" aria-label={`Edit coupon ${coupon.code}`}>
+                      <Pencil className="h-4 w-4" />
+                    </button>
+                    <button onClick={() => deleteCoupon(coupon)} className="text-red-400 hover:text-red-300" aria-label={`Delete coupon ${coupon.code}`}>
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
