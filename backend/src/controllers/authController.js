@@ -444,6 +444,14 @@ const forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
 
+    // Type-validate before coercion: String(['x@y.com']) is 'x@y.com' — the
+    // coercion-garbage class. Response stays uniformly anti-enumeration either way.
+    if (email != null && typeof email !== 'string') {
+      return res.status(200).json({
+        success: true,
+        message: 'If an account exists for this email, a password reset link has been sent.'
+      });
+    }
     // Get user based on email
     const user = await User.findOne({ email: String(email || '').trim().toLowerCase() });
     if (!user) {

@@ -27,3 +27,12 @@ test('back-in-stock controller refuses non-string emails before coercion', () =>
   const src = read('backInStockController.js');
   assert.match(src, /typeof email !== 'string'/, 'back-in-stock type check missing');
 });
+
+test('forgotPassword type-validates email while keeping uniform anti-enumeration response', () => {
+  const src = read('authController.js');
+  const fpStart = src.indexOf('const forgotPassword');
+  const fpEnd = src.indexOf('const resetPassword', fpStart);
+  const fp = src.slice(fpStart, fpEnd > fpStart ? fpEnd : fpStart + 3000);
+  assert.match(fp, /typeof email !== 'string'/, 'forgotPassword type check missing');
+  assert.match(fp, /If an account exists for this email/, 'anti-enumeration response must stay uniform');
+});
