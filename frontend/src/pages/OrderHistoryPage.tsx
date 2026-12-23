@@ -7,6 +7,8 @@ interface OrderItem {
   name?: string;
   quantity: number;
   price: number;
+  selectedSize?: string;
+  selectedColor?: string;
 }
 
 interface Order {
@@ -155,7 +157,15 @@ const OrderHistoryPage: React.FC = () => {
               </div>
 
               <div className="text-sm text-gray-700 mb-3 line-clamp-2">
-                {order.items.map((i) => i.name || (typeof i.product === 'object' ? i.product?.name : '') || 'Item').filter(Boolean).join(', ')}
+                {order.items.map((i) => {
+                  const base = i.name || (typeof i.product === 'object' ? i.product?.name : '') || 'Item';
+                  // Variant attribution is part of the honest record — the customer
+                  // must be able to see WHICH option they ordered (250g vs 1kg),
+                  // with quantity, not just the product name.
+                  const variant = [i.selectedSize, i.selectedColor].filter(Boolean).join(' / ');
+                  const qty = i.quantity || 1;
+                  return `${base}${variant ? ` (${variant})` : ''}${qty > 1 ? ` ×${qty}` : ''}`;
+                }).filter(Boolean).join(', ')}
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-3">
