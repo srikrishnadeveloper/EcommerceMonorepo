@@ -342,7 +342,12 @@ const getCustomerAnalytics = async (req, res) => {
       {
         $match: {
           status: { $ne: 'cancelled' },
-          paymentStatus: 'paid'
+          paymentStatus: 'paid',
+          // null excluded: guest orders carry user:null and would consolidate
+          // into one phantom mega-customer, distorting whichever spend bucket
+          // it lands in — the same class fixed in analyticsService but the
+          // live endpoint runs these controller pipelines.
+          user: { $ne: null }
         }
       },
       {
@@ -374,7 +379,11 @@ const getCustomerAnalytics = async (req, res) => {
     const retentionPipeline = [
       {
         $match: {
-          status: { $ne: 'cancelled' }
+          status: { $ne: 'cancelled' },
+          // null excluded: all guests collapse into one pseudo-customer —
+          // repeat guests would look like a single returning customer,
+          // inflating the retention rate with someone who does not exist.
+          user: { $ne: null }
         }
       },
       {
@@ -411,7 +420,7 @@ const getCustomerAnalytics = async (req, res) => {
     // topCustomers from this endpoint, which never emitted it: the table
     // rendered permanently empty, one more silent-zero analytics surface.
     const topCustomers = await Order.aggregate([
-      { $match: { status: { $ne: 'cancelled' } } },
+      { $match: { status: { $ne: 'cancelled' }, user: { $ne: null } } },
       {
         $group: {
           _id: '$user',
