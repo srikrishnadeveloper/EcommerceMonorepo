@@ -82,7 +82,79 @@ class CartService {
   }
 
   async getCart() {
-    return buildCartResponse(readCart());
+    const base = buildCartResponse(readCart());
+    // Revalidate every line against the live catalog. The cart snapshot is
+    // written at add-time and never refreshed: without this, a product the
+    // owner later deleted or zeroed renders as fully purchasable with
+    // confident totals until order submission refuses it (verified
+    // 2026-12-23) — a false-promise purchase surface. Server truth decides:
+    // deleted/disabled/zero-stock lines are marked unavailable, priced out of
+    // the totals, and live prices replace stale snapshots. Network failure
+    // never marks anything unavailable — offline must not accuse the catalog.
+    const lines = base.data.items;
+    if (!lines.length) return base;
+    const checks = await Promise.all(lines.map(async (line) => {
+      try {
+        const res = await fetch(`/api/products/${line.product._id}`);
+        if (res.status === 404) return { id: line._id, state: 'gone' };
+        if (!res.ok) return { id: line._id, state: 'unknown' };
+        const json = await res.json();
+        return { id: line._id, state: 'live', product: json.data || json };
+      } catch {
+        return { id: line._id, state: 'unknown' };
+      }
+    }));
+    let dirty = false;
+    const byId = new Map(checks.map((c) => [c.id, c]));
+    const enriched = lines.map((line) => {
+      const check = byId.get(line._id);
+      if (!check || check.state === 'unknown') return line;
+      if (check.state === 'gone') {
+        dirty = true;
+        return { ...line, unavailable: 'This product is no longer available' };
+      }
+      const live = check.product || {};
+      const unavailableReasons = [];
+      if (live.inStock === false || Number(live.stockQuantity) <= 0) {
+        unavailableReasons.push('out of stock');
+      }
+      if (Array.isArray(live.variants) && live.variants.length > 0 && (line.selectedSize || line.selectedColor)) {
+        const variant = live.variants.find((v) =>
+          (!line.selectedSize || v.size === line.selectedSize) &&
+          (!line.selectedColor || (v.color?.name || v.color) === line.selectedColor)
+        );
+        if (variant && (variant.inStock === false || Number(variant.stockQuantity) <= 0)) {
+          unavailableReasons.push('this option is out of stock');
+        }
+      }
+      const next = { ...line };
+      if (typeof live.price === 'number' && live.price !== line.product.price) {
+        next.product = { ...line.product, price: live.price };
+        next.itemTotal = live.price * line.quantity;
+        dirty = true;
+      }
+      if (unavailableReasons.length) {
+        next.unavailable = `Currently ${unavailableReasons.join(' — ')}`;
+        dirty = true;
+      }
+      return next;
+    });
+    if (!dirty) return base;
+    const purchasable = enriched.filter((l) => !l.unavailable);
+    const subtotal = purchasable.reduce((s, l) => s + l.product.price * l.quantity, 0);
+    const totalItems = purchasable.reduce((s, l) => s + l.quantity, 0);
+    const shipping = totalItems > 0 ? computeOrderEstimate(subtotal).estimatedShipping : 0;
+    return {
+      ...base,
+      data: {
+        ...base.data,
+        items: enriched,
+        totalItems,
+        subtotal,
+        shipping,
+        total: subtotal + shipping,
+      },
+    };
   }
 
   async addToCart(productId, quantity = 1, selectedColor = '', selectedSize = '', productData = null) {

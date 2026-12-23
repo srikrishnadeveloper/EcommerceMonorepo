@@ -437,12 +437,30 @@ const CheckoutPage: React.FC = () => {
       
       // Get cart items for guest order
       const rawItems = cartService.getRawItems();
-      const items = rawItems.map((item: any) => ({
-        productId: item.productId,
-        quantity: item.quantity,
-        selectedColor: item.selectedColor || '',
-        selectedSize: item.selectedSize || ''
-      }));
+      // Exclude lines the revalidated cart marked unavailable (deleted /
+      // zero-stock after add-to-cart): they are already priced out of the
+      // totals shown on this page, and submitting them would make the server
+      // refuse the ENTIRE order — one stale line must not block every
+      // purchasable item. Matches on productId + variant selection.
+      const unavailableKeys = new Set(
+        (cart?.items || [])
+          .filter((ci: any) => ci.unavailable)
+          .map((ci: any) => `${ci.product._id}|${ci.selectedColor || ''}|${ci.selectedSize || ''}`)
+      );
+      const items = rawItems
+        .filter((item: any) => !unavailableKeys.has(`${item.productId}|${item.selectedColor || ''}|${item.selectedSize || ''}`))
+        .map((item: any) => ({
+          productId: item.productId,
+          quantity: item.quantity,
+          selectedColor: item.selectedColor || '',
+          selectedSize: item.selectedSize || ''
+        }));
+      if (rawItems.length > 0 && items.length === 0) {
+        setError('The items in your cart are no longer available. Please review your cart — the unavailable lines are marked there.');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        submittingRef.current = false;
+        return;
+      }
 
       // Signed-in users order against their account so history/tracking work;
       // guests use the capability-token flow.

@@ -150,6 +150,9 @@ const CartPage = () => {
                         <div className="flex-1 min-w-0">
                           <h3 className="text-sm text-black font-medium line-clamp-2 leading-snug">{item.product.name}</h3>
                           <p className="text-gray-600 text-xs mt-1">₹{item.product.price}</p>
+                          {item.unavailable && (
+                            <p className="text-red-600 text-xs mt-1 font-medium" role="alert">{item.unavailable} — remove this item or it will be left out of your order.</p>
+                          )}
                           {(item.selectedColor || item.selectedSize) && (
                             <p className="text-gray-500 text-xs mt-1">
                               {item.selectedColor && <span>Color: {item.selectedColor}</span>}
@@ -166,7 +169,7 @@ const CartPage = () => {
                         <div className="flex items-center border border-gray-200 rounded-lg">
                           <button
                             onClick={() => handleQuantityChange(item._id, item.quantity - 1)}
-                            disabled={updatingItem === item._id}
+                            disabled={updatingItem === item._id || Boolean(item.unavailable)}
                             className="w-7 h-7 flex items-center justify-center text-gray-600 hover:bg-gray-50 disabled:opacity-50 rounded-l-lg text-sm"
                             aria-label={`Decrease quantity of ${item.product.name}`}
                           >
@@ -175,7 +178,7 @@ const CartPage = () => {
                           <span className="w-8 text-center text-xs font-medium">{item.quantity}</span>
                           <button
                             onClick={() => handleQuantityChange(item._id, item.quantity + 1)}
-                            disabled={updatingItem === item._id}
+                            disabled={updatingItem === item._id || Boolean(item.unavailable)}
                             className="w-7 h-7 flex items-center justify-center text-gray-600 hover:bg-gray-50 disabled:opacity-50 rounded-r-lg text-sm"
                             aria-label={`Increase quantity of ${item.product.name}`}
                           >
@@ -211,6 +214,9 @@ const CartPage = () => {
                         <div className="min-w-0">
                           <h3 className="text-base lg:text-lg xl:text-xl text-black font-medium truncate">{item.product.name}</h3>
                           <p className="text-gray-600 text-sm lg:text-base mt-0.5">₹{item.product.price}</p>
+                          {item.unavailable && (
+                            <p className="text-red-600 text-xs mt-0.5 font-medium" role="alert">{item.unavailable} — remove this item or it will be left out of your order.</p>
+                          )}
                           {(item.selectedColor || item.selectedSize) && (
                             <p className="text-gray-500 text-xs mt-0.5">
                               {item.selectedColor && <span>Color: {item.selectedColor}</span>}
@@ -229,7 +235,7 @@ const CartPage = () => {
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => handleQuantityChange(item._id, item.quantity - 1)}
-                            disabled={updatingItem === item._id}
+                            disabled={updatingItem === item._id || Boolean(item.unavailable)}
                             className="w-7 h-7 lg:w-9 lg:h-9 rounded-md border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-50 text-sm lg:text-base"
                             aria-label={`Decrease quantity of ${item.product.name}`}
                           >
@@ -238,7 +244,7 @@ const CartPage = () => {
                           <span className="w-6 lg:w-8 text-center text-sm lg:text-base">{item.quantity}</span>
                           <button
                             onClick={() => handleQuantityChange(item._id, item.quantity + 1)}
-                            disabled={updatingItem === item._id}
+                            disabled={updatingItem === item._id || Boolean(item.unavailable)}
                             className="w-7 h-7 lg:w-9 lg:h-9 rounded-md border border-gray-300 flex items-center justify-center hover:bg-gray-50 disabled:opacity-50 text-sm lg:text-base"
                             aria-label={`Increase quantity of ${item.product.name}`}
                           >

@@ -106,6 +106,10 @@ describe('cartService guest cart math', () => {
     const svc = await importService();
     await svc.addToCart('p1', 1, '', '', { name: 'Almonds', price: 100, images: [] });
     // Price drops before the second add — the cart must not keep charging the stale price.
+    // The catalog mock must mirror the drop: getCart revalidates against live
+    // catalog truth (the same truth the server charges at order time), so a
+    // fixture still serving the pre-drop price is modeling an impossible world.
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okJson({ success: true, data: { price: 80, name: 'Almonds', images: [] } })));
     await svc.addToCart('p1', 1, '', '', { name: 'Almonds', price: 80, images: [] });
     const cart = await svc.getCart();
     expect(cart.data.subtotal).toBe(160);
@@ -116,5 +120,52 @@ describe('cartService guest cart math', () => {
     const svc = await importService();
     const cart = await svc.getCart();
     expect(cart.data.items).toHaveLength(0);
+  });
+});
+
+describe('cart revalidation honesty (2026-12-24 deleted-product false-promise regression pins)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  const seedAndImport = async () => {
+    const svc = await importService();
+    await svc.addToCart('p1', 1, '', '', { name: 'Almonds', price: 100, images: [] });
+    return svc;
+  };
+
+  it('PIN: a product deleted after add-to-cart is marked unavailable and priced out of totals', async () => {
+    const svc = await seedAndImport();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: false, status: 404, json: async () => ({}) }));
+    const cart = await svc.getCart();
+    expect(cart.data.items[0].unavailable).toMatch(/no longer available/);
+    expect(cart.data.subtotal).toBe(0);
+    expect(cart.data.totalItems).toBe(0);
+    expect(cart.data.total).toBe(0);
+  });
+
+  it('PIN: zero-stock products are marked unavailable even while present in the catalog', async () => {
+    const svc = await seedAndImport();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okJson({ success: true, data: { price: 100, inStock: false, stockQuantity: 0 } })));
+    const cart = await svc.getCart();
+    expect(cart.data.items[0].unavailable).toMatch(/out of stock/);
+    expect(cart.data.subtotal).toBe(0);
+  });
+
+  it('PIN: network failure never accuses the catalog — items stay purchasable at snapshot values', async () => {
+    const svc = await seedAndImport();
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('network down')));
+    const cart = await svc.getCart();
+    expect(cart.data.items[0].unavailable).toBeUndefined();
+    expect(cart.data.subtotal).toBe(100);
+  });
+
+  it('PIN: a live price change replaces the stale snapshot in totals', async () => {
+    const svc = await seedAndImport();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okJson({ success: true, data: { price: 140, inStock: true, stockQuantity: 9 } })));
+    const cart = await svc.getCart();
+    expect(cart.data.items[0].product.price).toBe(140);
+    expect(cart.data.subtotal).toBe(140);
   });
 });
