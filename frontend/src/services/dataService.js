@@ -43,7 +43,11 @@ const apiRequest = async (endpoint, options = {}) => {
           lastError = new Error(`API Error: ${response.status} ${response.statusText}`);
           continue;
         }
-        const httpError = new Error(`API Error: ${response.status} ${response.statusText}`);
+        // The server's json body carries the honest reason ({ success: false,
+        // message }) — bare statusText tells the user nothing correctable.
+        let serverMessage = '';
+        try { serverMessage = (await response.clone().json())?.message || '' } catch { /* non-json error body */ }
+        const httpError = new Error(serverMessage || `API Error: ${response.status} ${response.statusText}`);
         httpError.status = response.status;
         throw httpError;
       }
