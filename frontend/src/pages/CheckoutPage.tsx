@@ -393,6 +393,10 @@ const CheckoutPage: React.FC = () => {
     setError('');
     
     if (!validateForm()) {
+      // The error banner renders at the top of a long form — without
+      // scrolling, a failed Place-order click looks dead (verified 2026-12-23:
+      // testers initially read it as a no-op).
+      window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
 
