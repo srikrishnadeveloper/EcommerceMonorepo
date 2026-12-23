@@ -1,6 +1,6 @@
 # Store Recovery Runbook
 
-**Status as of 2026-12-17: the store is UP.** Production topology:
+**Status as of 2026-12-23: the Render backends are OWNER-SUSPENDED (503 everywhere) — unsuspend in the Render dashboard to bring the store back.** Production topology:
 
 - Storefront: `nutrinuts-store-tan.vercel.app` (Vercel, team account)
 - Admin panel: `nutrinuts-admin-hub.vercel.app` (Vercel, team account)
@@ -105,3 +105,24 @@ If the production database is ever lost or corrupted:
 
 Time estimate: 30–60 minutes once the artifact is downloaded. The steps above
 were exercised end-to-end against a copy of the real data shape on 2026-12-23.
+
+## Post-reactivation data repairs (added 2026-12-23 — run once, in order)
+
+The December correction campaign fixed the *code* paths that corrupt data, but production data predating the fixes may carry the corruption itself. Each script is detection-first and safe to re-run. Run them against the production Atlas database (the same `DATABASE` connection string Render uses) after the backend is back:
+
+```bash
+cd backend
+DATABASE="<production atlas uri>" node scripts/reconcile-inventory.js
+DATABASE="<production atlas uri>" node scripts/repair-category-denormalization.js
+DATABASE="<production atlas uri>" node scripts/backfill-user-timestamps.js
+```
+
+1. **reconcile-inventory.js** — recomputes `reservedQuantity` truth from actual order reservations; drift predates the atomicity fixes or comes from manual edits. Detect-then-fix.
+2. **repair-category-denormalization.js** — products carry a denormalized `category` display string beside the canonical `categoryId`; rewrites drifted rows.
+3. **backfill-user-timestamps.js** — users created before the schema carried timestamps silently count as zero new customers in analytics; ObjectIds encode their creation second, so the backfill is exact.
+
+Also verify post-reactivation with `node scripts/verify-production-deploy.js` (proves the deployed lineage through `/api/health` — the health endpoint exposes `commit` from `RENDER_GIT_COMMIT`) and the full-stack proof `/home/ubuntu/post-recovery-validation.py` (or its repo copy if moved).
+
+## December 2026 correctness campaign — what lands on the next backend deploy
+
+Since the production backend last deployed, main has gained: the money-safety program (atomic inventory effects everywhere, oversell-proof checkout), UPI verification honesty end-to-end (customer rejection visibility + resubmission), account deletion + data-portability (DPDP), transactional-email honesty, marketing audience truth, coupon engine, guest-order recovery, order-reference case consistency, crash telemetry, and ~40 regression-pinned smaller corrections. All of it rides the redeploy — nothing requires action beyond the data repairs above.
