@@ -10,6 +10,14 @@ const { join } = require('node:path');
 // test ever compared the rewrite destinations against the mounted routes.
 // This pin makes that drift impossible: every storefront rewrite targeting
 // the backend must resolve to a path shape the server actually mounts.
+//
+// 2026-12-24 architecture evolution: sitemap and OG are now served by
+// frontend serverless functions (frontend/api/sitemap.js, product-og.js)
+// which render independently of the backend deployment — the SECOND dead-
+// wiring generation, where the rewrites proxied to the (correctly-shaped)
+// backend routes but shadowed the functions entirely, leaving crawlers with
+// Render suspension HTML during any backend outage. The pin now additionally
+// asserts the internal-function wiring and the functions' existence.
 
 const vercel = JSON.parse(readFileSync(join(__dirname, '..', '..', 'frontend', 'vercel.json'), 'utf8'));
 const server = readFileSync(join(__dirname, '..', 'server.js'), 'utf8');
@@ -21,7 +29,28 @@ const backendRewrites = vercel.rewrites.filter(
 );
 
 test('storefront vercel.json rewrites exist for backend surfaces', () => {
-  assert.ok(backendRewrites.length >= 4, `expected at least 4 backend rewrites, found ${backendRewrites.length}`);
+  // /api/:path*, /images/:path*, /robots.txt — sitemap and og-product moved
+  // to serverless functions 2026-12-24 and no longer count here.
+  assert.ok(backendRewrites.length >= 3, `expected at least 3 backend rewrites, found ${backendRewrites.length}`);
+});
+
+test('sitemap and crawler-OG rewrites target the internal serverless functions', () => {
+  // The generation-two dead wiring: these rewrites must NOT proxy to the
+  // backend at all — the functions exist precisely so backend outages cannot
+  // blank crawl surfaces. Assert the internal targets and the function files.
+  const sitemapRewrite = vercel.rewrites.find((r) => r.source === '/sitemap.xml');
+  assert.ok(sitemapRewrite, 'sitemap rewrite exists');
+  assert.strictEqual(sitemapRewrite.destination, '/api/sitemap', 'sitemap rewrite must target the serverless function');
+  const ogRewrite = vercel.rewrites.find((r) => r.source === '/product/:id' && Array.isArray(r.has));
+  assert.ok(ogRewrite, 'crawler-conditional og rewrite exists');
+  assert.ok(ogRewrite.destination.startsWith('/api/product-og'), 'og rewrite must target the serverless function');
+  const fns = ['sitemap.js', 'product-og.js'];
+  for (const fn of fns) {
+    assert.ok(
+      readFileSync(join(__dirname, '..', '..', 'frontend', 'api', fn), 'utf8').length > 500,
+      `${fn} serverless function must exist and be substantive`
+    );
+  }
 });
 
 test('every backend rewrite targets a route shape the server mounts', () => {
@@ -63,10 +92,13 @@ test('every backend rewrite targets a route shape the server mounts', () => {
 });
 
 test('no backend rewrite points at a path never mounted at root', () => {
-  // The exact regression signatures from the launch wiring.
+  // The exact regression signatures from the launch wiring — scoped to
+  // backend destinations (the internal serverless rewrites legitimately use
+  // /api/sitemap and /api/product-og because those are the functions' own
+  // routes on the frontend deployment).
   for (const rewrite of backendRewrites) {
-    assert.ok(!rewrite.destination.includes('/api/sitemap'), 'sitemap is not under /api');
-    assert.ok(!rewrite.destination.includes('/api/product-og'), 'og-product is not under /api and not that name');
-    assert.ok(!rewrite.destination.includes('product-og'), 'the route is og-product, not product-og');
+    assert.ok(!rewrite.destination.includes('/api/sitemap'), 'backend sitemap is not under /api');
+    assert.ok(!rewrite.destination.includes('/api/product-og'), 'backend og-product is not under /api and not that name');
+    assert.ok(!rewrite.destination.includes('product-og'), 'the backend route is og-product, not product-og');
   }
 });
