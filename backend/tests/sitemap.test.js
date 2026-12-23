@@ -26,10 +26,18 @@ test('sitemap visibility matches the public catalog rule — active categories o
 });
 
 test('customer-auth and utility routes stay out of the sitemap', () => {
-  assert.ok(!src.includes("'/cart'"), 'cart excluded');
-  assert.ok(!src.includes("'/checkout'"), 'checkout excluded');
-  assert.ok(!src.includes("'/wishlist'"), 'wishlist excluded');
-  assert.ok(!src.includes("'/upi-payment'"), 'upi-payment excluded');
+  // The invariant covers the sitemap url set only — the same file also serves
+  // robots.txt, whose Disallow entries MUST name these paths to be effective.
+  // Assert against the CORE_ROUTES block plus the <loc> construction, not the
+  // whole file.
+  const coreBlock = src.slice(src.indexOf('CORE_ROUTES'), src.indexOf('];', src.indexOf('CORE_ROUTES')));
+  for (const p of ['/cart', '/checkout', '/wishlist', '/upi-payment']) {
+    assert.ok(!coreBlock.includes(`'${p}'`), `${p} excluded from core routes`);
+    assert.ok(!coreBlock.includes(`"${p}"`), `${p} excluded from core routes`);
+  }
+  // Product url entries derive only from /product/ paths — no utility route
+  // can enter through the product loop.
+  assert.ok(src.includes('/product/${product.slug || product._id}'), 'product entries are /product/ only');
 });
 
 test('xml output is escaped and cache-bounded', () => {
