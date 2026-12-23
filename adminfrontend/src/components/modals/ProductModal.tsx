@@ -487,7 +487,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
     <div className="fixed inset-0 bg-gray-900 z-50 flex flex-col" role="dialog" aria-modal="true" aria-label={product ? 'Edit product' : 'Create product'} ref={dialogRef} tabIndex={-1}>
       <div className="bg-white dark:bg-gray-800 flex-1 overflow-hidden flex flex-col">
         <div className="flex justify-between items-center px-8 py-5 border-b bg-gray-50 dark:bg-gray-900">
-          <h2 className="text-2xl font-bold">{product ? 'Edit Product' : 'Create Product'}</h2>
+          <h2 className="text-2xl font-bold">{product?._id ? 'Edit Product' : 'Create Product'}</h2>
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close product editor">
             <X className="h-6 w-6" />
           </Button>
@@ -1098,7 +1098,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
               Cancel
             </Button>
             <Button type="submit" disabled={activeTab === 'json' && !!jsonError} className="px-6 text-white bg-blue-700 hover:bg-blue-800">
-              {product ? 'Update Product' : 'Create Product'}
+              {product?._id ? 'Update Product' : 'Create Product'}
             </Button>
           </div>
         </form>
