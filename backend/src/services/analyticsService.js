@@ -488,13 +488,20 @@ class AnalyticsService {
     try {
       const customerOrders = await Order.find({
         user: userId,
-        status: { $ne: 'cancelled' }
+        status: { $nin: ['cancelled', 'refunded'] }
       }).sort({ createdAt: 1 });
 
       if (customerOrders.length === 0) return;
 
-      const totalSpent = customerOrders.reduce((sum, order) => sum + order.total, 0);
-      const averageOrderValue = totalSpent / customerOrders.length;
+      // Money metrics are paid-only — the same honesty fix as the admin
+      // customer console. Unpaid orders counting toward totalSpent meant a
+      // customer who never paid could cross the high_value/vip thresholds
+      // and receive marketing treatment their actual spend never earned.
+      // Order-count segments (frequent_buyer) keep the wider set: they answer
+      // 'orders placed', not money.
+      const paidOrders = customerOrders.filter((order) => order.paymentStatus === 'paid');
+      const totalSpent = paidOrders.reduce((sum, order) => sum + order.total, 0);
+      const averageOrderValue = paidOrders.length > 0 ? totalSpent / paidOrders.length : 0;
       const firstOrderDate = customerOrders[0].createdAt;
       const lastOrderDate = customerOrders[customerOrders.length - 1].createdAt;
       const daysSinceLastOrder = Math.floor((new Date() - lastOrderDate) / (1000 * 60 * 60 * 24));

@@ -115,11 +115,13 @@ cd backend
 DATABASE="<production atlas uri>" node scripts/reconcile-inventory.js
 DATABASE="<production atlas uri>" node scripts/repair-category-denormalization.js
 DATABASE="<production atlas uri>" node scripts/backfill-user-timestamps.js
+DATABASE="<production atlas uri>" node scripts/rebuild-customer-analytics.js
 ```
 
 1. **reconcile-inventory.js** — recomputes `reservedQuantity` truth from actual order reservations; drift predates the atomicity fixes or comes from manual edits. Detect-then-fix. Rehearsed 2026-12-23 against controlled drift: detection and `--fix` correction verified exact. If it reports the ANOMALY class ("cancelled but still claims inventoryReserved"), `--fix` deliberately does not touch it — the flag is ambiguous evidence (release may or may not have happened). First read the drift report: if counters show zero drift, the flag alone is a lie and can be cleared manually (`db.orders.updateOne({_id: …}, {$set: {inventoryReserved: false}})`); if drift IS present, correct counters with `--fix` first, then clear the flag.
 2. **repair-category-denormalization.js** — products carry a denormalized `category` display string beside the canonical `categoryId`; rewrites drifted rows.
 3. **backfill-user-timestamps.js** — users created before the schema carried timestamps silently count as zero new customers in analytics; ObjectIds encode their creation second, so the backfill is exact.
+4. **rebuild-customer-analytics.js** — recomputes every customer's money metrics and segments from order truth. Before 2026-12-24 totalSpent counted unpaid orders, so high_value/vip segments may include customers who never paid; marketing decisions read those segments. Rehearsed 2026-12-24 end-to-end. Detection-first and safe to re-run.
 
 Also verify post-reactivation with `node scripts/verify-production-deploy.js` (proves the deployed lineage through `/api/health` — the health endpoint exposes `commit` from `RENDER_GIT_COMMIT`) and the full-stack proof `/home/ubuntu/post-recovery-validation.py` (or its repo copy if moved).
 

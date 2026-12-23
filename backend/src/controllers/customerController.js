@@ -7,13 +7,18 @@ const escapeRegExp = require('../utils/escapeRegExp');
 
 // Helper function to calculate customer metrics
 const calculateCustomerMetrics = async (userId) => {
-  // Cancelled orders never became money — a customer's 'total spent' must be
-  // what they actually paid for kept orders, not what dead orders once cost.
-  const orders = await Order.find({ user: userId, status: { $ne: 'cancelled' } });
-  const totalSpent = orders.reduce((sum, order) => sum + order.total, 0);
+  // 'Total spent' must be money actually collected: paid orders only, with
+  // cancelled and refunded money excluded. Counting unpaid orders here made
+  // the admin console claim a customer who never paid a rupee had 'spent'
+  // thousands — verified live: one probe customer showed Rs 2,577 totalSpent
+  // with exactly Rs 0 paid. orderCount keeps the wider non-cancelled set
+  // because it answers 'how many orders did they place', a different question.
+  const orders = await Order.find({ user: userId, status: { $nin: ['cancelled', 'refunded'] } });
+  const paidOrders = orders.filter((order) => order.paymentStatus === 'paid');
+  const totalSpent = paidOrders.reduce((sum, order) => sum + order.total, 0);
   const orderCount = orders.length;
-  const averageOrderValue = orderCount > 0 ? totalSpent / orderCount : 0;
-  
+  const averageOrderValue = paidOrders.length > 0 ? totalSpent / paidOrders.length : 0;
+
   return {
     orderCount,
     totalSpent,
