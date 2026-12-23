@@ -69,8 +69,24 @@ export default async function handler(req, res) {
     res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=3600, stale-while-revalidate=86400');
     res.status(200).send(xml);
   } catch {
-    // Honest failure: a 503 tells crawlers to retry later; a silently empty
-    // sitemap could read as "the store has no pages".
-    res.status(503).send('Sitemap temporarily unavailable');
+    // Backend unreachable: degrade to the core-routes-only sitemap rather
+    // than a bare 503. Those pages verifiably exist (they are static app
+    // routes), so serving them is honest — the product URLs are simply
+    // omitted until the catalog API recovers. A 503 here previously meant
+    // crawlers lost the entire sitemap during any backend outage, and with
+    // the external rewrite in vercel.json shadowing this function they got
+    // Render's suspension HTML instead — not even valid XML.
+    try {
+      const urls = CORE_ROUTES.map((route) =>
+        `  <url><loc>${escapeXml(STOREFRONT + route.path)}</loc><changefreq>${route.changefreq}</changefreq><priority>${route.priority}</priority></url>`
+      );
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>`;
+      res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+      // Short cache on the degraded document so recovery propagates fast.
+      res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=300');
+      res.status(200).send(xml);
+    } catch {
+      res.status(503).send('Sitemap temporarily unavailable');
+    }
   }
 }

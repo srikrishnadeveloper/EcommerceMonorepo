@@ -2,7 +2,9 @@
 // (stale-while-revalidate window in hours, not minutes) so crawlers keep
 // receiving the last good sitemap instead of hours of 503s — same resilience
 // class as the public catalog API. The honest-503 path must remain for the
-// cold-cache case.
+// cold-cache case. Updated 2026-12-24: the cold-cache failure path now
+// serves a core-routes-only document (those routes verifiably exist) rather
+// than a bare 503 — valid XML beats a retry signal for routes we know exist.
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import handler from '../sitemap.js';
 
@@ -46,10 +48,19 @@ describe('sitemap cache contract', () => {
     expect(res.body).toContain('test-almonds');
   });
 
-  it('backend failure degrades to honest 503, never a silent empty sitemap', async () => {
+  it('backend failure degrades to a core-routes-only sitemap — never empty, never a bare 503', async () => {
     fetch.mockResolvedValue({ ok: false, status: 503 });
     const res = mockRes();
     await handler({}, res);
-    expect(res.statusCode).toBe(503);
+    // Static app routes verifiably exist during a backend outage, so the
+    // degraded document serves exactly them — valid XML crawlers can use —
+    // with product URLs omitted until the catalog recovers.
+    expect(res.statusCode).toBe(200);
+    expect(res.headers['content-type']).toContain('application/xml');
+    expect(res.body).toContain('<urlset');
+    expect(res.body).toContain('/products');
+    expect(res.body).not.toContain('test-almonds');
+    // Short cache so recovery propagates fast.
+    expect(res.headers['cache-control']).toContain('max-age=300');
   });
 });

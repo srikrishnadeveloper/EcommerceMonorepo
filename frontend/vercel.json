@@ -12,7 +12,7 @@
     },
     {
       "source": "/sitemap.xml",
-      "destination": "https://backend-ghv0.onrender.com/sitemap.xml"
+      "destination": "/api/sitemap"
     },
     {
       "source": "/robots.txt",
