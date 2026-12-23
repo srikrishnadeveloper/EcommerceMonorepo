@@ -169,3 +169,68 @@ describe('cart revalidation honesty (2026-12-24 deleted-product false-promise re
     expect(cart.data.subtotal).toBe(140);
   });
 });
+
+describe('cart revalidation variant semantics (2026-12-24 variants-only false-OOS regression pins)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  const variantProduct = {
+    price: 299,
+    inStock: true,
+    stockQuantity: 0, // meaningless for variants-only products — stock lives on variants
+    hasVariants: true,
+    variants: [
+      { size: '250g', price: 299, stockQuantity: 7, reservedQuantity: 0, inStock: true, isActive: true },
+      { size: '500g', price: 549, stockQuantity: 0, reservedQuantity: 0, inStock: false, isActive: true },
+      { size: '1kg', price: 999, stockQuantity: 12, reservedQuantity: 0, inStock: true, isActive: true },
+    ],
+  };
+
+  it('PIN: variants-only products with healthy variant stock are NOT falsely flagged out of stock', async () => {
+    const svc = await importService();
+    await svc.addToCart('p1', 2, '', '250g', { name: 'Trail Mix', price: 299, images: [] });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okJson({ success: true, data: variantProduct })));
+    const cart = await svc.getCart();
+    expect(cart.data.items[0].unavailable).toBeUndefined();
+    expect(cart.data.subtotal).toBe(598);
+  });
+
+  it('PIN: zero-stock selected variant is honestly flagged', async () => {
+    const svc = await importService();
+    await svc.addToCart('p1', 1, '', '500g', { name: 'Trail Mix', price: 549, images: [] });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okJson({ success: true, data: variantProduct })));
+    const cart = await svc.getCart();
+    expect(cart.data.items[0].unavailable).toMatch(/out of stock/);
+    expect(cart.data.subtotal).toBe(0);
+  });
+
+  it('PIN: live price for a variant line is the VARIANT price, never the base price', async () => {
+    const svc = await importService();
+    // line added at a stale price — revalidation must correct to the variant price 999, not base 299
+    await svc.addToCart('p1', 1, '', '1kg', { name: 'Trail Mix', price: 950, images: [] });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okJson({ success: true, data: variantProduct })));
+    const cart = await svc.getCart();
+    expect(cart.data.items[0].product.price).toBe(999);
+    expect(cart.data.subtotal).toBe(999);
+  });
+
+  it('PIN: untracked-inventory products are sellable even at zero stock numbers', async () => {
+    const svc = await importService();
+    await svc.addToCart('p1', 1, '', '', { name: 'Open Asset', price: 100, images: [] });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okJson({ success: true, data: { price: 100, inStock: true, stockQuantity: 0, trackInventory: false } })));
+    const cart = await svc.getCart();
+    expect(cart.data.items[0].unavailable).toBeUndefined();
+    expect(cart.data.subtotal).toBe(100);
+  });
+
+  it('PIN: fully-reserved variant stock counts as unavailable (reservedQuantity honored)', async () => {
+    const svc = await importService();
+    await svc.addToCart('p1', 1, '', '250g', { name: 'Trail Mix', price: 299, images: [] });
+    const reserved = { ...variantProduct, variants: variantProduct.variants.map((v) => v.size === '250g' ? { ...v, reservedQuantity: 7 } : v) };
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okJson({ success: true, data: reserved })));
+    const cart = await svc.getCart();
+    expect(cart.data.items[0].unavailable).toMatch(/out of stock/);
+  });
+});

@@ -115,22 +115,49 @@ class CartService {
       }
       const live = check.product || {};
       const unavailableReasons = [];
-      if (live.inStock === false || Number(live.stockQuantity) <= 0) {
-        unavailableReasons.push('out of stock');
-      }
-      if (Array.isArray(live.variants) && live.variants.length > 0 && (line.selectedSize || line.selectedColor)) {
-        const variant = live.variants.find((v) =>
-          (!line.selectedSize || v.size === line.selectedSize) &&
-          (!line.selectedColor || (v.color?.name || v.color) === line.selectedColor)
-        );
-        if (variant && (variant.inStock === false || Number(variant.stockQuantity) <= 0)) {
-          unavailableReasons.push('this option is out of stock');
+      // Availability semantics must mirror the purchase gate exactly:
+      //  - untracked inventory is always sellable regardless of stock numbers
+      //  - variant-carrying products derive availability from the SELECTED variant,
+      //    never from top-level stock (which is meaningless for them — a variants-only
+      //      product with healthy per-variant stock was falsely flagged out of stock)
+      //  - simple tracked products use top-level stock
+      const untracked = live.trackInventory === false;
+      const hasVariants = Array.isArray(live.variants) && live.variants.length > 0;
+      let matchedVariant = null;
+      if (!untracked) {
+        if (hasVariants) {
+          matchedVariant = live.variants.find((v) =>
+            v.isActive !== false &&
+            (!line.selectedSize || (v.size || '').trim().toLowerCase() === line.selectedSize.trim().toLowerCase()) &&
+            (!line.selectedColor || ((v.color && v.color.name) || v.color || '').toString().trim().toLowerCase() === line.selectedColor.trim().toLowerCase())
+          );
+          if (matchedVariant) {
+            const vAvail = Number(matchedVariant.stockQuantity || 0) - Number(matchedVariant.reservedQuantity || 0);
+            if (matchedVariant.inStock === false || vAvail <= 0) {
+              unavailableReasons.push('this option is out of stock');
+            }
+          } else if (line.selectedSize || line.selectedColor) {
+            unavailableReasons.push('the selected option is no longer available');
+          } else {
+            const anySellable = live.variants.some((v) =>
+              v.isActive !== false && v.inStock !== false &&
+              (Number(v.stockQuantity || 0) - Number(v.reservedQuantity || 0)) > 0
+            );
+            if (!anySellable) unavailableReasons.push('out of stock');
+          }
+        } else if (live.inStock === false || Number(live.stockQuantity) <= 0) {
+          unavailableReasons.push('out of stock');
         }
       }
       const next = { ...line };
-      if (typeof live.price === 'number' && live.price !== line.product.price) {
-        next.product = { ...line.product, price: live.price };
-        next.itemTotal = live.price * line.quantity;
+      // Live price must be the price of the SELECTED variant when one matches —
+      // resetting to the base price misstates what the server will charge.
+      const authoritativePrice = matchedVariant && Number.isFinite(Number(matchedVariant.price)) && Number(matchedVariant.price) > 0
+        ? Number(matchedVariant.price)
+        : live.price;
+      if (typeof authoritativePrice === 'number' && authoritativePrice !== line.product.price) {
+        next.product = { ...line.product, price: authoritativePrice };
+        next.itemTotal = authoritativePrice * line.quantity;
         dirty = true;
       }
       if (unavailableReasons.length) {
