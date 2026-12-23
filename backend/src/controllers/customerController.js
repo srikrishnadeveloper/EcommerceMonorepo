@@ -39,8 +39,9 @@ const getCustomers = async (req, res) => {
       registeredBefore
     } = req.query;
 
-    // Build filter query
-    const filter = {};
+    // Build filter query — staff accounts are not customers and must not
+    // appear in customer management.
+    const filter = { role: { $ne: 'admin' } };
 
     // Search by name or email
     if (search) {
@@ -409,9 +410,12 @@ const getCustomerAnalytics = async (req, res) => {
       createdAt: { $gte: thisWeek },
       status: { $ne: 'cancelled' },
     });
+    // Customers, not staff: the admin's own account is not a customer, and
+    // counting it inflates every ratio derived from this number.
+    const customerOnly = { role: { $ne: 'admin' } };
     const [totalCustomers, newThisMonth] = await Promise.all([
-      User.countDocuments({}),
-      User.countDocuments({ _id: { $gte: thisMonthOid } }),
+      User.countDocuments(customerOnly),
+      User.countDocuments({ ...customerOnly, _id: { $gte: thisMonthOid } }),
     ]);
     const activeThisWeek = activeUserIds.filter(Boolean).length;
 
@@ -547,13 +551,13 @@ const getCustomerStats = async (req, res) => {
       withCart,
       withOrders
     ] = await Promise.all([
-      User.countDocuments({}),
-      User.countDocuments({ _id: { $gte: todayOid } }),
-      User.countDocuments({ _id: { $gte: thisWeekOid } }),
-      User.countDocuments({ _id: { $gte: thisMonthOid } }),
-      User.countDocuments({ 'wishlist.0': { $exists: true } }),
-      User.countDocuments({ 'cart.0': { $exists: true } }),
-      User.countDocuments({ _id: { $in: await Order.distinct('user') } })
+      User.countDocuments({ role: { $ne: 'admin' } }),
+      User.countDocuments({ role: { $ne: 'admin' }, _id: { $gte: todayOid } }),
+      User.countDocuments({ role: { $ne: 'admin' }, _id: { $gte: thisWeekOid } }),
+      User.countDocuments({ role: { $ne: 'admin' }, _id: { $gte: thisMonthOid } }),
+      User.countDocuments({ role: { $ne: 'admin' }, 'wishlist.0': { $exists: true } }),
+      User.countDocuments({ role: { $ne: 'admin' }, 'cart.0': { $exists: true } }),
+      User.countDocuments({ role: { $ne: 'admin' }, _id: { $in: await Order.distinct('user') } })
     ]);
 
     // Get revenue statistics
