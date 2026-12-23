@@ -55,7 +55,6 @@ export interface Category {
   createdAt: string;
   updatedAt: string;
   isActive: boolean;
-  fullSlug: string;
 }
 
 export interface SizeOption {

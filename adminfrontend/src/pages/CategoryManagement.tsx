@@ -126,13 +126,16 @@ const CategoryManagement: React.FC = () => {
       } else {
         setError(response.message || 'Failed to save category');
       }
-    } catch (err) {
-      setError('Error saving category');
+    } catch (err: any) {
+      setError(err?.response?.data?.message || 'Error saving category');
       console.error('Error:', err);
     }
   };
 
   const handleDeleteCategory = async (categoryId: string) => {
+    const category = categories.find((c) => c._id === categoryId);
+    // Destructive and instant — products confirm honestly, categories must too.
+    if (!window.confirm(`Delete category "${category?.name || 'this category'}"? This cannot be undone.`)) return;
     try {
       await ensureApiBase();
       const response = await categoriesAPI.delete(categoryId);
@@ -143,8 +146,13 @@ const CategoryManagement: React.FC = () => {
       } else {
         setError(response.message || 'Failed to delete category');
       }
-    } catch (err) {
-      setError('Error deleting category');
+    } catch (err: any) {
+      // axios throws on non-2xx — the server's exact refusal (e.g. the
+      // product-referencing guard's count and reassignment guidance) lives in
+      // err.response.data and MUST reach the admin; swallowing it makes a
+      // correct backend guard look like a dead button.
+      const serverMessage = err?.response?.data?.message;
+      setError(serverMessage || 'Error deleting category');
       console.error('Error:', err);
     }
   };

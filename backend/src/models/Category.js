@@ -95,11 +95,6 @@ categorySchema.virtual('isActive').get(function() {
   return this.status === 'active';
 });
 
-// Virtual for getting full URL slug
-categorySchema.virtual('fullSlug').get(function() {
-  return `/products?category=${this.slug}`;
-});
-
 // Virtual for id field (maps to _id)
 categorySchema.virtual('id').get(function() {
   return this._id ? this._id.toHexString() : null;
