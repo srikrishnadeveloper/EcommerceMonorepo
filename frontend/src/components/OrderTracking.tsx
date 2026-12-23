@@ -91,8 +91,14 @@ const OrderTracking: React.FC = () => {
           : await orderService.getOrderTracking(orderId);
         if (response.success) {
           setTrackingData(response.data);
+          // Clear any stale error from a previous failed load — without this a
+          // user who recovered via a rotated-token link still saw 'Order not
+          // found' over their now-loaded order for the rest of the session
+          // (render short-circuits on error; caught by the verification machine).
+          setError('');
         } else {
           setError('Order not found');
+          setTrackingData(null);
         }
       } catch (err: any) {
         setError(err.message || 'Failed to load tracking information');
