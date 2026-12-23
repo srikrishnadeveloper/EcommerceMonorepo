@@ -513,7 +513,7 @@ const Analytics: React.FC = () => {
             <IndianRupee className="h-5 w-5 opacity-80" />
           </div>
           <p className="text-2xl font-bold">{formatCurrency(revenue.totalRevenue)}</p>
-          <p className="text-xs opacity-80 mt-1">Order Value</p>
+          <p className="text-xs opacity-80 mt-1">Order Value (excl. cancelled)</p>
           <p className="text-[10px] opacity-70 mt-0.5">{formatCurrency(revenue.collectedRevenue ?? 0)} collected — rest pending verification, COD, or unpaid</p>
         </div>
 
@@ -530,7 +530,7 @@ const Analytics: React.FC = () => {
             <Target className="h-5 w-5 opacity-80" />
           </div>
           <p className="text-2xl font-bold">{formatCurrency(revenue.averageOrderValue)}</p>
-          <p className="text-xs opacity-80 mt-1">Avg Order Value</p>
+          <p className="text-xs opacity-80 mt-1">Avg Order Value (excl. cancelled)</p>
         </div>
       </div>
 
