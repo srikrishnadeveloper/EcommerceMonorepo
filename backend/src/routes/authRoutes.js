@@ -11,6 +11,7 @@ const {
   updateMe,
   updatePassword,
   deleteAccount,
+  exportMyData,
   logout
 } = require('../controllers/authController');
 const { protect } = require('../middleware/auth');
@@ -34,5 +35,6 @@ router.post('/logout', protect, logout);
 router.patch('/updateMe', protect, updateMe);
 router.patch('/updatePassword', protect, updatePassword);
 router.delete('/account', protect, deleteAccount);
+router.get('/my-data', protect, exportMyData);
 
 module.exports = router;

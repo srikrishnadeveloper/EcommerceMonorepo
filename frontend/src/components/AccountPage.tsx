@@ -1062,6 +1062,50 @@ const AccountPage = () => {
             <></>
           </AccordionSection>
 
+          {/* Data export — DPDP portability: everything the store holds, one click */}
+          <AccordionSection expandedSection={expandedSection} onToggle={handleSectionToggle}
+            id="export-data"
+            label="Download my data"
+            icon={
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0l-4-4m4 4l4-4" />
+              </svg>
+            }
+          >
+            <div className="space-y-3">
+              <p className="text-sm text-gray-600">
+                Download everything this store holds about you — your profile, saved addresses,
+                orders, reviews and wishlist — as a single JSON file. Passwords and security
+                internals are never included.
+              </p>
+              <button
+                type="button"
+                onClick={async () => {
+                  try {
+                    const token = localStorage.getItem('token');
+                    const res = await fetch(`${API_BASE_URL}/auth/my-data`, {
+                      headers: token ? { Authorization: `Bearer ${token}` } : {},
+                    });
+                    if (!res.ok) throw new Error('export failed');
+                    const blob = await res.blob();
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `nutrinuts-my-data-${new Date().toISOString().slice(0, 10)}.json`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    showToast('Your data export has been downloaded', 'success');
+                  } catch {
+                    showToast('Could not export your data right now — please try again', 'error');
+                  }
+                }}
+                className="px-4 py-2 bg-black text-white text-sm font-medium rounded hover:bg-gray-800 transition-colors"
+              >
+                Download my data
+              </button>
+            </div>
+          </AccordionSection>
+
           {/* Delete account — irreversible, password-gated, honest about what survives */}
           <AccordionSection expandedSection={expandedSection} onToggle={handleSectionToggle}
             id="delete-account"

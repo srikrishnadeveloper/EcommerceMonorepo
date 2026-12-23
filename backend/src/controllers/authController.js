@@ -804,6 +804,63 @@ const updatePassword = async (req, res) => {
 // wishlist, credentials and every live session. The email is scrambled to a
 // unique invalid address so the account can never be signed into again and
 // the original address is free for a future signup.
+// @desc    Export all personal data the store holds (DPDP Act data access)
+// @route   GET /api/auth/my-data
+// @access  Private
+// India's DPDP Act gives customers the right to access information about their
+// personal data. Deletion without portability is half the compliance story —
+// this is the other half. Everything customer-identifying, aggregated in one
+// honest document: profile, addresses, orders, reviews, wishlist. Password
+// hashes and internal flags are never exported. Sessions/tokens are not data
+// ABOUT the customer in the portable sense and are excluded by design.
+const exportMyData = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id).lean();
+    if (!user) {
+      return res.status(404).json({ success: false, message: 'User not found' });
+    }
+    const Order = require('../models/Order');
+    const Review = require('../models/Review');
+    const [orders, reviews] = await Promise.all([
+      Order.find({ user: user._id }).select('-__v').lean(),
+      Review.find({ user: user._id }).select('-__v').lean(),
+    ]);
+    const exportDoc = {
+      exportedAt: new Date().toISOString(),
+      account: {
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        createdAt: user.createdAt,
+        addresses: user.addresses || [],
+        emailVerified: !!user.emailVerified,
+      },
+      orders: orders.map((o) => ({
+        orderNumber: o.orderNumber,
+        status: o.status,
+        paymentStatus: o.paymentStatus,
+        items: o.items,
+        total: o.total,
+        shippingAddress: o.shippingAddress,
+        createdAt: o.createdAt,
+      })),
+      reviews: reviews.map((r) => ({
+        product: r.product,
+        rating: r.rating,
+        title: r.title,
+        comment: r.comment,
+        createdAt: r.createdAt,
+      })),
+      wishlist: user.wishlist || [],
+    };
+    res.setHeader('Content-Disposition', `attachment; filename="nutrinuts-my-data-${Date.now()}.json"`);
+    res.json(exportDoc);
+  } catch (error) {
+    console.error('Error exporting user data:', error);
+    res.status(500).json({ success: false, message: 'Server Error' });
+  }
+};
+
 const deleteAccount = async (req, res) => {
   try {
     const { currentPassword, confirmEmail } = req.body || {};
@@ -896,5 +953,6 @@ module.exports = {
   updateMe,
   updatePassword,
   deleteAccount,
+  exportMyData,
   logout
 };
