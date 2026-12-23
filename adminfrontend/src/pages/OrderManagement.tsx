@@ -472,10 +472,10 @@ const OrderManagement: React.FC = () => {
   // Get next valid status options for an order
   const getNextStatusOptions = (currentStatus: string) => {
     switch (currentStatus) {
-      case 'pending': return [{ value: 'processing', label: 'Processing' }, { value: 'cancelled', label: 'Cancel' }];
-      case 'processing': return [{ value: 'shipped', label: 'Shipped' }, { value: 'cancelled', label: 'Cancel' }];
-      case 'shipped': return [{ value: 'delivered', label: 'Delivered' }];
-      case 'delivered': return [];
+      case 'pending': return [{ value: 'processing', label: 'Processing' }, { value: 'shipped', label: 'Shipped' }, { value: 'cancelled', label: 'Cancel' }];
+      case 'processing': return [{ value: 'shipped', label: 'Shipped' }, { value: 'delivered', label: 'Delivered' }, { value: 'cancelled', label: 'Cancel' }];
+      case 'shipped': return [{ value: 'delivered', label: 'Delivered' }, { value: 'cancelled', label: 'Cancel' }];
+      case 'delivered': return [{ value: 'cancelled', label: 'Cancel' }];
       case 'cancelled': return [];
       default: return [];
     }
