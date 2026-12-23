@@ -744,6 +744,22 @@ const updatePassword = async (req, res) => {
       });
     }
 
+    // Input problems must be 400s with honest copy, not generic 500s: the
+    // mongoose 'Passwords are not the same!' validation otherwise surfaces
+    // as 'Server Error' for what is a user-input problem (direct-API lane).
+    if (newPassword !== newPasswordConfirm) {
+      return res.status(400).json({
+        success: false,
+        message: 'New passwords do not match'
+      });
+    }
+    if (newPassword === currentPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be different from your current password'
+      });
+    }
+
     // Get user from collection
     const user = await User.findById(req.user.id).select('+password');
 

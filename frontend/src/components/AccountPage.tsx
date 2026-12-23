@@ -362,6 +362,10 @@ const AccountPage = () => {
       showToast('First name is required', 'error');
       return;
     }
+    if (accountForm.newPassword && accountForm.newPassword === accountForm.currentPassword) {
+      showToast('New password must be different from your current password', 'error');
+      return;
+    }
     if (accountForm.currentPassword && accountForm.newPassword && accountForm.newPassword !== accountForm.confirmPassword) {
       showToast('New passwords do not match', 'error');
       return;
@@ -406,9 +410,17 @@ const AccountPage = () => {
           })
         });
         
+        const data = await passwordResponse.json();
         if (!passwordResponse.ok) {
-          const data = await passwordResponse.json();
           throw new Error(data.message || 'Failed to change password');
+        }
+        // The backend invalidates EVERY existing token on password change
+        // (including this session's) and returns a fresh one specifically so
+        // the current session can survive. Discarding it strands the user in
+        // a zombie session: the success toast shows, then the next navigation
+        // silently dumps them at the login page. Store the fresh token.
+        if (data.token) {
+          localStorage.setItem('token', data.token);
         }
       }
       
@@ -908,7 +920,7 @@ const AccountPage = () => {
 
         <div className="mb-4 sm:mb-6">
           <label htmlFor="acct-newPassword" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">
-            New Password (leave blank to leave unchanged)
+            New Password (at least 8 characters; leave blank to leave unchanged)
           </label>
           <input id="acct-newPassword"
             type="password"
