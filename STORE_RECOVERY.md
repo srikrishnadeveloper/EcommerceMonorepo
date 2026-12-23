@@ -61,3 +61,47 @@ The repo is a Render Blueprint — redeploy from scratch:
 4. CI path: create a Render API key, add GitHub secrets `RENDER_API_KEY` + `RENDER_BACKEND_SERVICE_ID` (and re-enable Actions billing).
 
 **After any catch-up deploy**: verify `curl .../api/health` shows `uptimeSeconds`, then run the data repair scripts once against production (`backfill-user-timestamps.js`, `repair-category-denormalization.js` — see the deployment section above).
+
+## Disaster recovery: restoring from a nightly backup artifact
+
+The nightly backup workflow stores AES-256-encrypted database exports as GitHub
+Actions artifacts (30-day retention). Round-trip verified 2026-12-23: export →
+encrypt → decrypt → restore reproduces every collection digit-exact, credential
+material is scrubbed, and the restore refuses to merge into a non-empty database.
+
+If the production database is ever lost or corrupted:
+
+1. Download the most recent `mongo-backup-*` artifact from the repo's
+   Actions → Database backup → successful run page (the artifact is a single
+   `backup-YYYYMMDD.tar.gz.enc` file).
+2. Decrypt and unpack locally:
+   ```bash
+   openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 \
+     -pass pass:"<BACKUP_ENCRYPTION_KEY secret value>" \
+     -in backup-YYYYMMDD.tar.gz.enc | tar xzf - -C ./restore-dir
+   ```
+   You should see one JSON per collection plus `manifest.json`.
+3. Restore into a FRESH empty Atlas database (create a new cluster or database —
+   the script refuses non-empty targets on purpose; merge only with explicit
+   `--force` after you understand why):
+   ```bash
+   cd backend
+   DATABASE=mongodb+srv://<fresh-empty-database-uri> node scripts/restore-mongo.js ./restore-dir
+   ```
+   The script validates restored counts against the manifest and reports
+   per-collection numbers — verify they match before proceeding.
+4. Point the backend at the restored database (Render env `DATABASE`) and
+   redeploy/restart the service.
+5. Known restore consequences, by design:
+   - **All users must reset passwords** — password hashes are deliberately
+     scrubbed from backups (backups are not a credential-transport mechanism).
+     Communicate this before announcing the store is back.
+   - **Admin accounts likewise** — recreate the first admin via the seed script
+     or a fresh signup promoted manually in the database.
+   - Guest-order access tokens are dead; customers use order-recovery by email.
+   - Sessions/JWTs survive only if `JWT_SECRET` is unchanged.
+6. Verify with `backend/scripts/verify-production-deploy.js` and a manual
+   test order before reopening.
+
+Time estimate: 30–60 minutes once the artifact is downloaded. The steps above
+were exercised end-to-end against a copy of the real data shape on 2026-12-23.
