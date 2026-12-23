@@ -189,7 +189,7 @@ const SearchSidebar: React.FC<SearchSidebarProps> = ({ isOpen, onClose }) => {
     };
   }, [isOpen, onClose]);
 
-  // Debounced search (hybrid: local elasticlunr + backend fallback)
+  // Debounced search via backend search API
   useEffect(() => {
     if (!isOpen) return;
     const q = query.trim();
