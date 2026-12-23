@@ -38,7 +38,7 @@ interface CustomersApiData { topCustomers?: TopCustomer[]; totalCustomers?: numb
 interface DashboardApiData {
   products?: { topSellingProducts?: TopSellingProduct[] };
   customers?: { totalActiveCustomers?: number; totalCustomers?: number; newCustomers?: number; returningCustomers?: number };
-  revenue?: { totalRevenue?: number; collectedRevenue?: number; revenueGrowth?: number | null; averageOrderValue?: number; orderGrowth?: number | null; totalOrders?: number };
+  revenue?: { totalRevenue?: number; collectedRevenue?: number; totalRefunds?: number; revenueGrowth?: number | null; averageOrderValue?: number; orderGrowth?: number | null; totalOrders?: number };
   orders?: { totalOrders?: number; statusDistribution?: Record<string, number> };
   conversion?: { conversionRate?: number; totalUsers?: number };
 }
@@ -49,6 +49,7 @@ interface AnalyticsMetrics {
   revenue: {
     totalRevenue: number;
     collectedRevenue: number;
+    totalRefunds?: number;
     revenueGrowth: number | null;
     averageOrderValue: number;
     orderGrowth: number | null;
@@ -332,6 +333,7 @@ const Analytics: React.FC = () => {
       revenue: {
         totalRevenue: dashboardData?.revenue?.totalRevenue || 0,
         collectedRevenue: dashboardData?.revenue?.collectedRevenue ?? 0,
+        totalRefunds: dashboardData?.revenue?.totalRefunds ?? 0,
         revenueGrowth: dashboardData?.revenue?.revenueGrowth != null ? Math.round(dashboardData.revenue.revenueGrowth * 10) / 10 : null,
         averageOrderValue: dashboardData?.revenue?.averageOrderValue || 0,
         orderGrowth: dashboardData?.revenue?.orderGrowth != null ? Math.round(dashboardData.revenue.orderGrowth * 10) / 10 : null,
@@ -514,7 +516,7 @@ const Analytics: React.FC = () => {
           </div>
           <p className="text-2xl font-bold">{formatCurrency(revenue.totalRevenue)}</p>
           <p className="text-xs opacity-80 mt-1">Order Value (excl. cancelled)</p>
-          <p className="text-[10px] opacity-70 mt-0.5">{formatCurrency(revenue.collectedRevenue ?? 0)} collected — rest pending verification, COD, or unpaid</p>
+          <p className="text-[10px] opacity-70 mt-0.5">{formatCurrency(revenue.collectedRevenue ?? 0)} collected — rest pending verification, COD, or unpaid{(revenue.totalRefunds ?? 0) > 0 ? `, plus ${formatCurrency(revenue.totalRefunds ?? 0)} since refunded` : ''}</p>
         </div>
 
         <div className="bg-gradient-to-br from-green-600 to-green-700 rounded-xl p-4 text-white">
