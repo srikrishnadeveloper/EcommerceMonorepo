@@ -554,7 +554,7 @@ const ProductListingPage: React.FC = () => {
         <div className="bg-white rounded-2xl overflow-hidden border border-gray-100 hover:border-gray-200 hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1">
           {/* Image Container */}
           <div className="aspect-square bg-gradient-to-br from-gray-50 to-gray-100 overflow-hidden relative">
-            <img onError={handleImageError}
+            <img onError={handleImageError} loading="lazy"
               src={getImageUrl(product.images?.[0])}
               alt={product.name}
               className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
