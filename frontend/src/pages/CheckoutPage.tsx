@@ -1,4 +1,5 @@
 import { storeGuestOrderToken } from '../utils/guestOrder';
+import { reportInfrastructureFailure } from '../services/apiHealth';
 import { handleImageError } from '../utils/imageUrl';
 import { computeOrderEstimate } from '../utils/pricing';
 import { isValidPhone, isValidPostalCode, isValidEmail } from '../utils/addressValidation';
@@ -495,7 +496,22 @@ const CheckoutPage: React.FC = () => {
             })
           });
       
-      const data = await response.json();
+      // The response can be a non-JSON HTML error page when the backend is
+      // down (Render suspension returns a 503 HTML page) — letting .json()
+      // throw surfaces 'Unexpected token <' verbatim to the customer, leaking
+      // internals and never saying the order was NOT placed (verified in
+      // production 2026-12-23).
+      let data: any;
+      try {
+        data = await response.json();
+      } catch (parseError) {
+        reportInfrastructureFailure(parseError);
+        throw new Error('We can\'t reach the store right now — your order was NOT placed and you have not been charged. Please try again in a few minutes.');
+      }
+      if (!response.ok && [502, 503, 504].includes(response.status)) {
+        reportInfrastructureFailure({ status: response.status });
+        throw new Error('We can\'t reach the store right now — your order was NOT placed and you have not been charged. Please try again in a few minutes.');
+      }
       if (!data.success || !data.data?._id) {
         throw new Error(data.message || 'Failed to place order');
       }

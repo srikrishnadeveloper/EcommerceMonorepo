@@ -3,6 +3,8 @@ import RouteSeo from './components/RouteSeo'
 import { BrowserRouter as Router, Routes, Route, useNavigate, useLocation } from 'react-router-dom'
 import Toast from './components/Toast'
 import AnnouncementBar from './components/AnnouncementBar.tsx'
+import ApiDegradationBanner from './components/ApiDegradationBanner.tsx'
+import { startApiHealthMonitoring } from './services/apiHealth'
 import Navbar from './components/Navbar.tsx'
 import HeroCarousel from './components/HeroCarousel.tsx'
 const ServiceFeaturesSection = React.lazy(() => import('./components/ServiceFeaturesSection.tsx'));
@@ -40,6 +42,7 @@ const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
 
   useEffect(() => {
+    startApiHealthMonitoring();
     window.scrollTo({
       top: 0,
       left: 0,
@@ -105,6 +108,7 @@ const App: React.FC = () => {
       <div className="min-h-screen bg-white">
         <a href="#main-content" className="skip-to-content">Skip to main content</a>
         <AnnouncementBar />
+        <ApiDegradationBanner />
         <Navbar />
         <main id="main-content" tabIndex={-1}>
         <React.Suspense fallback={<div className="min-h-[40vh] flex items-center justify-center text-gray-500">Loading…</div>}>

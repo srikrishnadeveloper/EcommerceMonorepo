@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { isInfrastructureError, reportInfrastructureFailure } from './apiHealth';
 import { clearCheckoutDraft } from '../utils/checkoutDraft.ts';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
@@ -139,6 +140,17 @@ class AuthService {
       }
       return response.data;
     } catch (error) {
+      // Infrastructure failures must never read as credential failures:
+      // verified in production 2026-12-23 — a suspended backend produced the
+      // identical 'Login failed' banner a wrong password produces, so
+      // customers with correct credentials concluded their password was wrong.
+      if (isInfrastructureError(error)) {
+        reportInfrastructureFailure(error);
+        throw {
+          message: "We can't reach the store right now — please try again in a few minutes. This isn't a problem with your password.",
+          infrastructure: true,
+        };
+      }
       throw error.response?.data || { message: 'Login failed' };
     }
   }
