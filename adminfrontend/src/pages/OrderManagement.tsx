@@ -120,6 +120,13 @@ const OrderManagement: React.FC = () => {
   const [bulkStatus, setBulkStatus] = useState('');
   const [isExporting, setIsExporting] = useState(false);
   const [openActionMenu, setOpenActionMenu] = useState<string | null>(null);
+  const [unpaidConfirm, setUnpaidConfirm] = useState<{
+    kind: 'single' | 'bulk';
+    orderId?: string;
+    newStatus: string;
+    total?: number;
+    count: number;
+  } | null>(null);
 
   // Debounce search term
   useEffect(() => {
@@ -347,7 +354,7 @@ const OrderManagement: React.FC = () => {
   };
   const endMutation = (key: string) => { inFlightRef.current.delete(key); };
 
-  const handleBulkStatusUpdate = async () => {
+  const handleBulkStatusUpdate = async (skipUnpaidConfirm = false) => {
     if (!bulkStatus) {
       toast.error('Please select a status');
       return;
@@ -356,6 +363,14 @@ const OrderManagement: React.FC = () => {
     if (selectedOrders.length === 0) {
       toast.error('Please select orders to update');
       return;
+    }
+
+    if (!skipUnpaidConfirm && (bulkStatus === 'shipped' || bulkStatus === 'delivered')) {
+      const unpaidCount = orders.filter(o => selectedOrders.includes(o._id) && o.paymentStatus === 'unpaid').length;
+      if (unpaidCount > 0) {
+        setUnpaidConfirm({ kind: 'bulk', newStatus: bulkStatus, count: unpaidCount });
+        return;
+      }
     }
 
     if (!beginMutation('bulk-status')) return;
@@ -389,7 +404,18 @@ const OrderManagement: React.FC = () => {
   };
 
   // Quick status update for single order
-  const handleQuickStatusUpdate = async (orderId: string, newStatus: string) => {
+  const handleQuickStatusUpdate = async (orderId: string, newStatus: string, skipUnpaidConfirm = false) => {
+    // Money-integrity gate: the server is deliberately lenient (admins sometimes
+    // verify UPI in their bank app and ship before recording payment), but
+    // fulfilling an UNPAID order without a deliberate confirmation is how
+    // inventory walks out the door uncollected. Intercept and make it a choice.
+    if (!skipUnpaidConfirm && (newStatus === 'shipped' || newStatus === 'delivered')) {
+      const order = orders.find(o => o._id === orderId);
+      if (order && order.paymentStatus === 'unpaid') {
+        setUnpaidConfirm({ kind: 'single', orderId, newStatus, total: order.total, count: 1 });
+        return;
+      }
+    }
     if (!beginMutation(`status-${orderId}`)) return;
     try {
       const response = await authFetch(`/admin/orders/${orderId}/status`, {
@@ -1038,10 +1064,52 @@ const OrderManagement: React.FC = () => {
               </Button>
               <Button
                 className="flex-1"
-                onClick={handleBulkStatusUpdate}
+                onClick={() => handleBulkStatusUpdate()}
                 disabled={!bulkStatus}
               >
                 Update Status
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Unpaid-fulfillment confirmation — shipping or delivering an unpaid
+          order is sometimes legitimate (UPI verified in the bank app before
+          the clerical payment flip), but it must be a deliberate choice, not
+          an accident. */}
+      {unpaidConfirm && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-card border border-border rounded-lg w-full max-w-md p-6">
+            <h3 className="text-lg font-semibold text-foreground mb-2">
+              {unpaidConfirm.kind === 'single' ? 'This order is unpaid' : `${unpaidConfirm.count} unpaid order${unpaidConfirm.count !== 1 ? 's' : ''} selected`}
+            </h3>
+            <p className="text-sm text-muted-foreground mb-5">
+              {unpaidConfirm.kind === 'single'
+                ? `No payment has been recorded for this order${unpaidConfirm.total != null ? ` (₹${unpaidConfirm.total.toFixed(2)})` : ''}. Marking it ${unpaidConfirm.newStatus} sends inventory out the door uncollected. If you verified the UPI payment in your bank app, mark the order paid first — or continue deliberately.`
+                : `${unpaidConfirm.count} of the selected orders have no recorded payment. Marking them ${unpaidConfirm.newStatus} sends inventory out the door uncollected. Consider marking them paid first — or continue deliberately.`}
+            </p>
+            <div className="flex gap-3">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => setUnpaidConfirm(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                className="flex-1"
+                onClick={() => {
+                  const confirm = unpaidConfirm;
+                  setUnpaidConfirm(null);
+                  if (confirm.kind === 'single' && confirm.orderId) {
+                    handleQuickStatusUpdate(confirm.orderId, confirm.newStatus, true);
+                  } else {
+                    handleBulkStatusUpdate(true);
+                  }
+                }}
+              >
+                Ship unpaid anyway
               </Button>
             </div>
           </div>
