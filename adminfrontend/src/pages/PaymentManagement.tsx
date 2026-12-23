@@ -1,4 +1,4 @@
-﻿import { getImageBase } from '../services/api';
+﻿import { authFetch, getImageBase } from '../services/api';
 import React, { useState, useEffect } from 'react';
 import { Button } from '../components/ui/button';
 import toast from 'react-hot-toast';
@@ -20,7 +20,6 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 
-const API_BASE = getImageBase();
 
 interface PaymentSettings {
   paymentMode: 'razorpay' | 'manual_upi';
@@ -84,21 +83,16 @@ const PaymentManagement: React.FC = () => {
   const loadData = async () => {
     try {
       setLoading(true);
-      const token = localStorage.getItem('adminToken');
-      
+
       // Load payment settings
-      const settingsRes = await fetch(`${API_BASE}/api/payment-settings`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const settingsRes = await authFetch(`/payment-settings`);
       const settingsData = await settingsRes.json();
       if (settingsData.success) {
         setSettings(settingsData.data);
       }
 
       // Load pending verifications
-      const pendingRes = await fetch(`${API_BASE}/api/payment-settings/pending-verifications`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const pendingRes = await authFetch(`/payment-settings/pending-verifications`);
       const pendingData = await pendingRes.json();
       if (pendingData.success) {
         setPendingOrders(pendingData.data);
@@ -115,14 +109,9 @@ const PaymentManagement: React.FC = () => {
   const handleSaveSettings = async () => {
     try {
       setSaving(true);
-      const token = localStorage.getItem('adminToken');
-      
-      const res = await fetch(`${API_BASE}/api/payment-settings`, {
+
+      const res = await authFetch(`/payment-settings`, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
         body: JSON.stringify({
           paymentMode: settings.paymentMode,
           upiSettings: settings.upiSettings
@@ -167,13 +156,8 @@ const PaymentManagement: React.FC = () => {
       reader.onload = async (event) => {
         const base64Image = event.target?.result as string;
         
-        const token = localStorage.getItem('adminToken');
-        const res = await fetch(`${API_BASE}/api/payment-settings/upload-qr`, {
+        const res = await authFetch(`/payment-settings/upload-qr`, {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-          },
           body: JSON.stringify({ qrCodeImage: base64Image })
         });
         
@@ -208,14 +192,8 @@ const PaymentManagement: React.FC = () => {
     }
     setPendingConfirm(null);
     try {
-      const token = localStorage.getItem('adminToken');
-      
-      const res = await fetch(`${API_BASE}/api/payment-settings/verify-payment`, {
+      const res = await authFetch(`/payment-settings/verify-payment`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
-        },
         body: JSON.stringify({
           orderId,
           verified,
