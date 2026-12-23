@@ -442,13 +442,16 @@ const OrderManagement: React.FC = () => {
     }
   };
 
+    const [returnDecision, setReturnDecision] = useState<{ orderId: string; status: 'approved' | 'rejected'; customerMessage?: string } | null>(null);
+  const [returnResponseText, setReturnResponseText] = useState('');
+
   // Handle return request response
-  const handleReturnResponse = async (orderId: string, status: 'approved' | 'rejected') => {
+  const handleReturnResponse = async (orderId: string, status: 'approved' | 'rejected', adminResponse?: string) => {
     if (!beginMutation(`return-${orderId}`)) return;
     try {
       const response = await authFetch(`/admin/orders/${orderId}/return`, {
         method: 'PATCH',
-        body: JSON.stringify({ status })
+        body: JSON.stringify({ status, adminResponse: adminResponse || '' })
       });
 
       const data = await response.json();
@@ -893,7 +896,8 @@ const OrderManagement: React.FC = () => {
                                     </div>
                                     <button
                                       onClick={() => {
-                                        handleReturnResponse(order._id, 'approved');
+                                        setReturnDecision({ orderId: order._id, status: 'approved', customerMessage: order.returnRequest?.message });
+                                        setReturnResponseText('');
                                         setOpenActionMenu(null);
                                       }}
                                       className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 transition-colors"
@@ -903,7 +907,8 @@ const OrderManagement: React.FC = () => {
                                     </button>
                                     <button
                                       onClick={() => {
-                                        handleReturnResponse(order._id, 'rejected');
+                                        setReturnDecision({ orderId: order._id, status: 'rejected', customerMessage: order.returnRequest?.message });
+                                        setReturnResponseText('');
                                         setOpenActionMenu(null);
                                       }}
                                       className="w-full flex items-center gap-2 px-3 py-2 text-sm text-foreground hover:bg-muted/50 transition-colors"
@@ -1037,6 +1042,62 @@ const OrderManagement: React.FC = () => {
                 disabled={!bulkStatus}
               >
                 Update Status
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Return decision modal — collects the response message the customer
+          copy has always pointed to ("check your email for the details")
+          while the UI never gathered one, so the details were always empty
+          (verified live 2026-12-23). */}
+      {returnDecision && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-card rounded-lg shadow-xl w-full max-w-md border border-border">
+            <div className="p-4 border-b border-border">
+              <h3 className="font-semibold text-foreground">
+                {returnDecision.status === 'approved' ? 'Approve' : 'Reject'} Return Request
+              </h3>
+            </div>
+            <div className="p-4 space-y-3">
+              {returnDecision.customerMessage && (
+                <div className="text-sm text-muted-foreground italic border-l-2 border-border pl-3">
+                  "{returnDecision.customerMessage}"
+                </div>
+              )}
+              <label className="block text-sm font-medium text-foreground">
+                Response to the customer
+                <textarea
+                  value={returnResponseText}
+                  onChange={(e) => setReturnResponseText(e.target.value)}
+                  rows={4}
+                  className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
+                  placeholder={returnDecision.status === 'approved'
+                    ? 'Pickup or drop-off instructions, refund timing…'
+                    : 'Why the return cannot be accepted…'}
+                />
+              </label>
+              <p className="text-xs text-muted-foreground">
+                The customer sees this message on their order tracking page and in the decision email.
+              </p>
+            </div>
+            <div className="flex items-center gap-3 p-4 border-t border-border">
+              <Button
+                variant="outline"
+                className="flex-1"
+                onClick={() => setReturnDecision(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                className="flex-1"
+                onClick={() => {
+                  handleReturnResponse(returnDecision.orderId, returnDecision.status, returnResponseText.trim());
+                  setReturnDecision(null);
+                }}
+              >
+                Confirm {returnDecision.status === 'approved' ? 'Approval' : 'Rejection'}
               </Button>
             </div>
           </div>

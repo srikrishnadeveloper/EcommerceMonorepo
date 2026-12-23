@@ -1618,6 +1618,18 @@ const respondToReturn = async (req, res) => {
       });
     }
 
+    // Return decisions are final. Re-deciding silently overwrote adminResponse
+    // and respondedAt (verified live 2026-12-23) — the customer could be told
+    // 'approved' while the record flipped underneath them, and a flip back to
+    // approved would rely on restock idempotency to stay honest. Refuse
+    // instead; a wrong decision is corrected operationally, not by rewrite.
+    if (order.returnRequest.status && order.returnRequest.status !== 'pending') {
+      return res.status(409).json({
+        success: false,
+        message: `This return was already ${order.returnRequest.status} — decisions are final and cannot be rewritten`
+      });
+    }
+
     order.returnRequest.status = status;
     order.returnRequest.adminResponse = adminResponse || '';
     order.returnRequest.respondedAt = new Date();
@@ -1628,7 +1640,12 @@ const respondToReturn = async (req, res) => {
     // inventory forever. 'approved' is the only positive terminal transition the
     // API exposes, so restock happens here; the restocked flag makes the
     // operation idempotent even if the status is flipped back and forth.
-    if (status === 'approved' && !order.returnRequest.restocked) {
+    // Restock only units the order actually consumed. Legacy/migrated orders
+    // can lack consumption (verified live 2026-12-23: a fixture with no
+    // inventory consumption still restocked +2, inflating sellable stock with
+    // units that never left the shelf).
+    const orderConsumedInventory = !!order.inventoryUpdated;
+    if (status === 'approved' && !order.returnRequest.restocked && orderConsumedInventory) {
       // Claim the restock atomically BEFORE touching inventory: two concurrent
       // approvals (double-click, two admins) both used to pass the in-memory
       // flag check and restock the same units TWICE — the document version

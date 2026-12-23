@@ -444,8 +444,14 @@ const OrderTracking: React.FC = () => {
                 <p className="text-xs sm:text-sm text-gray-600 mt-0.5">
                   {(trackingData as any).order.returnRequest.status === 'pending'
                     ? 'The store will email you the decision — approved returns include pickup or drop-off instructions.'
-                    : 'Check your email for the details of the decision.'}
+                    : 'The decision details are below and have also been emailed to you.'}
                 </p>
+                {(trackingData as any).order.returnRequest.status !== 'pending'
+                  && (trackingData as any).order.returnRequest.adminResponse && (
+                  <p className="text-xs sm:text-sm text-gray-800 mt-2 border-l-2 border-gray-300 pl-3 whitespace-pre-wrap">
+                    {(trackingData as any).order.returnRequest.adminResponse}
+                  </p>
+                )}
               </div>
             ) : returnState === 'submitted' ? (
               <div>
