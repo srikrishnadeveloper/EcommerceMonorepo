@@ -765,8 +765,9 @@ const AccountPage = () => {
               </div>
               
               <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">Address Line 1 *</label>
+                <label htmlFor="addr-line1" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">Address Line 1 *</label>
                 <input
+                  id="addr-line1"
                   type="text"
                   value={addressFormData.addressLine1}
                   onChange={(e) => setAddressFormData(prev => ({...prev, addressLine1: e.target.value}))}
@@ -776,8 +777,9 @@ const AccountPage = () => {
               </div>
               
               <div>
-                <label className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">Address Line 2</label>
+                <label htmlFor="addr-line2" className="block text-xs sm:text-sm font-medium text-gray-700 mb-1 sm:mb-2">Address Line 2</label>
                 <input
+                  id="addr-line2"
                   type="text"
                   value={addressFormData.addressLine2}
                   onChange={(e) => setAddressFormData(prev => ({...prev, addressLine2: e.target.value}))}
