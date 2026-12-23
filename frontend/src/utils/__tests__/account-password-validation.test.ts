@@ -23,4 +23,18 @@ describe('account password-change validation ordering', () => {
     expect(mismatchValidation).toBeLessThan(profileMutation);
     expect(mismatchValidation).toBeLessThan(passwordMutation);
   });
+
+  it('stores the fresh survival token the backend returns — the zombie-session regression pin', () => {
+    // The backend invalidates EVERY existing token on password change (including
+    // the changing session's own) and returns a fresh one in the response body.
+    // Discarding it strands the user: success toast, then a silent login-page
+    // dump on next navigation. Verified behaviorally 2026-12-23.
+    const handlerStart = source.indexOf('const handleAccountSubmit');
+    const handler = source.slice(handlerStart);
+    const passwordMutation = handler.indexOf("await fetch('/api/auth/updatePassword'");
+    const tokenStore = handler.indexOf("localStorage.setItem('token', data.token)");
+    expect(passwordMutation).toBeGreaterThan(-1);
+    expect(tokenStore).toBeGreaterThan(-1);
+    expect(tokenStore).toBeGreaterThan(passwordMutation);
+  });
 });
