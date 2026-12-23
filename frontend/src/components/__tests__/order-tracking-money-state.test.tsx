@@ -77,6 +77,18 @@ describe('OrderTracking money-state honesty', () => {
     await waitFor(() => expect(screen.queryByPlaceholderText(/UPI Transaction ID/i)).toBeTruthy());
   });
 
+  it('offers the submission form for an unpaid order that never submitted a UTR — the original revenue leak', async () => {
+    // Customers who paid and closed the tab had no way to submit their
+    // reference: the tracking page told them to submit while offering no
+    // input. Their orders sat unverifiable until auto-cancel.
+    mocked.getOrderTracking.mockResolvedValue(
+      trackingPayload({ paymentSubmitted: false, paymentVerificationStatus: null, paymentFailureReason: null }) as never
+    );
+    renderTracking();
+    await waitFor(() => expect(screen.queryByPlaceholderText(/UPI Transaction ID/i)).toBeTruthy());
+    expect(screen.queryByText(/verification in progress/)).toBeNull();
+  });
+
   it('still shows in-progress for a genuinely pending verification', async () => {
     mocked.getOrderTracking.mockResolvedValue(
       trackingPayload({ paymentVerificationStatus: 'pending_verification', paymentFailureReason: null }) as never
