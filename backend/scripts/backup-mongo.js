@@ -10,7 +10,23 @@ const fs = require('fs');
 const path = require('path');
 const { EJSON } = require('bson');
 
-const COLLECTIONS = ['orders', 'products', 'users', 'categories', 'siteconfigs', 'contactinquiries', 'reviews', 'coupons', 'images'];
+// Everything durable the business cannot afford to lose. The original list
+// covered only the commerce core — a restore would have silently dropped the
+// email suppression list (re-emailing unsubscribed users is a spam-law
+// violation), newsletter consent records, payment configuration, the restock
+// and price-drop notification pipelines customers signed up for, campaign
+// audit history, and every analytics aggregate. Transient/security-state
+// collections are deliberately excluded: checkoutguards (TTL anti-double-submit),
+// token blacklists (re-authenticating after a disaster is correct), and
+// pendingverifications (transient signup state).
+const COLLECTIONS = [
+  'orders', 'products', 'users', 'categories', 'siteconfigs', 'contactinquiries',
+  'reviews', 'coupons', 'images', 'admins',
+  'emailsuppressions', 'newslettersubscriptions', 'paymentsettings',
+  'backinstocksubscriptions', 'pricedropalerts', 'abandonedcartreminders',
+  'emailcampaigns', 'customeranalytics', 'dailyanalytics', 'geographicanalytics',
+  'productanalytics', 'inventoryanalytics', 'analyticsevents',
+];
 
 // Never export password hashes/confirmation residue, OTP material,
 // access-token hashes, or credential-shaped nested keys — the backup is for
