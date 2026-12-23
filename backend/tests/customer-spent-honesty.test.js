@@ -35,3 +35,27 @@ test('analytics excludes refunded orders from the customer order set', () => {
   const block = analyticsSrc.slice(analyticsSrc.indexOf('updateCustomerAnalytics'));
   assert.match(block, /\$nin:\s*\['cancelled',\s*'refunded'\]/);
 });
+
+const bulkEmailSrc = readFileSync(join(__dirname, '..', 'src', 'controllers', 'bulkEmailController.js'), 'utf8');
+const exportSrc = readFileSync(join(__dirname, '..', 'src', 'controllers', 'exportController.js'), 'utf8');
+const analyticsSrcFull = readFileSync(join(__dirname, '..', 'src', 'services', 'analyticsService.js'), 'utf8');
+
+test('high-value marketing segment is paid-only', () => {
+  const block = bulkEmailSrc.slice(bulkEmailSrc.indexOf('highValueUserIds'));
+  assert.match(block, /paymentStatus:\s*'paid'/);
+});
+
+test('customer CSV export spent column is paid-only', () => {
+  assert.match(exportSrc, /\$cond:\s*\[\{\s*\$eq:\s*\['\$paymentStatus',\s*'paid'\]\s*\}/);
+});
+
+test('sales report export is paid-only', () => {
+  const block = exportSrc.slice(exportSrc.indexOf('salesPipeline'));
+  assert.match(block, /paymentStatus:\s*'paid'/);
+});
+
+test('top-selling product analytics are paid-only', () => {
+  assert.match(analyticsSrcFull, /'Sold' means money actually collected/);
+  const matches = analyticsSrcFull.match(/paymentStatus:\s*'paid'/g) || [];
+  assert.ok(matches.length >= 2, 'both top-products and total-sold aggregations pinned');
+});

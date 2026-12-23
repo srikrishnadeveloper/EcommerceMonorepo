@@ -175,12 +175,15 @@ exports.exportCustomers = async (req, res) => {
     // Get order stats for each customer
     const customerIds = users.map(u => u._id);
     const orderStats = await Order.aggregate([
+      // totalSpent is paid-only money — same honesty class as the admin
+      // customer console: unpaid orders are pipeline, not money spent.
+      // totalOrders keeps the wider non-cancelled count of orders placed.
       { $match: { user: { $in: customerIds }, status: { $ne: 'cancelled' } } },
       {
         $group: {
           _id: '$user',
           totalOrders: { $sum: 1 },
-          totalSpent: { $sum: '$total' }
+          totalSpent: { $sum: { $cond: [{ $eq: ['$paymentStatus', 'paid'] }, '$total', 0] } }
         }
       }
     ]);
@@ -322,7 +325,9 @@ exports.exportSalesReport = async (req, res) => {
       {
         $match: {
           createdAt: { $gte: start, $lte: end },
-          status: { $ne: 'cancelled' }
+          // Sales reports are accounting surfaces — collected money only.
+          status: { $ne: 'cancelled' },
+          paymentStatus: 'paid'
         }
       },
       {

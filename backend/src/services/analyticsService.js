@@ -342,11 +342,16 @@ class AnalyticsService {
 
   // Product analytics
   static async getProductMetrics(startDate, endDate) {
+    // 'Sold' means money actually collected — paid orders only, cancelled and
+    // refunded excluded. Counting unpaid orders here let fraudulent or dead
+    // checkouts inflate the top-selling ranking the owner uses for restocking
+    // decisions (a large fake-UPI order would shoot its product to the top).
     const pipeline = [
       {
         $match: {
           createdAt: { $gte: startDate, $lte: endDate },
-          status: { $ne: 'cancelled' }
+          status: { $nin: ['cancelled', 'refunded'] },
+          paymentStatus: 'paid'
         }
       },
       {
@@ -386,7 +391,8 @@ class AnalyticsService {
       {
         $match: {
           createdAt: { $gte: startDate, $lte: endDate },
-          status: { $ne: 'cancelled' }
+          status: { $nin: ['cancelled', 'refunded'] },
+          paymentStatus: 'paid'
         }
       },
       {

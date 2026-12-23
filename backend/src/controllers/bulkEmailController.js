@@ -45,8 +45,13 @@ function normalizeRecipients(recipients) {
 const HIGH_VALUE_LIFETIME_THRESHOLD = Number(process.env.HIGH_VALUE_LIFETIME_THRESHOLD || 5000);
 
 async function highValueUserIds() {
+  // Paid orders only: the comment above says never-collected money is not
+  // value received, and the aggregation must implement it. Summing unpaid
+  // orders let a customer who never paid cross the high-value threshold and
+  // receive marketing treatment their actual spend never earned — the same
+  // defect class fixed in customer metrics and analytics segments.
   const rows = await Order.aggregate([
-    { $match: { status: { $ne: 'cancelled' }, user: { $ne: null } } },
+    { $match: { status: { $ne: 'cancelled' }, paymentStatus: 'paid', user: { $ne: null } } },
     { $group: { _id: '$user', lifetime: { $sum: '$total' } } },
     { $match: { lifetime: { $gte: HIGH_VALUE_LIFETIME_THRESHOLD } } },
     { $project: { _id: 1 } }

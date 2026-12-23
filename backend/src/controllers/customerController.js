@@ -439,8 +439,10 @@ const getCustomerAnalytics = async (req, res) => {
     // Get top customers by spending (requires orders)
     const topCustomersBySpending = await Order.aggregate([
       // Cancelled orders never became revenue — counting them crowned
-      // customers for money the store never saw.
-      { $match: { status: { $ne: 'cancelled' } } },
+      // customers for money the store never saw. Neither did unpaid orders:
+      // 'spending' means money actually paid, or customers top this ranking
+      // for dead checkouts and fraudulent UPI claims they never settled.
+      { $match: { status: { $ne: 'cancelled' }, paymentStatus: 'paid' } },
       {
         $group: {
           _id: '$user',
@@ -565,9 +567,11 @@ const getCustomerStats = async (req, res) => {
       User.countDocuments({ role: { $ne: 'admin' }, _id: { $in: await Order.distinct('user') } })
     ]);
 
-    // Get revenue statistics
+    // Get revenue statistics — collected money only: unpaid orders are
+    // pipeline, not revenue, and counting them inflates the exact figure the
+    // owner reads as money-in. Same honesty class as the spending rankings.
     const revenueStats = await Order.aggregate([
-      { $match: { status: { $ne: 'cancelled' } } },
+      { $match: { status: { $ne: 'cancelled' }, paymentStatus: 'paid' } },
       {
         $group: {
           _id: null,
@@ -582,7 +586,7 @@ const getCustomerStats = async (req, res) => {
 
     // Get top spenders
     const topSpenders = await Order.aggregate([
-      { $match: { status: { $ne: 'cancelled' } } },
+      { $match: { status: { $ne: 'cancelled' }, paymentStatus: 'paid' } },
       {
         $group: {
           _id: '$user',

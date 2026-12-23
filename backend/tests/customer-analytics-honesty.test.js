@@ -31,6 +31,10 @@ test('activeThisWeek counts customers with non-cancelled orders this week, not s
 
 test('top customers by spending exclude cancelled orders — cancelled money is not revenue', () => {
   const topStart = SRC.indexOf('topCustomersBySpending = await Order.aggregate');
-  const block = SRC.slice(topStart, topStart + 400);
-  assert.match(block, /\$match: \{ status: \{ \$ne: 'cancelled' \} \}/);
+  const block = SRC.slice(topStart, topStart + 700);
+  // Evolved 2026-12-24: the aggregation now additionally pins paymentStatus
+  // 'paid' (unpaid money is not spending either). The assertion accepts the
+  // strengthened match — cancelled exclusion must survive in whatever shape.
+  assert.match(block, /\$ne: 'cancelled'/);
+  assert.match(block, /paymentStatus: 'paid'/);
 });
