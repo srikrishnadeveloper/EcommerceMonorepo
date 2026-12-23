@@ -462,10 +462,14 @@ exports.sendBulkEmail = async (req, res) => {
     // preserved for the first run after configuration, and the generic 500
     // hid exactly that state behind what looked like a crash (verified
     // 2026-12-23: admins could not tell a dead campaign from a parked one).
-    if (/not configured/i.test(error.message || '')) {
+    const errText = String(error.message);
+    if (/not configured/i.test(errText)) {
+      // Fixed honest copy, NOT error.message verbatim — echoing raw internal
+      // error text is the exact leak class the error-leak pin forbids; the
+      // disclosure must be controlled wording.
       return res.status(503).json({
         status: 'error',
-        message: error.message
+        message: 'Email is not configured on the server (SENDGRID_API_KEY missing) — the campaign is saved and will send automatically once email is configured'
       });
     }
     res.status(500).json({
