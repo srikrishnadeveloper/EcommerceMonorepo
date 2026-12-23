@@ -13,6 +13,7 @@ import {
 } from '../services/dataService';
 import cartService from '../services/cartService';
 import wishlistService from '../services/wishlistService';
+import { formatINR } from '../utils/formatINR';
 
 interface CategoryWithCount {
   name: string;
@@ -472,7 +473,7 @@ const ProductListingPage: React.FC = () => {
                 <div className="flex items-center gap-2">
                   <span className="text-lg sm:text-xl lg:text-2xl font-semibold text-black">₹{product.price}</span>
                   {(product.originalPrice ?? 0) > product.price && (
-                    <span className="text-sm lg:text-base text-gray-500 line-through">₹{product.originalPrice}</span>
+                    <span className="text-sm lg:text-base text-gray-500 line-through">₹{formatINR(product.originalPrice)}</span>
                   )}
                 </div>
 
@@ -608,7 +609,7 @@ const ProductListingPage: React.FC = () => {
               </span>
               {product.price < (product.originalPrice ?? 0) && (
                 <span className="text-sm text-gray-500 line-through">
-                  ₹{product.originalPrice}
+                  ₹{formatINR(product.originalPrice)}
                 </span>
               )}
             </div>

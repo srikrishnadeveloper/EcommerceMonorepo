@@ -149,7 +149,7 @@ const CartPage = () => {
                         {/* Product Info */}
                         <div className="flex-1 min-w-0">
                           <h3 className="text-sm text-black font-medium line-clamp-2 leading-snug">{item.product.name}</h3>
-                          <p className="text-gray-600 text-xs mt-1">₹{item.product.price}</p>
+                          <p className="text-gray-600 text-xs mt-1">₹{Number(item.product.price).toFixed(2)}</p>
                           {item.unavailable && (
                             <p className="text-red-600 text-xs mt-1 font-medium" role="alert">{item.unavailable} — remove this item or it will be left out of your order.</p>
                           )}
@@ -213,7 +213,7 @@ const CartPage = () => {
                         {/* Title + unit price + color/size */}
                         <div className="min-w-0">
                           <h3 className="text-base lg:text-lg xl:text-xl text-black font-medium truncate">{item.product.name}</h3>
-                          <p className="text-gray-600 text-sm lg:text-base mt-0.5">₹{item.product.price}</p>
+                          <p className="text-gray-600 text-sm lg:text-base mt-0.5">₹{Number(item.product.price).toFixed(2)}</p>
                           {item.unavailable && (
                             <p className="text-red-600 text-xs mt-0.5 font-medium" role="alert">{item.unavailable} — remove this item or it will be left out of your order.</p>
                           )}

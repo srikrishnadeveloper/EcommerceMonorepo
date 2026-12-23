@@ -14,6 +14,7 @@ import wishlistService from '../services/wishlistService';
 import { handleImageError, getImageUrl } from '../utils/imageUrl';
 import { displayCategory } from '../utils/displayCategory';
 import { resolveInitialPrice } from '../utils/variantPricing';
+import { formatINR } from '../utils/formatINR';
 
 interface ArrowIconProps {
   className?: string;
@@ -1129,7 +1130,7 @@ const ProductDetailPage: React.FC = () => {
                           </span>
                           {product.price < (product.originalPrice ?? 0) && (
                             <span className="text-sm text-gray-500 line-through">
-                              ₹{product.originalPrice}
+                              ₹{formatINR(product.originalPrice)}
                             </span>
                           )}
                         </div>
@@ -1211,7 +1212,7 @@ const ProductDetailPage: React.FC = () => {
                             <div className="flex items-center gap-1.5">
                               <span className="text-sm font-bold text-black">₹{product.price}</span>
                               {product.price < (product.originalPrice ?? 0) && (
-                                <span className="text-xs text-gray-500 line-through">₹{product.originalPrice}</span>
+                                <span className="text-xs text-gray-500 line-through">₹{formatINR(product.originalPrice)}</span>
                               )}
                             </div>
                           </div>
