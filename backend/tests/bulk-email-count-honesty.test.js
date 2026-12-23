@@ -4,6 +4,7 @@
 // existed in the window, while the send path could never email a null user.
 // Both the count and send queries must exclude null users.
 const assert = require('assert');
+const test = require('node:test');
 const { readFileSync } = require('fs');
 const { join } = require('path');
 
@@ -47,3 +48,24 @@ assert.ok(!src.includes('count: recentOrders.length'), 'raw distinct-length coun
 assert.ok(src.includes("role: { $ne: 'admin' }"), 'staff exclusion missing');
 
 console.log(`bulk-email count honesty pin: ${occurrences} queries, ${withNullGuard} null exclusions, suppression-aware shared audience; analytics conversion metric guarded`);
+
+test('deleted/anonymized accounts are excluded from every audience — count and send', () => {
+  const { readFileSync } = require('fs');
+  const { join } = require('path');
+  const src = readFileSync(join(__dirname, '..', 'src', 'controllers', 'bulkEmailController.js'), 'utf8');
+  // the shared mailable filter must exist and exclude the anonymization pattern
+  assert.ok(src.includes('MAILABLE_USER'), 'shared mailable-user filter exists');
+  assert.ok(src.includes('@deleted\\.invalid'), 'anonymized-account pattern excluded');
+  // count path and send path both consume it
+  const uses = (src.match(/MAILABLE_USER/g) || []).length;
+  assert.ok(uses >= 4, `MAILABLE_USER used across count+send paths (found ${uses})`);
+});
+
+test('missing email configuration surfaces honestly, never as a generic 500', () => {
+  const { readFileSync } = require('fs');
+  const { join } = require('path');
+  const src = readFileSync(join(__dirname, '..', 'src', 'controllers', 'bulkEmailController.js'), 'utf8');
+  assert.ok(src.includes('503'), 'config-missing path returns honest 503');
+  assert.ok(src.includes('not configured'), 'exact cause disclosed');
+  assert.ok(src.includes('emailConfigured'), 'background path discloses parked state');
+});

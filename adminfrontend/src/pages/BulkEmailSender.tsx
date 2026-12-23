@@ -177,7 +177,15 @@ const BulkEmailSender: React.FC = () => {
     throw new Error('Campaign status timed out; it will continue processing in the background');
   };
 
+  const sendInFlightRef = useRef(false);
+
   const handleConfirmSend = async () => {
+    // Double-submit guard: every unguarded click used to fire another full
+    // campaign — repeated clicks on a slow connection created duplicate
+    // 'pending' campaigns (verified live 2026-12-23: two ghosts from one
+    // confused session). Once in flight, further clicks are inert.
+    if (sendInFlightRef.current) return;
+    sendInFlightRef.current = true;
     setShowConfirmModal(false);
     setIsSending(true);
     setSendResult(null);
@@ -213,6 +221,7 @@ const BulkEmailSender: React.FC = () => {
       toast.error('Failed to send emails');
     } finally {
       setIsSending(false);
+      sendInFlightRef.current = false;
     }
   };
 

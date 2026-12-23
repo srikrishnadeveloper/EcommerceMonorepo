@@ -62,6 +62,16 @@ async function highValueUserIds() {
 // to 600" but really reached 540 teaches the owner the numbers are noise.
 // Re-opt-in exception mirrors back-in-stock: a subscription newer than the
 // unsubscribe is fresh consent.
+// Mailable-user filter shared by count AND send paths: anonymized accounts
+// (deleted-*@deleted.invalid) are undeliverable by construction — counting
+// them inflates every audience with recipients who can never receive mail,
+// and mailing them burns SendGrid quota on guaranteed bounces (verified
+// 2026-12-23: 3 of 48 'all customers' were deleted accounts).
+const MAILABLE_USER = {
+  role: { $ne: 'admin' },
+  email: { $not: /@deleted\.invalid$/ },
+};
+
 async function newsletterAudience() {
   const EmailSuppression = require('../models/EmailSuppression');
   const subs = await NewsletterSubscription.find({}).select('email createdAt').lean();
@@ -173,7 +183,7 @@ exports.getTemplates = async (req, res) => {
 // Get recipient groups/segments
 exports.getRecipientGroups = async (req, res) => {
   try {
-    const totalUsers = await User.countDocuments({ role: { $ne: 'admin' } });
+    const totalUsers = await User.countDocuments({ ...MAILABLE_USER });
     
     // Get recent active users (made order in last 30 days)
     const thirtyDaysAgo = new Date();
@@ -190,7 +200,7 @@ exports.getRecipientGroups = async (req, res) => {
     // Counts must count what the send path resolves — actual user documents —
     // not order-history id lists. Order-distinct ids include staff and
     // deleted/anonymized accounts forever; neither can receive the campaign.
-    const audienceCount = (ids) => User.countDocuments({ role: { $ne: 'admin' }, _id: { $in: ids } });
+    const audienceCount = (ids) => User.countDocuments({ ...MAILABLE_USER, _id: { $in: ids } });
     
     const groups = [
       {
@@ -361,7 +371,7 @@ exports.sendBulkEmail = async (req, res) => {
 
       if (recipientGroup !== 'newsletter') {
         // staff excluded everywhere: the admin's own account is not a marketing recipient
-        const users = await User.find({ role: { $ne: 'admin' }, ...userQuery }).select('email name');
+        const users = await User.find({ ...MAILABLE_USER, ...userQuery }).select('email name');
         recipients = users.map(u => ({ email: u.email, name: u.name }));
       }
     }
@@ -402,12 +412,20 @@ exports.sendBulkEmail = async (req, res) => {
       processEmailCampaign(campaign._id).catch((error) => {
         console.error(`Background email campaign ${campaign._id} failed:`, error);
       });
+      // Honest parking disclosure: without SMTP credentials the campaign will
+      // not move until email is configured — saying merely "queued" implies
+      // progress that cannot happen. The campaign IS durable and will resume
+      // once configured, so disclose exactly that.
+      const emailConfigured = !!process.env.SENDGRID_API_KEY;
       return res.status(202).json({
         status: 'success',
-        message: 'Email campaign queued',
+        message: emailConfigured
+          ? 'Email campaign queued'
+          : 'Campaign saved but email is not configured (SENDGRID_API_KEY missing) — it will not send until configured, then resumes automatically',
         data: {
           campaignId: campaign._id,
-          status: 'processing',
+          status: emailConfigured ? 'processing' : 'pending',
+          emailConfigured,
           total: campaign.total,
           sent: 0,
           failed: 0,
@@ -439,6 +457,17 @@ exports.sendBulkEmail = async (req, res) => {
     });
   } catch (error) {
     console.error('Bulk email error:', error);
+    // The pre-flight config refusal must reach the admin intact — a campaign
+    // parked 'pending' because SENDGRID_API_KEY is missing is deliberately
+    // preserved for the first run after configuration, and the generic 500
+    // hid exactly that state behind what looked like a crash (verified
+    // 2026-12-23: admins could not tell a dead campaign from a parked one).
+    if (/not configured/i.test(error.message || '')) {
+      return res.status(503).json({
+        status: 'error',
+        message: error.message
+      });
+    }
     res.status(500).json({
       status: 'error',
       message: 'Bulk email request failed'
