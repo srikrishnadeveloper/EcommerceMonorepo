@@ -955,7 +955,11 @@ const getOrderAnalytics = async (req, res) => {
       Order.aggregate([{ $group: { _id: null, orders: { $sum: 1 }, revenue: totalAmount, collected: paidAmount } }]),
       Order.aggregate([
         { $match: { createdAt: { $gte: startDate } } },
-        { $group: { _id: null, orders: { $sum: 1 }, revenue: totalAmount, collected: paidAmount } },
+        { $group: { _id: null, orders: { $sum: 1 }, revenue: totalAmount, collected: paidAmount,
+                    // Cancelled/refunded order value is part of gross Order Value
+                    // but it is not incoming money — the UI's gap copy must name it
+                    // or the owner reads dead orders as pending revenue.
+                    cancelledValue: { $sum: { $cond: [{ $in: ['$status', ['cancelled', 'refunded']] }, { $ifNull: ['$total', 0] }, 0] } } } },
       ]),
       Order.aggregate([
         { $match: { createdAt: { $gte: prevStartDate, $lt: startDate } } },
@@ -986,6 +990,7 @@ const getOrderAnalytics = async (req, res) => {
     const averageOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
     const periodOrderCount = periodAgg[0]?.orders || 0;
     const periodRevenue = periodAgg[0]?.revenue || 0;
+    const periodCancelledValue = periodAgg[0]?.cancelledValue || 0;
     const periodAverageOrderValue = periodOrderCount > 0 ? periodRevenue / periodOrderCount : 0;
     const prevPeriodRevenue = prevPeriodAgg[0]?.revenue || 0;
     // null when there is no meaningful baseline — a growth number computed
@@ -1023,6 +1028,7 @@ const getOrderAnalytics = async (req, res) => {
         period: {
           periodOrders: periodOrderCount,
           periodRevenue,
+          periodCancelledValue,
           periodAverageOrderValue,
           periodCollectedRevenue: periodAgg[0]?.collected || 0,
           prevPeriodRevenue,
