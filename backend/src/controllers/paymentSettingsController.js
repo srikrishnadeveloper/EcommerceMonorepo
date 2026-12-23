@@ -99,6 +99,19 @@ const updatePaymentSettings = async (req, res) => {
       }
       // Only known keys may merge — spreading the raw body would let typos in
       // key names silently persist junk into the money configuration.
+      // Blank-UPI guard (2026-12-23): the format check above only fires on
+      // truthy values, so an empty string used to save silently — the single
+      // most dangerous manual-UPI config, stranding every customer at payment
+      // with an empty pa= link. In manual_upi mode a blank UPI ID is never a
+      // valid state; refuse it honestly. (Verified live: saved with 200.)
+      const effectiveMode = paymentMode || settings.paymentMode;
+      const resultingUpiId = upiSettings.upiId !== undefined ? String(upiSettings.upiId).trim() : String(settings.upiSettings?.upiId || '').trim();
+      if (effectiveMode === 'manual_upi' && resultingUpiId === '') {
+        return res.status(400).json({
+          success: false,
+          message: 'UPI ID cannot be blank in manual UPI mode — customers would have nowhere to pay. Enter your UPI ID or switch payment mode first.'
+        });
+      }
       if (upiSettings.qrCodeImage !== undefined && !isValidQrImageValue(upiSettings.qrCodeImage)) {
         return res.status(400).json({
           success: false,

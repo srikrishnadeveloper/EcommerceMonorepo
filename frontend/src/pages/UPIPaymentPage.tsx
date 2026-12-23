@@ -401,6 +401,15 @@ const UPIPaymentPage: React.FC = () => {
                   </div>
                   
 
+                  {/* Merchant payment instructions — collected in admin,
+                      API-served, but never rendered here until 2026-12-23
+                      (dead config field on a money path) */}
+                  {(upiSettings?.instructions || '').trim() && (
+                    <div className="bg-amber-50 border border-amber-200 rounded-lg sm:rounded-xl px-3 sm:px-4 py-2 sm:py-3 mb-4 sm:mb-6 text-left">
+                      <p className="text-xs sm:text-sm text-amber-900 whitespace-pre-line">{upiSettings.instructions}</p>
+                    </div>
+                  )}
+
                   {/* UPI ID */}
                   {upiSettings?.upiId && (
                     <div className="flex flex-wrap items-center justify-center gap-2 sm:gap-3 bg-gray-50 rounded-lg sm:rounded-xl px-3 sm:px-4 py-2 sm:py-3 mb-4 sm:mb-6">
