@@ -288,6 +288,7 @@ app.use('/api/addresses', addressRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/admin/emails', bulkEmailRoutes);
+app.use('/api/admin/newsletter/subscribers', require('./src/routes/adminNewsletterRoutes'));
 app.use('/api/export', exportRoutes);
 app.use('/api/payment-settings', paymentSettingsRoutes);
 app.use('/api/contact', contactRoutes);

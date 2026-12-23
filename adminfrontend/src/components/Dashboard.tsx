@@ -36,6 +36,7 @@ const CustomerManagement = React.lazy(() => import('../pages/CustomerManagement'
 const OrderManagement = React.lazy(() => import('../pages/OrderManagement'));
 const Analytics = React.lazy(() => import('../pages/Analytics'));
 const BulkEmailSender = React.lazy(() => import('../pages/BulkEmailSender'));
+const NewsletterSubscribers = React.lazy(() => import('../pages/NewsletterSubscribers'));
 const ExportReports = React.lazy(() => import('../pages/ExportReports'));
 const CouponManagement = React.lazy(() => import('../pages/CouponManagement'));
 const ReviewManagement = React.lazy(() => import('../pages/ReviewManagement'));
@@ -489,6 +490,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
               Bulk Email
             </button>
             <button
+              onClick={() => setCurrentSection('newsletter')}
+              className={`${currentSection === 'newsletter' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'} group flex items-center px-3 py-2 text-sm font-medium rounded-md w-full text-left`}
+            >
+              <Mail className="text-muted-foreground group-hover:text-foreground mr-3 h-5 w-5" />
+              Subscribers
+            </button>
+            <button
               onClick={() => setCurrentSection('coupons')}
               className={`${currentSection === 'coupons' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'} group flex items-center px-3 py-2 text-sm font-medium rounded-md w-full text-left`}
             >
@@ -592,6 +600,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
                 {currentSection === 'settings' && 'Settings'}
                 {currentSection === 'admin-management' && 'Admin Management'}
                 {currentSection === 'bulk-email' && 'Bulk Email'}
+                {currentSection === 'newsletter' && 'Newsletter Subscribers'}
                 {currentSection === 'coupons' && 'Coupons'}
                 {currentSection === 'reviews' && 'Review Moderation'}
                 {currentSection === 'export' && 'Export Reports'}
@@ -838,6 +847,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
           {currentSection === 'analytics' && <Analytics />}
 
           {currentSection === 'bulk-email' && <BulkEmailSender />}
+          {currentSection === 'newsletter' && <NewsletterSubscribers />}
 
           {currentSection === 'coupons' && <CouponManagement />}
           {currentSection === 'reviews' && <ReviewManagement />}
