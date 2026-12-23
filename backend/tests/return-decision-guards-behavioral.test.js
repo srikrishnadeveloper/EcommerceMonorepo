@@ -54,20 +54,23 @@ test('approval of a non-consuming order does not inflate stock', async () => {
     const token = await adminToken();
     const runId = `retpin2-${Date.now()}`;
     const prod = await conn.collection('products').insertOne({
-      name: `Pin ${runId}`, slug: runId, price: 10, stock: 50, category: 'test',
+      name: `Pin ${runId}`, slug: runId, price: 10, stockQuantity: 50, category: 'test',
       description: 'pin', images: ['x.png'], createdAt: new Date(),
     });
     // Clone a real order's shape exactly — synthetic fixtures fail schema
     // validation (the malformed-order 500 nit), so the fixture starts valid.
-    const template = await conn.collection('orders').findOne({ status: 'delivered', 'returnRequest.requested': { $ne: true } });
-    assert.ok(template, 'need one real delivered order in the harness as shape template');
-    const clone = JSON.parse(JSON.stringify(template));
-    delete clone._id;
-    clone.items = [{ ...clone.items[0], product: prod.insertedId, quantity: 2 }];
-    clone.inventoryUpdated = false; // never consumed — the shape that inflated before
-    clone.returnRequest = { requested: true, message: 'pin', status: 'pending' };
-    clone.shippingAddress = { ...clone.shippingAddress, fullName: runId };
-    delete clone.returnRequest.restocked;
+    // Self-sufficient schema-valid fixture — cloning ambient orders made the
+    // pin depend on other tests' leftovers (CI-seeded mongo has no template).
+    const clone = {
+      guestEmail: `${runId}@test.local`, guestName: 'Pin',
+      items: [{ product: prod.insertedId, name: `Pin ${runId}`, price: 10, quantity: 2, itemTotal: 20 }],
+      subtotal: 20, shipping: 0, total: 20,
+      shippingAddress: { fullName: runId, addressLine1: 'x', city: 'c', state: 's', postalCode: '1', phone: '9' },
+      paymentMethod: 'upi', paymentStatus: 'paid', status: 'delivered',
+      inventoryUpdated: false, // never consumed — the shape that inflated before
+      returnRequest: { requested: true, message: 'pin', status: 'pending' },
+      timeline: [],
+    };
     const order = await conn.collection('orders').insertOne(clone);
     const r = await fetch(`${BASE}/admin/orders/${order.insertedId}/return`, {
       method: 'PATCH',
@@ -77,7 +80,7 @@ test('approval of a non-consuming order does not inflate stock', async () => {
     const j = await r.json();
     assert.equal(j.success, true, 'approval itself succeeds');
     const p = await conn.collection('products').findOne({ _id: prod.insertedId });
-    assert.equal(p.stock, 50, `stock must not inflate on consumption-less orders (got ${p.stock})`);
+    assert.equal(p.stockQuantity, 50, `stock must not inflate on consumption-less orders (got ${p.stockQuantity})`);
     await conn.collection('orders').deleteOne({ _id: order.insertedId });
     await conn.collection('products').deleteOne({ _id: prod.insertedId });
   } finally {
