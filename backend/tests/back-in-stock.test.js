@@ -1,6 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
+// Unsubscribe-link assertions need a storefront base; default it so the
+// test is environment-independent (CI sets the same value explicitly).
+process.env.STOREFRONT_URL = process.env.STOREFRONT_URL || 'https://storefront.test';
+
 test('back-in-stock model enforces unique product+email', async (t) => {
   const mongoose = require('mongoose');
   const fresh = await mongoose.createConnection(process.env.DATABASE || 'mongodb://localhost:27017/ecommerce_ci').asPromise();

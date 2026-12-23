@@ -70,6 +70,11 @@ test('live: concurrent return approvals restock exactly once', async () => {
       subtotal: 400, shipping: 0, total: 400,
       shippingAddress: { fullName: 'R', addressLine1: 'x', city: 'c', state: 's', postalCode: '1', phone: '9' },
       paymentMethod: 'upi', paymentStatus: 'paid', status: 'delivered',
+      // Mirror the real lifecycle: a delivered order consumed its inventory at
+      // fulfillment, and consumption is what legitimizes restock-on-return.
+      // Without these flags the fixture models an impossible order and the
+      // consumption-verified restock guard (correctly) refuses.
+      inventoryReserved: true, inventoryUpdated: true,
       returnRequest: { requested: true, message: 'race probe', requestedAt: new Date(), status: 'pending' },
       timeline: [],
     });

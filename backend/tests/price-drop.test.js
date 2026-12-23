@@ -1,6 +1,10 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
+// Unsubscribe-link assertions need a storefront base; default it so the
+// test is environment-independent (CI sets the same value explicitly).
+process.env.STOREFRONT_URL = process.env.STOREFRONT_URL || 'https://storefront.test';
+
 test('notifyPriceDrop never throws on bad input and no-ops on non-decreases', async () => {
   const { notifyPriceDrop } = require('../src/utils/priceDropAlerts');
   await assert.doesNotReject(notifyPriceDrop(null, 100, 50));
