@@ -15,7 +15,12 @@ const Footer = () => {
 
   // Use default values if data is not loaded yet
   const configData = activeConfig;
-  const footerData = configData.footer || {
+  // Merge partial owner config OVER the defaults instead of replacing them:
+  // the most common owner edit — customizing only the copyright — previously
+  // wiped the entire link structure (Company/Support sections) because the
+  // mere presence of a footer key discarded every default. Owner-supplied
+  // keys win; absent keys fall through to defaults.
+  const defaultFooter = {
     copyright: `© ${new Date().getFullYear()} NutriNuts. All Rights Reserved.`,
     getDirectionText: 'Get Direction',
     getDirectionLink: '',
@@ -51,6 +56,18 @@ const Footer = () => {
         ]
       }
     ]
+  };
+  const ownerFooter = configData.footer || {};
+  const footerData = {
+    ...defaultFooter,
+    ...ownerFooter,
+    // nested objects merge key-by-key so a partial newsletter or socialMedia
+    // override doesn't wipe the rest of the block either
+    newsletter: { ...defaultFooter.newsletter, ...(ownerFooter.newsletter || {}) },
+    socialMedia: { ...defaultFooter.socialMedia, ...(ownerFooter.socialMedia || {}) },
+    sections: Array.isArray(ownerFooter.sections) && ownerFooter.sections.length
+      ? ownerFooter.sections
+      : defaultFooter.sections,
   };
 
   // Synchronous double-submit latch — `isSubscribing` is useState, which

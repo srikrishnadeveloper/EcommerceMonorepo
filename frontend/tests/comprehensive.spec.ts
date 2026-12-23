@@ -217,6 +217,10 @@ test.describe('Footer Component - Desktop (1440px)', () => {
   });
 
   test('Test #32: Company information visible', async ({ page }) => {
+    // footer renders only once its config arrives — same wait as Test #33;
+    // without it this test was timing-flaky on loaded machines (green in CI's
+    // fresh fast harness, red locally — a flake, not a product signal).
+    await page.waitForSelector('footer a', { timeout: 15000 });
     const footer = page.locator('footer');
     const companyInfo = footer.locator('text=/About|Company|Contact/i').first();
     await expect(companyInfo).toBeVisible();
