@@ -100,7 +100,7 @@ const sendOTP = async (req, res) => {
     });
 
     if (!emailResult.success) {
-      if (process.env.NODE_ENV === 'development') {
+      if (process.env.NODE_ENV === 'development' || process.env.ALLOW_DEV_OTP === 'true') {
         console.warn(`OTP email delivery failed in development. Fallback OTP for ${email}: ${otp}`);
         return res.status(200).json({
           success: true,
@@ -273,7 +273,7 @@ const resendOTP = async (req, res) => {
     });
 
     if (!emailResult.success) {
-      if (process.env.NODE_ENV === 'development') {
+      if (process.env.NODE_ENV === 'development' || process.env.ALLOW_DEV_OTP === 'true') {
         console.warn(`Resend OTP email delivery failed in development. Fallback OTP for ${email}: ${otp}`);
         return res.status(200).json({
           success: true,
