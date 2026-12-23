@@ -35,10 +35,19 @@ const HeroCarousel = () => {
   
   // Fetch hero slides from backend on mount
   useEffect(() => {
+    // Dedupe guard: the bundled static slides and the backend copy usually
+    // carry identical content but different image path forms (/hero-1.webp
+    // static vs /images/hero-1.webp backend). Swapping path-identical slides
+    // re-downloads the same bytes through the second URL — double bandwidth
+    // plus a visual flash on every first visit. Compare content with image
+    // paths normalized to basenames and skip the swap when nothing changed.
+    const basename = (p: string) => (p || '').split('/').pop() || '';
+    const normalized = (list: any[]) =>
+      JSON.stringify((list || []).map((s: any) => ({ ...s, image: basename(s.image) })));
     siteConfigService.getHero()
       .then(config => {
         if (Array.isArray(config.slides) && config.slides.length > 0) {
-          setSlides(config.slides);
+          setSlides(prev => (normalized(prev) === normalized(config.slides) ? prev : config.slides));
         }
       })
       .catch(() => {
