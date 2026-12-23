@@ -284,9 +284,18 @@ const HeroCarousel = () => {
       return [];
     }
     
+    // Fewer than 3 slides cannot populate left+center+right with distinct
+    // content: total=1 triplicated the same slide side-by-side and total=2
+    // doubled the neighbor (verified live in the storefront 2026-12-23). The
+    // side-preview aesthetic only exists for 3+ — small configurations render
+    // the active slide alone, and rotation still cycles content through it.
+    if (total < 3) {
+      return [{ slide: slides[activeIndex], index: activeIndex, position: 'center' }];
+    }
+
     const prev = (activeIndex - 1 + total) % total;
     const next = (activeIndex + 1) % total;
-    
+
     return [
       { slide: slides[prev], index: prev, position: 'left' },
       { slide: slides[activeIndex], index: activeIndex, position: 'center' },
