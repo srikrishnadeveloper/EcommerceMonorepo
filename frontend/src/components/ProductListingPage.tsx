@@ -569,11 +569,13 @@ const ProductListingPage: React.FC = () => {
               </button>
               <button
                 onClick={handleAddToCart}
-                disabled={inCart}
-                title={inCart ? 'In Cart' : 'Add to Cart'}
-                aria-label={inCart ? `${product.name} is in your cart` : `Add ${product.name} to cart`}
+                disabled={inCart || !product.inStock}
+                title={!product.inStock ? 'Currently out of stock' : inCart ? 'In Cart' : 'Add to Cart'}
+                aria-label={!product.inStock ? `${product.name} is currently out of stock` : inCart ? `${product.name} is in your cart` : `Add ${product.name} to cart`}
                 className={`w-10 h-10 rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm transition-all ${
-                  inCart 
+                  !product.inStock
+                    ? 'bg-white/60 text-gray-400 cursor-not-allowed'
+                    : inCart 
                     ? 'bg-green-500 text-white cursor-default' 
                     : 'bg-white/90 hover:bg-white text-gray-700 hover:text-black'
                 }`}
@@ -594,6 +596,14 @@ const ProductListingPage: React.FC = () => {
             {product.price < (product.originalPrice ?? 0) && (
               <div className="absolute top-3 left-3 bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
                 {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF
+              </div>
+            )}
+
+            {/* Out of Stock badge — grid view previously showed unavailable products
+                with no availability signal, deferring discovery to the detail page */}
+            {!product.inStock && (
+              <div className="absolute bottom-3 left-3 bg-gray-900/85 text-white text-xs font-semibold px-3 py-1 rounded-full shadow-md">
+                Out of Stock
               </div>
             )}
           </div>
@@ -699,7 +709,7 @@ const ProductListingPage: React.FC = () => {
               onChange={(e) => {
                 const value = e.target.value;
                 // Allow empty string or numbers only
-                if (value === '' || /^\d*$/.test(value)) {
+                if (value === '' || /^\d*\.?\d*$/.test(value)) {
                   setMinPriceInput(value);
                 }
               }}
@@ -715,7 +725,7 @@ const ProductListingPage: React.FC = () => {
               onChange={(e) => {
                 const value = e.target.value;
                 // Allow empty string or numbers only
-                if (value === '' || /^\d*$/.test(value)) {
+                if (value === '' || /^\d*\.?\d*$/.test(value)) {
                   setMaxPriceInput(value);
                 }
               }}
@@ -725,8 +735,8 @@ const ProductListingPage: React.FC = () => {
           <button
             onClick={() => {
               // Parse the input values, default to 0 for min and 100000 for max if empty
-              const minVal = minPriceInput === '' ? 0 : parseInt(minPriceInput, 10);
-              const maxVal = maxPriceInput === '' ? 100000 : parseInt(maxPriceInput, 10);
+              const minVal = minPriceInput === '' ? 0 : parseFloat(minPriceInput);
+              const maxVal = maxPriceInput === '' ? 100000 : parseFloat(maxPriceInput);
               setPriceRange([minVal, maxVal]);
               // Close mobile filter sidebar after applying
               setIsSidebarOpen(false);
