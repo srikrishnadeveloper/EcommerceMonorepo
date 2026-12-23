@@ -23,6 +23,15 @@ assert.ok(src.includes('EmailSuppression'), 'suppression enforcement missing fro
 // the same class generalized: any distinct('user') whose .length feeds a
 // metric must exclude null — analyticsService conversion rate had the same bug
 const analyticsSrc = readFileSync(join(__dirname, '..', 'src', 'services', 'analyticsService.js'), 'utf8');
+// CLV must exclude null users — otherwise all paid guest orders consolidate
+// into one phantom mega-customer, inflating average lifetime value
+assert.ok(
+  analyticsSrc.includes('user: { $ne: null }') && analyticsSrc.indexOf('user: { $ne: null }') > -1,
+  'analytics user-null exclusions missing'
+);
+const clvSection = analyticsSrc.slice(analyticsSrc.indexOf('clvPipeline'), analyticsSrc.indexOf('clvPipeline') + 700);
+assert.ok(clvSection.includes('user: { $ne: null }'), 'CLV pipeline must exclude null-user guest orders');
+
 const analyticsDistincts = analyticsSrc.split("Order.distinct('user'").length - 1;
 if (analyticsDistincts > 0) {
   assert.ok(

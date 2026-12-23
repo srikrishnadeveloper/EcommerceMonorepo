@@ -290,7 +290,11 @@ class AnalyticsService {
       {
         $match: {
           status: { $ne: 'cancelled' },
-          paymentStatus: 'paid'
+          paymentStatus: 'paid',
+          // null excluded: guest orders carry user:null and would otherwise
+          // consolidate into one phantom mega-customer — every guest's spend
+          // summed as a single "lifetime", inflating average CLV.
+          user: { $ne: null }
         }
       },
       {
