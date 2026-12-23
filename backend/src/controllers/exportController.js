@@ -5,7 +5,11 @@ const User = require('../models/User');
 
 // Helper function to convert data to CSV
 const convertToCSV = (data, columns) => {
-  if (!data || data.length === 0) return '';
+  if (!data || data.length === 0) {
+    // Honest emptiness still carries the header — a 0-byte file looks like a
+    // broken download; a header-only file says correctly "no rows in range".
+    return columns.map((col) => col.label || col.key).join(',') + '\n';
+  }
   
   // Header row
   const header = columns.map(col => col.label || col.key).join(',');
@@ -53,7 +57,15 @@ exports.exportOrders = async (req, res) => {
     if (startDate || endDate) {
       query.createdAt = {};
       if (startDate) query.createdAt.$gte = new Date(startDate);
-      if (endDate) query.createdAt.$lte = new Date(endDate);
+      if (endDate) {
+        const end = new Date(endDate);
+        // A date-only end (no time component) means the whole day inclusive —
+        // otherwise "to 12/23" excludes everything OF 12/23 (midnight boundary).
+        if (typeof endDate === 'string' && endDate.length <= 10) {
+          end.setHours(23, 59, 59, 999);
+        }
+        query.createdAt.$lte = end;
+      }
     }
     
     if (status !== undefined && typeof status !== 'string') {
@@ -144,7 +156,15 @@ exports.exportCustomers = async (req, res) => {
     if (startDate || endDate) {
       query.createdAt = {};
       if (startDate) query.createdAt.$gte = new Date(startDate);
-      if (endDate) query.createdAt.$lte = new Date(endDate);
+      if (endDate) {
+        const end = new Date(endDate);
+        // A date-only end (no time component) means the whole day inclusive —
+        // otherwise "to 12/23" excludes everything OF 12/23 (midnight boundary).
+        if (typeof endDate === 'string' && endDate.length <= 10) {
+          end.setHours(23, 59, 59, 999);
+        }
+        query.createdAt.$lte = end;
+      }
     }
 
     // Fetch users
