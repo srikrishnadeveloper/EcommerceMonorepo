@@ -20,11 +20,17 @@ const CartPage = () => {
 
   useEffect(() => {
     fetchCart();
+    // Cross-tab refresh: another tab writing the cart re-emits cart:changed —
+    // a tab parked on /cart must not show stale lines/totals (verified gap:
+    // the navbar badge updated but this page subscribed to nothing).
+    const onCartChanged = () => fetchCart(true);
+    window.addEventListener('cart:changed', onCartChanged);
+    return () => window.removeEventListener('cart:changed', onCartChanged);
   }, []);
 
-  const fetchCart = async () => {
+  const fetchCart = async (silent = false) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const response = await cartService.getCart();
       if (response.success) {
         setCart(response.data);
