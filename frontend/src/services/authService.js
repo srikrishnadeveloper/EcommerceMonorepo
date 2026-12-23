@@ -3,6 +3,17 @@ import { isInfrastructureError, reportInfrastructureFailure } from './apiHealth'
 import { clearCheckoutDraft } from '../utils/checkoutDraft.ts';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || '/api';
+// Every auth mutation must distinguish infrastructure failure from real API
+// errors: a down backend must never read as a credential/input problem
+// (production-verified harm class, 2026-12-23).
+const rethrowHonest = (error, fallbackMessage) => {
+  if (isInfrastructureError(error)) {
+    reportInfrastructureFailure(error);
+    throw { message: "We can't reach the store right now — please try again in a few minutes.", infrastructure: true };
+  }
+  throw error.response?.data || { message: fallbackMessage };
+};
+
 
 // Create axios instance with base URL
 const api = axios.create({
@@ -79,7 +90,7 @@ class AuthService {
       const response = await api.post('/auth/send-otp', { email });
       return response.data;
     } catch (error) {
-      throw error.response?.data || { message: 'Failed to send verification code' };
+      rethrowHonest(error, 'Failed to send verification code');
     }
   }
 
@@ -90,7 +101,7 @@ class AuthService {
       const response = await api.post('/auth/verify-otp', { email, otp });
       return response.data;
     } catch (error) {
-      throw error.response?.data || { message: 'Verification failed' };
+      rethrowHonest(error, 'Verification failed');
     }
   }
 
@@ -99,7 +110,7 @@ class AuthService {
       const response = await api.post('/auth/resend-otp', { email });
       return response.data;
     } catch (error) {
-      throw error.response?.data || { message: 'Failed to resend verification code' };
+      rethrowHonest(error, 'Failed to resend verification code');
     }
   }
 
@@ -114,7 +125,7 @@ class AuthService {
       }
       return response.data;
     } catch (error) {
-      throw error.response?.data || { message: 'Signup failed' };
+      rethrowHonest(error, 'Signup failed');
     }
   }
 
@@ -161,7 +172,7 @@ class AuthService {
       const response = await api.post('/auth/forgotPassword', { email });
       return response.data;
     } catch (error) {
-      throw error.response?.data || { message: 'Forgot password request failed' };
+      rethrowHonest(error, 'Forgot password request failed');
     }
   }
 
@@ -176,7 +187,7 @@ class AuthService {
       }
       return response.data;
     } catch (error) {
-      throw error.response?.data || { message: 'Password reset failed' };
+      rethrowHonest(error, 'Password reset failed');
     }
   }
 
@@ -186,7 +197,7 @@ class AuthService {
       const response = await api.get('/auth/me');
       return response.data;
     } catch (error) {
-      throw error.response?.data || { message: 'Failed to get user data' };
+      rethrowHonest(error, 'Failed to get user data');
     }
   }
 
@@ -200,7 +211,7 @@ class AuthService {
       }
       return response.data;
     } catch (error) {
-      throw error.response?.data || { message: 'Profile update failed' };
+      rethrowHonest(error, 'Profile update failed');
     }
   }
 
@@ -215,7 +226,7 @@ class AuthService {
       }
       return response.data;
     } catch (error) {
-      throw error.response?.data || { message: 'Password update failed' };
+      rethrowHonest(error, 'Password update failed');
     }
   }
 
