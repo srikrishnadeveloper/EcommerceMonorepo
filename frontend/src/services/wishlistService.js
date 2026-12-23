@@ -228,21 +228,30 @@ class WishlistService {
     if (items.some((p) => String(p._id || p.id) === pid)) {
       return { success: true, data: items, count: items.length };
     }
+    let fetchedProduct = null;
     try {
       const res = await fetch(`/api/products/${productId}`);
       const json = await res.json();
       const product = json.data || json;
       if (product && (product._id || product.id)) {
-        items.push(product);
+        fetchedProduct = product;
       }
     } catch {
       // Never store a placeholder ghost product — a failed fetch simply skips the add.
       return { success: false, data: items, count: items.length, message: 'Could not load product details' };
     }
-    writeGuestWishlist(items);
+    // Cross-tab race closure (same class as the cart): re-read after every
+    // await so the mutation applies to fresh state — two tabs wishlisting
+    // different products no longer obliterate one another.
+    const freshItems = readGuestWishlist();
+    if (freshItems.some((p) => String(p._id || p.id) === pid)) {
+      return { success: true, data: freshItems, count: freshItems.length };
+    }
+    if (fetchedProduct) freshItems.push(fetchedProduct);
+    writeGuestWishlist(freshItems);
     this._ids.add(pid);
     this._notify();
-    return { success: true, data: items, count: items.length };
+    return { success: true, data: freshItems, count: freshItems.length };
   }
 
   async removeFromWishlist(productId) {
