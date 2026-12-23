@@ -256,6 +256,21 @@ productSchema.pre('save', async function() {
   this.slug = await generateUniqueProductSlug(this.constructor, this._id, this.name);
 });
 
+// inStock is a derived projection of stockQuantity, not an independent
+// truth: the admin UI exposes no manual inStock toggle, and category /
+// hot-deal / bestseller listings plus the order-time purchase gate all read
+// this boolean. When the two desync (verified 2026-12-23: zeroing stock
+// through the edit form left inStock=true), zero-stock products keep
+// surfacing in storefront listings — an availability lie on the money path.
+// Restocks must flip it back true so inventory the owner re-added is not
+// invisible. Variant-level inStock is untouched — variants carry their own
+// per-option stock semantics.
+productSchema.pre('save', function() {
+  if (typeof this.stockQuantity === 'number') {
+    this.inStock = this.stockQuantity > 0;
+  }
+});
+
 productSchema.statics.generateUniqueProductSlug = function(id, name) {
   return generateUniqueProductSlug(this, id, name);
 };

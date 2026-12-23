@@ -776,6 +776,13 @@ const updateProduct = async (req, res) => {
       updateData.categoryId = categoryDoc._id;
     }
 
+    // Mirror the model's pre-save derivation — findByIdAndUpdate bypasses
+    // save hooks, so the boolean projection must be derived here or zeroing
+    // stock through the edit form leaves the product falsely listed.
+    if (updateData.stockQuantity !== undefined) {
+      updateData.inStock = Number(updateData.stockQuantity) > 0;
+    }
+
     const product = await Product.findByIdAndUpdate(
       req.params.id,
       updateData,
