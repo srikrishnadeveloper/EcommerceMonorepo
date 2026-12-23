@@ -8,7 +8,9 @@ const sharp = require('sharp');
 
 // @desc    Get all available images from the images directory
 // @route   GET /api/images
-// @access  Public (for admin interface)
+// @access  Private (Admin) — the route is protectAdmin-guarded; uploads accept
+//          attacker-controlled bytes by nature, so an open write surface here
+//          would be free content-hosting for anyone.
 const getAllImages = async (req, res) => {
   try {
     // Read from MongoDB Atlas
@@ -75,7 +77,9 @@ const upload = multer({
 
 // @desc    Upload images to the images directory
 // @route   POST /api/images/upload
-// @access  Public (for admin interface)
+// @access  Private (Admin) — the route is protectAdmin-guarded; uploads accept
+//          attacker-controlled bytes by nature, so an open write surface here
+//          would be free content-hosting for anyone.
 const uploadImages = async (req, res) => {
   try {
     if (!req.files || req.files.length === 0) {
@@ -167,7 +171,9 @@ const uploadImages = async (req, res) => {
 
 // @desc    Delete an image from the images directory
 // @route   DELETE /api/images/*
-// @access  Public (for admin interface)
+// @access  Private (Admin) — the route is protectAdmin-guarded; uploads accept
+//          attacker-controlled bytes by nature, so an open write surface here
+//          would be free content-hosting for anyone.
 const deleteImage = async (req, res) => {
   try {
     const filename = req.params[0] || req.params.filename;
