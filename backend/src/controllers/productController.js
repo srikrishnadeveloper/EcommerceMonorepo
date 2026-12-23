@@ -776,6 +776,27 @@ const updateProduct = async (req, res) => {
       updateData.categoryId = categoryDoc._id;
     }
 
+    // Reservation preservation: variant writes describe desired stock levels,
+    // never reservation state — a wholesale replace would wipe the reservedQuantity
+    // of units held by UPI-pending orders (oversell). Carry forward the server's
+    // per-variant reservation truth regardless of what the client sends.
+    if (Array.isArray(updateData.variants)) {
+      const colorName = (c) => ((c && c.name) || (typeof c === 'string' ? c : '') || '').trim().toLowerCase();
+      const vKey = (v) => `${(v.size || '').trim().toLowerCase()}|${colorName(v.color)}`;
+      const priorByKey = new Map((existingProduct.variants || []).map((v) => [vKey(v), v]));
+      updateData.variants = updateData.variants.map((v) => {
+        const prior = priorByKey.get(vKey(v));
+        const carried = { ...v };
+        carried.reservedQuantity = prior ? Number(prior.reservedQuantity || 0) : 0;
+        if (prior && prior.sku && !carried.sku) carried.sku = prior.sku;
+        // Preserve the subdocument identity itself: in-flight UPI-pending orders
+        // reference variants by _id — regenerating ids on every edit would orphan
+        // their reservations (stock locked forever or never consumed at fulfillment).
+        if (prior && prior._id && !carried._id) carried._id = prior._id;
+        return carried;
+      });
+    }
+
     // Mirror the model's pre-save derivation — findByIdAndUpdate bypasses
     // save hooks, so the boolean projection must be derived here or zeroing
     // stock through the edit form leaves the product falsely listed.

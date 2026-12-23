@@ -19,6 +19,24 @@ interface ProductModalProps {
   categories: Category[];
 }
 
+
+// Products may carry size info only in the variants model — derive editable rows
+// so variant-only products are manageable through the same per-size UI.
+function deriveSizesFromVariants(product: any): any[] {
+  if (!Array.isArray(product?.variants)) return [];
+  const seen = new Set<string>();
+  const out: any[] = [];
+  for (const v of product.variants) {
+    const name = (v.size || '').trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push({ name, price: Number(v.price) || 0, stock: String(v.stockQuantity ?? '') });
+  }
+  return out;
+}
+
 const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, product, categories }) => {
   const dialogRef = useDialogA11y<HTMLDivElement>(isOpen, onClose);
   const [formData, setFormData] = useState<Product>(
@@ -57,8 +75,22 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
   const [newSpecValue, setNewSpecValue] = useState('');
 
   useEffect(() => {
+    // Surface per-size stock from the variants model into the editable sizes rows —
+    // sizes is the display model, variants the enforcement model, and the owner
+    // edits one row per size regardless of which the product carries.
+    const seed = product
+      ? {
+          ...product,
+          sizes: (product.sizes?.length ? product.sizes : deriveSizesFromVariants(product)).map((size: any) => {
+            const variant = (product.variants || []).find(
+              (v: any) => (v.size || '').trim().toLowerCase() === (size.name || '').trim().toLowerCase()
+            );
+            return { ...size, stock: variant ? String(variant.stockQuantity ?? '') : (size as any).stock ?? '' };
+          }),
+        }
+      : product;
     setFormData(
-      product || {
+      seed || {
         _id: '',
         name: '',
         description: '',
@@ -388,6 +420,20 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
       return;
     }
 
+    // Per-size stock is all-or-none: partial tracking would silently exempt the
+    // blank sizes from enforcement — refuse with exact guidance instead.
+    const sizeRows = (formData.sizes || []).filter((s) => s.name);
+    const withStock = sizeRows.filter((s) => (s as any).stock !== undefined && String((s as any).stock).trim() !== '');
+    if (withStock.length > 0 && withStock.length < sizeRows.length) {
+      const missing = sizeRows.filter((s) => !withStock.includes(s)).map((s) => s.name).join(', ');
+      toast.error(`Stock is tracked per size — add a stock value for: ${missing} (or clear them all to use shared inventory)`);
+      return;
+    }
+    if (withStock.some((s) => Number((s as any).stock) < 0 || !Number.isFinite(Number((s as any).stock)))) {
+      toast.error('Size stock must be a non-negative number');
+      return;
+    }
+
     // Clean the data before sending
     const cleanedData = {
       ...formData,
@@ -412,6 +458,24 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
       // Ensure specifications is an object
       specifications: formData.specifications || {},
     };
+
+    // Per-size stock rows compose the variants enforcement model — the write path
+    // the variants feature never had. The server preserves reservation state per
+    // size regardless of what is sent here, so stock edits can never wipe
+    // UPI-pending reservations.
+    if (withStock.length > 0) {
+      (cleanedData as any).hasVariants = true;
+      (cleanedData as any).variants = sizeRows.map((s) => {
+        const qty = Math.max(0, Math.floor(Number((s as any).stock)));
+        return {
+          size: s.name,
+          price: Number(s.price) || Number(formData.price) || 0,
+          stockQuantity: qty,
+          inStock: qty > 0,
+          isActive: true,
+        };
+      });
+    }
 
     // Remove virtual fields that shouldn't be sent to API
     const { discountPercentage: _dp, onSale: _os, id: _id2, __v: _v, createdAt: _ca, updatedAt: _ua, ...dataToSend } = cleanedData as Product & Record<string, unknown>;
@@ -803,6 +867,18 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                             className="h-9"
                           />
                         </div>
+                        <div className="w-28">
+                          <Label className="text-xs text-gray-400 mb-1 block">Stock</Label>
+                          <Input
+                            type="number"
+                            min="0"
+                            placeholder="—"
+                            title="Units available for this size. Fill to enable per-size inventory enforcement; leave blank only if no size tracks stock."
+                            value={(size as any).stock ?? ''}
+                            onChange={(e) => handleSizeChange(index, 'stock', e.target.value)}
+                            className="h-9"
+                          />
+                        </div>
                         <Button
                           type="button"
                           onClick={() => removeSize(index)}
@@ -817,6 +893,9 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                     ))}
                     {(formData.sizes || []).length === 0 && (
                       <p className="text-sm text-gray-400 text-center py-4">No sizes added. Product will use the base price.</p>
+                    )}
+                    {(formData.sizes || []).length > 0 && (
+                      <p className="text-xs text-gray-400 pt-1">Fill Stock to enforce inventory per size (all sizes need a value then). Blank stock keeps the single shared inventory count.</p>
                     )}
                   </div>
                 </div>
