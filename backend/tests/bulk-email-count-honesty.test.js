@@ -30,4 +30,11 @@ if (analyticsDistincts > 0) {
     'analyticsService distinct-user queries must exclude null guests'
   );
 }
+// counts must count resolvable customer documents, not order-history ids —
+// staff and deleted/anonymized accounts persist in orders forever
+assert.ok(src.includes('audienceCount'), 'audienceCount resolver missing');
+assert.ok(src.includes("count: await audienceCount(recentOrders)"), 'recent count not resolver-based');
+assert.ok(!src.includes('count: recentOrders.length'), 'raw distinct-length count regression');
+assert.ok(src.includes("role: { $ne: 'admin' }"), 'staff exclusion missing');
+
 console.log(`bulk-email count honesty pin: ${occurrences} queries, ${withNullGuard} null exclusions, suppression-aware shared audience; analytics conversion metric guarded`);

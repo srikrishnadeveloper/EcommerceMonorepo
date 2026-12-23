@@ -173,7 +173,7 @@ exports.getTemplates = async (req, res) => {
 // Get recipient groups/segments
 exports.getRecipientGroups = async (req, res) => {
   try {
-    const totalUsers = await User.countDocuments();
+    const totalUsers = await User.countDocuments({ role: { $ne: 'admin' } });
     
     // Get recent active users (made order in last 30 days)
     const thirtyDaysAgo = new Date();
@@ -186,31 +186,36 @@ exports.getRecipientGroups = async (req, res) => {
     // Users whose lifetime non-cancelled order value crosses the threshold —
     // same shared definition the send path uses.
     const highValueUsers = await highValueUserIds();
+
+    // Counts must count what the send path resolves — actual user documents —
+    // not order-history id lists. Order-distinct ids include staff and
+    // deleted/anonymized accounts forever; neither can receive the campaign.
+    const audienceCount = (ids) => User.countDocuments({ role: { $ne: 'admin' }, _id: { $in: ids } });
     
     const groups = [
       {
         id: 'all',
         name: 'All Customers',
-        description: 'All registered users',
+        description: 'All registered customers (staff excluded)',
         count: totalUsers
       },
       {
         id: 'recent_active',
         name: 'Recently Active',
         description: 'Customers who ordered in the last 30 days',
-        count: recentOrders.length
+        count: await audienceCount(recentOrders)
       },
       {
         id: 'pending_orders',
         name: 'Pending Orders',
         description: 'Customers with pending orders',
-        count: pendingOrderUsers.length
+        count: await audienceCount(pendingOrderUsers)
       },
       {
         id: 'high_value',
         name: 'High-Value Customers',
         description: `Customers whose lifetime order value exceeds ₹${HIGH_VALUE_LIFETIME_THRESHOLD.toLocaleString('en-IN')} (cancelled orders excluded)`,
-        count: highValueUsers.length
+        count: await audienceCount(highValueUsers)
       },
       {
         id: 'newsletter',
@@ -355,7 +360,8 @@ exports.sendBulkEmail = async (req, res) => {
       }
 
       if (recipientGroup !== 'newsletter') {
-        const users = await User.find(userQuery).select('email name');
+        // staff excluded everywhere: the admin's own account is not a marketing recipient
+        const users = await User.find({ role: { $ne: 'admin' }, ...userQuery }).select('email name');
         recipients = users.map(u => ({ email: u.email, name: u.name }));
       }
     }

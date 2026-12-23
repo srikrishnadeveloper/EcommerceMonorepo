@@ -242,8 +242,11 @@ class AnalyticsService {
   // Customer analytics
   static async getCustomerMetrics(startDate, endDate) {
     // New customers in period
+    // role-filtered: an admin account created in the window is staff, not a
+    // new customer — same convention customerController already documents.
     const newCustomers = await User.countDocuments({
-      createdAt: { $gte: startDate, $lte: endDate }
+      createdAt: { $gte: startDate, $lte: endDate },
+      role: { $ne: 'admin' }
     });
 
     // Returning customers (customers who made orders in this period but registered before)
@@ -411,7 +414,8 @@ class AnalyticsService {
     // For now, we'll calculate based on available data
     
     const totalUsers = await User.countDocuments({
-      createdAt: { $lte: endDate }
+      createdAt: { $lte: endDate },
+      role: { $ne: 'admin' }
     });
 
     // null excluded: guest orders carry user:null, and distinct() includes it
