@@ -556,7 +556,7 @@ const BulkEmailSender: React.FC = () => {
               </Button>
               <Button
                 onClick={handleConfirmSend}
-                className="bg-blue-700 hover:bg-blue-800"
+                className="text-white bg-blue-700 hover:bg-blue-800"
               >
                 Send Email
               </Button>

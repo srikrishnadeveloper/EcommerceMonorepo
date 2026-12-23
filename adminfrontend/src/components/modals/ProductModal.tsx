@@ -1018,7 +1018,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
             <Button type="button" variant="outline" onClick={onClose} className="px-6">
               Cancel
             </Button>
-            <Button type="submit" disabled={activeTab === 'json' && !!jsonError} className="px-6 bg-blue-700 hover:bg-blue-800">
+            <Button type="submit" disabled={activeTab === 'json' && !!jsonError} className="px-6 text-white bg-blue-700 hover:bg-blue-800">
               {product ? 'Update Product' : 'Create Product'}
             </Button>
           </div>
@@ -1073,7 +1073,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                 type="button"
                 onClick={handleAddSpecificationSubmit}
                 disabled={!newSpecKey.trim()}
-                className="bg-blue-700 hover:bg-blue-800"
+                className="text-white bg-blue-700 hover:bg-blue-800"
               >
                 Add
               </Button>
