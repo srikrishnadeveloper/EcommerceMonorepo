@@ -37,6 +37,7 @@ const OrderManagement = React.lazy(() => import('../pages/OrderManagement'));
 const Analytics = React.lazy(() => import('../pages/Analytics'));
 const BulkEmailSender = React.lazy(() => import('../pages/BulkEmailSender'));
 const NewsletterSubscribers = React.lazy(() => import('../pages/NewsletterSubscribers'));
+const ContactInquiries = React.lazy(() => import('../pages/ContactInquiries'));
 const ExportReports = React.lazy(() => import('../pages/ExportReports'));
 const CouponManagement = React.lazy(() => import('../pages/CouponManagement'));
 const ReviewManagement = React.lazy(() => import('../pages/ReviewManagement'));
@@ -497,6 +498,13 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
               Subscribers
             </button>
             <button
+              onClick={() => setCurrentSection('inquiries')}
+              className={`${currentSection === 'inquiries' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'} group flex items-center px-3 py-2 text-sm font-medium rounded-md w-full text-left`}
+            >
+              <Mail className="text-muted-foreground group-hover:text-foreground mr-3 h-5 w-5" />
+              Inquiries
+            </button>
+            <button
               onClick={() => setCurrentSection('coupons')}
               className={`${currentSection === 'coupons' ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground hover:bg-muted'} group flex items-center px-3 py-2 text-sm font-medium rounded-md w-full text-left`}
             >
@@ -848,6 +856,7 @@ const Dashboard: React.FC<DashboardProps> = ({ onLogout }) => {
 
           {currentSection === 'bulk-email' && <BulkEmailSender />}
           {currentSection === 'newsletter' && <NewsletterSubscribers />}
+          {currentSection === 'inquiries' && <ContactInquiries />}
 
           {currentSection === 'coupons' && <CouponManagement />}
           {currentSection === 'reviews' && <ReviewManagement />}
