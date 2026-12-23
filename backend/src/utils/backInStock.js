@@ -14,10 +14,17 @@ async function notifyBackInStock(product, options = {}) {
   const deliverEmail = options.sendEmail || sendEmail;
   try {
     if (!product?._id || !product.trackInventory) return;
-    const available = typeof product.getAvailableQuantity === 'function'
-      ? product.getAvailableQuantity()
-      : Math.max(0, (product.stockQuantity || 0) - (product.reservedQuantity || 0));
-    if (available <= 0 || !product.inStock) return;
+    // Availability must mirror the purchase gate exactly. The previous gate
+    // read getAvailableQuantity() — top-level stock only — which is
+    // meaningless for variant products (their top-level quantity is
+    // vestigial): a variant restock scanned as zero availability and the
+    // notification silently never fired, the exact defect class the
+    // subscription exists to prevent.
+    const deriveInStock = require('../models/Product').deriveInStock;
+    const available = typeof deriveInStock === 'function'
+      ? deriveInStock(product)
+      : product.inStock;
+    if (!available || !product.inStock) return;
 
     // Pre-flight: without SMTP credentials every send is a guaranteed no-op,
     // so consuming the subscriptions would permanently burn them — customers

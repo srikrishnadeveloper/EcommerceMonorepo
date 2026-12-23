@@ -292,6 +292,11 @@ productSchema.pre('save', function() {
   this.inStock = deriveInStock(this);
 });
 
+// Exported so inventory-adjacent services (restock notifications, admin
+// triggers) evaluate availability with the exact same semantics as the
+// purchase gate instead of re-implementing (badly) a variant-blind copy.
+productSchema.statics.deriveInStock = deriveInStock;
+
 productSchema.statics.generateUniqueProductSlug = function(id, name) {
   return generateUniqueProductSlug(this, id, name);
 };

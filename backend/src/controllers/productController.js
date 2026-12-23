@@ -810,11 +810,20 @@ const updateProduct = async (req, res) => {
     // available again — fire pending restock signups when available stock
     // moved from zero to positive. Fire-and-forget: notification must never
     // fail the product update itself.
-    if (product && updateData.stockQuantity !== undefined) {
-      const wasAvailable = existingProduct.inStock && typeof existingProduct.getAvailableQuantity === 'function'
-        ? existingProduct.getAvailableQuantity() > 0
+    // Fire when availability transitioned false→true on ANY inventory-carrying
+    // update. The previous gate keyed on top-level stockQuantity being present
+    // in the payload — but variant products are restocked by editing the
+    // variants array, so admin variant restocks never even evaluated the
+    // trigger and their subscribers were never notified.
+    if (product && (updateData.stockQuantity !== undefined || Array.isArray(updateData.variants))) {
+      const derive = require('../models/Product').deriveInStock;
+      const wasAvailable = existingProduct.inStock && typeof derive === 'function'
+        ? derive(existingProduct)
         : false;
-      if (!wasAvailable) {
+      const isAvailable = product.inStock && typeof derive === 'function'
+        ? derive(product)
+        : false;
+      if (!wasAvailable && isAvailable) {
         const { notifyBackInStock } = require('../utils/backInStock');
         notifyBackInStock(product).catch(() => {});
       }
