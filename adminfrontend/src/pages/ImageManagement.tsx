@@ -415,6 +415,8 @@ const ImageManagement: React.FC = () => {
               {/* Selection Checkbox */}
               <button
                 onClick={() => toggleImageSelection(image.path)}
+                aria-label={selectedImages.has(image.path) ? `Deselect ${image.name}` : `Select ${image.name}`}
+                aria-pressed={selectedImages.has(image.path)}
                 className={`absolute top-2 left-2 z-10 w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${
                   selectedImages.has(image.path)
                     ? 'bg-blue-500 border-blue-500 text-white'
@@ -462,6 +464,7 @@ const ImageManagement: React.FC = () => {
                   onClick={() => copyToClipboard(image.path)}
                   className="p-1.5 bg-white/90 rounded-lg shadow hover:bg-white transition-colors"
                   title="Copy path"
+                  aria-label={`Copy path for ${image.name}`}
                 >
                   <Copy className="h-4 w-4 text-gray-600" />
                 </button>
@@ -469,6 +472,7 @@ const ImageManagement: React.FC = () => {
                   onClick={() => handleDeleteImage(image.path)}
                   className="p-1.5 bg-white/90 rounded-lg shadow hover:bg-red-50 transition-colors"
                   title="Delete image"
+                  aria-label={`Delete ${image.name}`}
                 >
                   <Trash2 className="h-4 w-4 text-red-500" />
                 </button>
@@ -491,6 +495,7 @@ const ImageManagement: React.FC = () => {
             <button
               onClick={() => setPreviewImage(null)}
               className="absolute top-4 right-4 z-10 p-2 bg-black/50 rounded-full text-white hover:bg-black/70 transition-colors"
+              aria-label="Close image preview"
             >
               <X className="h-5 w-5" />
             </button>

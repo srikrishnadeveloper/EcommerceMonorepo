@@ -117,6 +117,14 @@ test('product management renders the seeded catalog with exact data', async ({ p
     await nav.click();
     await page.waitForTimeout(2500);
   }
+  // Residue-immune product location: the shared harness database accumulates
+  // probe products across lanes, so the fixture may not appear on page 1.
+  // The search box is the operator's own tool — use it.
+  const search = page.locator('input[placeholder*="Search products"]');
+  if (await search.count()) {
+    await search.fill('Almond Flour');
+    await page.waitForTimeout(1800);
+  }
   const body = await page.textContent('body');
   // the harness seeds Almond Flour at ₹449 — the operator's product list
   // must render real catalog rows, not an empty shell or error state
@@ -131,6 +139,14 @@ test('product edit modal opens populated with real product data', async ({ page 
   if (await nav.count()) {
     await nav.click();
     await page.waitForTimeout(2500);
+  }
+  // Residue-immune product location: the shared harness database accumulates
+  // probe products across lanes, so the fixture may not appear on page 1.
+  // The search box is the operator's own tool — use it.
+  const search = page.locator('input[placeholder*="Search products"]');
+  if (await search.count()) {
+    await search.fill('Almond Flour');
+    await page.waitForTimeout(1800);
   }
   // open the edit modal for the seeded product row
   const row = page.locator('tr, [class*="card"], [class*="row"]').filter({ hasText: 'Almond Flour' }).first();
@@ -151,6 +167,14 @@ test('product edit save round-trips exact values through the real UI', async ({ 
   if (await nav.count()) {
     await nav.click();
     await page.waitForTimeout(2500);
+  }
+  // Residue-immune product location: the shared harness database accumulates
+  // probe products across lanes, so the fixture may not appear on page 1.
+  // The search box is the operator's own tool — use it.
+  const search = page.locator('input[placeholder*="Search products"]');
+  if (await search.count()) {
+    await search.fill('Almond Flour');
+    await page.waitForTimeout(1800);
   }
   // open edit modal for the seeded product
   const row = page.locator('tr, [class*="card"], [class*="row"]').filter({ hasText: 'Almond Flour' }).first();

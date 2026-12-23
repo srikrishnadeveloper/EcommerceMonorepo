@@ -85,6 +85,12 @@ test('product edit modal open state has zero serious/critical violations', async
   await page.waitForTimeout(3500);
   await page.getByRole('button', { name: /^Products$/i }).first().click();
   await page.waitForTimeout(2500);
+  // Residue-immune location — see admin-core.spec.ts
+  const search = page.locator('input[placeholder*="Search products"]');
+  if (await search.count()) {
+    await search.fill('Almond Flour');
+    await page.waitForTimeout(1800);
+  }
   const row = page.locator('tr, [class*="card"], [class*="row"]').filter({ hasText: 'Almond Flour' }).first();
   await row.locator('button').filter({ hasText: /edit/i }).first().click();
   await page.waitForTimeout(2000);
