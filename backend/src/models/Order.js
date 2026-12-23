@@ -259,8 +259,12 @@ const orderSchema = new mongoose.Schema(
       resolvedAt: Date,
       resolution: {
         type: String,
-        enum: ['pending_refund_or_manual_fulfillment', 'refunded', 'manually_fulfilled'],
-        default: 'pending_refund_or_manual_fulfillment'
+        enum: ['pending_refund_or_manual_fulfillment', 'refunded', 'manually_fulfilled']
+        // No default — same materialization trap as cancellation.refundStatus:
+        // the default wrote 'pending refund or manual fulfillment' onto orders
+        // with required:false that need no reconciliation at all (104 of 115
+        // orders in real data). The reconciliation write paths set the value
+        // explicitly when a real race is detected.
       }
     },
     // Convenience fields for quick refund queries
@@ -365,8 +369,12 @@ const orderSchema = new mongoose.Schema(
       requestedAt: Date,
       status: {
         type: String,
-        enum: ['pending', 'approved', 'rejected', 'completed'],
-        default: 'pending'
+        enum: ['pending', 'approved', 'rejected', 'completed']
+        // No default: mongoose materializes subdocument defaults onto every
+        // new order, so a 'pending' default wrote a fake awaiting-decision
+        // return onto orders that never requested one (110 of 115 orders in
+        // real data). The request write path sets 'pending' explicitly, which
+        // is the only time a return decision exists.
       },
       adminResponse: String,
       respondedAt: Date,
