@@ -272,10 +272,22 @@ class CartService {
       }
     }
 
+    // Cross-tab race closure: re-read the cart AFTER every await, immediately
+    // before the synchronous decide-mutate-write block. Within one tab the
+    // block below has no awaits, so no other tab's write can be obliterated
+    // by a stale snapshot — two shoppers' tabs adding different items no
+    // longer silently lose one of them (the classic multi-tab browse pattern).
+    const freshItems = readCart();
+    items.length = 0;
+    items.push(...freshItems);
+    const freshExisting = items.find(
+      (it) => String(it.productId) === pid && it.selectedColor === selectedColor && it.selectedSize === selectedSize
+    );
+
     const currentTotal = buildCartResponse(items).data.subtotal;
     const addedCost = itemPrice * quantity;
     // Allow updating existing item quantity only if it was already in cart
-    if (!existing && currentTotal + addedCost > 2000) {
+    if (!freshExisting && currentTotal + addedCost > 2000) {
       const remaining = Math.max(0, 2000 - currentTotal);
       try {
         window.dispatchEvent(new CustomEvent('cart:limit-exceeded', {
@@ -287,11 +299,11 @@ class CartService {
       return null;
     }
 
-    if (existing) {
+    if (freshExisting) {
       if (Number.isFinite(Number(productData?.price)) && Number(productData.price) > 0) {
-        existing.price = Number(productData.price);
+        freshExisting.price = Number(productData.price);
       }
-      existing.quantity += quantity;
+      freshExisting.quantity += quantity;
     } else {
       // We need product info - if productData provided use it, otherwise fetch from API
       let name = productData?.name || '';
