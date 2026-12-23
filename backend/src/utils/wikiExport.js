@@ -66,6 +66,25 @@ function buildBusinessDigestMarkdown(stats) {
     `| Coupon redemptions | ${stats.couponRedemptions} |`,
   ];
 
+  // Store reliability: distinct crash signatures, exact by construction.
+  // Rendered only when the telemetry exists — a clean day needs no section,
+  // and exports predating the field render nothing rather than a fake zero.
+  if (typeof stats.crashGroupsActive === 'number') {
+    lines.push(
+      '',
+      '## Store Reliability',
+      '',
+      '| Signal | Count |',
+      '|--------|-------|',
+      `| Distinct client-crash signatures active | ${stats.crashGroupsActive} |`,
+      `| New crash signatures first seen | ${stats.crashGroupsNew} |`,
+      '',
+      stats.crashGroupsNew > 0
+        ? '> New crash signatures mean customers hit errors the store has not seen before — investigate the admin console\'s Crash Reports section.'
+        : '> Zero new crash signatures — no novel customer-facing errors this day.',
+    );
+  }
+
   const statuses = Object.entries(stats.statusBreakdown || {}).sort((a, b) => b[1] - a[1]);
   if (statuses.length) {
     lines.push('', '## Order Status Breakdown', '', '| Status | Orders |', '|--------|--------|');

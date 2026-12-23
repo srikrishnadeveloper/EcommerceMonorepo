@@ -18,9 +18,15 @@ function dateRangeFor(dateParam) {
 
 async function gatherDailyStats(start, end) {
   const createdWindow = { createdAt: { $gte: start, $lt: end } };
-  const [orders, newCustomers] = await Promise.all([
+  const [orders, newCustomers, crashGroupsActive, crashGroupsNew] = await Promise.all([
     Order.find(createdWindow).select('total status paymentStatus couponCode items').lean(),
     User.countDocuments(createdWindow),
+    // Store reliability signals: crash groups ACTIVE that day (lastSeenAt in
+    // window) vs FIRST seen that day. Occurrence counts are cumulative across
+    // days, so per-day occurrence attribution would be dishonest — distinct
+    // signatures are exact.
+    require('../models/ClientError').countDocuments({ lastSeenAt: { $gte: start, $lt: end } }),
+    require('../models/ClientError').countDocuments({ firstSeenAt: { $gte: start, $lt: end } }),
   ]);
 
   const revenueOrders = orders.filter((order) => order.status !== 'cancelled');
@@ -56,6 +62,8 @@ async function gatherDailyStats(start, end) {
     averageOrderValue: revenueOrders.length ? revenue / revenueOrders.length : 0,
     newCustomers,
     couponRedemptions: revenueOrders.filter((order) => order.couponCode).length,
+    crashGroupsActive,
+    crashGroupsNew,
     statusBreakdown,
     topProducts,
   };
