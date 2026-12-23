@@ -232,7 +232,24 @@ const upsertSiteConfig = async (req, res) => {
     
     const configKey = key.toLowerCase();
     // Allow 'all' consolidated key and legacy keys
-    
+
+    // Write-time validation: a malformed config shape must never silently
+    // enter the store — historically /validate was a manual-only tool while
+    // upsert accepted anything, so wrong-key or mistyped writes corrupted
+    // storefront rendering invisibly. Per-key writes are validated in their
+    // section wrapper (the validator's consolidated shape); unknown sections
+    // produce no errors by construction, so validation is strict exactly
+    // where semantics exist and permissive elsewhere.
+    const validationSubject = configKey === 'all' ? config : { [configKey]: config };
+    const { errors: shapeErrors } = validateConfigPayload(validationSubject);
+    if (shapeErrors.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Configuration rejected: ${shapeErrors.join('; ')}`,
+        errors: shapeErrors
+      });
+    }
+
     const updatedConfig = await SiteConfig.findOneAndUpdate(
       { key: configKey },
       { key: configKey, config, version: version || 1, isActive: true },
@@ -444,6 +461,71 @@ const createBackupInternal = async () => {
   return null;
 };
 
+// Pure validation core shared by the manual validate endpoint AND the upsert
+// write path. Extracted 2026-12-23: the validator historically ran only when an
+// operator manually invoked /validate — the write path accepted arbitrary
+// shapes, so a malformed write (wrong key names, mistyped values) silently
+// entered the config and broke storefront rendering. Returns { errors, warnings }.
+const validateConfigPayload = (config) => {
+  const errors = [];
+  const warnings = [];
+
+  // Validate branding section
+  if (config.branding) {
+    if (config.branding.colors) {
+      const colorFields = ['primary', 'secondary', 'accent', 'neutral'];
+      colorFields.forEach(field => {
+        if (config.branding.colors[field] && !isValidHexColor(config.branding.colors[field])) {
+          errors.push(`Invalid hex color for branding.colors.${field}: ${config.branding.colors[field]}`);
+        }
+      });
+    }
+
+    if (config.branding.logo) {
+      if (!config.branding.logo.light || !config.branding.logo.dark) {
+        warnings.push('Both light and dark logo variants should be provided');
+      }
+    }
+  }
+
+  // Validate navigation section
+  if (config.navigation) {
+    if (config.navigation.mainMenu && Array.isArray(config.navigation.mainMenu)) {
+      config.navigation.mainMenu.forEach((item, index) => {
+        if (!item.name || !item.link) {
+          errors.push(`Navigation menu item ${index + 1} must have both name and link`);
+        }
+      });
+    }
+  }
+
+  // Validate hero section
+  if (config.hero && config.hero.slides) {
+    if (!Array.isArray(config.hero.slides) || config.hero.slides.length === 0) {
+      warnings.push('Hero section should have at least one slide');
+    } else {
+      config.hero.slides.forEach((slide, index) => {
+        if (!slide.heading || !slide.subheading || !slide.image) {
+          errors.push(`Hero slide ${index + 1} must have heading, subheading, and image`);
+        }
+      });
+    }
+  }
+
+  // Validate announcement bar
+  if (config.announcementbar) {
+    if (config.announcementbar.backgroundColor && !isValidHexColor(config.announcementbar.backgroundColor)) {
+      errors.push(`Invalid hex color for announcement bar background: ${config.announcementbar.backgroundColor}`);
+    }
+    if (config.announcementbar.textColor && !isValidHexColor(config.announcementbar.textColor)) {
+      errors.push(`Invalid hex color for announcement bar text: ${config.announcementbar.textColor}`);
+    }
+  }
+
+
+  return { errors, warnings };
+};
+
 // @desc    Validate site configuration data
 // @route   POST /api/siteconfig/validate
 // @access  Private (Admin only)
@@ -458,60 +540,7 @@ const validateSiteConfig = async (req, res) => {
       });
     }
 
-    const errors = [];
-    const warnings = [];
-
-    // Validate branding section
-    if (config.branding) {
-      if (config.branding.colors) {
-        const colorFields = ['primary', 'secondary', 'accent', 'neutral'];
-        colorFields.forEach(field => {
-          if (config.branding.colors[field] && !isValidHexColor(config.branding.colors[field])) {
-            errors.push(`Invalid hex color for branding.colors.${field}: ${config.branding.colors[field]}`);
-          }
-        });
-      }
-
-      if (config.branding.logo) {
-        if (!config.branding.logo.light || !config.branding.logo.dark) {
-          warnings.push('Both light and dark logo variants should be provided');
-        }
-      }
-    }
-
-    // Validate navigation section
-    if (config.navigation) {
-      if (config.navigation.mainMenu && Array.isArray(config.navigation.mainMenu)) {
-        config.navigation.mainMenu.forEach((item, index) => {
-          if (!item.name || !item.link) {
-            errors.push(`Navigation menu item ${index + 1} must have both name and link`);
-          }
-        });
-      }
-    }
-
-    // Validate hero section
-    if (config.hero && config.hero.slides) {
-      if (!Array.isArray(config.hero.slides) || config.hero.slides.length === 0) {
-        warnings.push('Hero section should have at least one slide');
-      } else {
-        config.hero.slides.forEach((slide, index) => {
-          if (!slide.heading || !slide.subheading || !slide.image) {
-            errors.push(`Hero slide ${index + 1} must have heading, subheading, and image`);
-          }
-        });
-      }
-    }
-
-    // Validate announcement bar
-    if (config.announcementbar) {
-      if (config.announcementbar.backgroundColor && !isValidHexColor(config.announcementbar.backgroundColor)) {
-        errors.push(`Invalid hex color for announcement bar background: ${config.announcementbar.backgroundColor}`);
-      }
-      if (config.announcementbar.textColor && !isValidHexColor(config.announcementbar.textColor)) {
-        errors.push(`Invalid hex color for announcement bar text: ${config.announcementbar.textColor}`);
-      }
-    }
+    const { errors, warnings } = validateConfigPayload(config);
 
     const isValid = errors.length === 0;
 
