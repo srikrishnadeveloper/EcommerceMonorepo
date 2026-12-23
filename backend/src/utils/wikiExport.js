@@ -69,6 +69,17 @@ function buildBusinessDigestMarkdown(stats) {
   // Store reliability: distinct crash signatures, exact by construction.
   // Rendered only when the telemetry exists — a clean day needs no section,
   // and exports predating the field render nothing rather than a fake zero.
+  if (typeof stats.pendingVerificationCount === 'number' && stats.pendingVerificationCount > 0) {
+    lines.push(
+      '',
+      '## Action Required',
+      '',
+      `${stats.pendingVerificationCount} UPI ${stats.pendingVerificationCount === 1 ? 'payment is' : 'payments are'} awaiting verification`
+        + ` (₹${stats.pendingVerificationValue.toFixed(2)} in claimed transfers). `
+        + 'Customers are waiting for their orders to be confirmed — verify or reject these in the admin console.',
+    );
+  }
+
   if (stats.inventory && typeof stats.inventory.lowStockCount === 'number') {
     const inv = stats.inventory;
     lines.push(

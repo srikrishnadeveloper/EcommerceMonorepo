@@ -33,6 +33,14 @@ async function gatherDailyStats(start, end) {
   // admin analytics endpoint — the two can never drift apart.
   const { computeInventoryHealth } = require('../utils/inventoryHealth');
   const inventory = await computeInventoryHealth(require('../models/Product'));
+  // The owner's action queue: UPI payments customers have claimed (UTR
+  // submitted) that nobody has verified yet. NOT window-scoped — these
+  // accumulate across days until verified or rejected, so the digest reports
+  // the full outstanding queue regardless of when each order was placed.
+  const verificationQueue = await Order.find({
+    'paymentInfo.status': 'pending_verification',
+    status: { $ne: 'cancelled' },
+  }).select('total').lean();
 
   const revenueOrders = orders.filter((order) => order.status !== 'cancelled');
   const revenue = revenueOrders.reduce((sum, order) => sum + (order.total || 0), 0);
@@ -70,6 +78,8 @@ async function gatherDailyStats(start, end) {
     crashGroupsActive,
     crashGroupsNew,
     inventory,
+    pendingVerificationCount: verificationQueue.length,
+    pendingVerificationValue: verificationQueue.reduce((sum, order) => sum + (order.total || 0), 0),
     statusBreakdown,
     topProducts,
   };
