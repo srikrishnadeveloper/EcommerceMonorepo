@@ -22,7 +22,11 @@ const AnnouncementBar: React.FC = () => {
   );
 
   const announcements = useMemo(() => {
-    if (announcementData?.announcements && announcementData.announcements.length > 0) {
+    // Presence check, not length: an owner who removes every announcement in
+    // the admin console saves an EMPTY array — treating that as "fall back to
+    // defaults" resurrects marketing copy the owner deliberately cleared, the
+    // exact opposite of their intent. Defaults are for a missing key only.
+    if (Array.isArray(announcementData?.announcements)) {
       return announcementData.announcements.filter((a: string) => a && a.trim().length > 0);
     }
     return [
