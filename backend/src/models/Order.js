@@ -183,7 +183,15 @@ const orderSchema = new mongoose.Schema(
       },
       performedBy: {
         type: String,
-        required: true
+        required: true,
+        // Legacy-tolerant default: any order written outside the validated
+        // paths (data migrations, manual edits) may carry timeline entries
+        // with no actor. Without this default the entry makes EVERY future
+        // save of the order fail validation — customer returns, admin status
+        // updates, payment verification all 500 on exactly those orders.
+        // Hydration fills the gap, so the first touch self-heals the data;
+        // 'system' is the truthful attribution for an unrecorded actor.
+        default: 'system'
       },
       oldValue: String,
       newValue: String,
