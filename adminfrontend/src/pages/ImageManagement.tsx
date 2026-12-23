@@ -143,18 +143,31 @@ const ImageManagement: React.FC = () => {
     handleFileUpload(e.dataTransfer.files);
   };
 
+  const deleteImageRequest = async (relativePath: string, force = false) => {
+    const response = await authFetch(`/images/${encodeURIComponent(relativePath)}${force ? '?force=true' : ''}`, {
+      method: 'DELETE',
+    });
+    return response.json();
+  };
+
   const handleDeleteImage = async (imagePath: string) => {
     // Extract the relative path after /images/
     // imagePath is like "/images/filename.png" or "/images/subdir/filename.png"
     const relativePath = imagePath.replace(/^\/images\//, '');
     if (!relativePath) return;
 
-    try {
-      const response = await authFetch(`/images/${encodeURIComponent(relativePath)}`, {
-        method: 'DELETE',
-      });
+    if (!window.confirm('Permanently delete this image? This cannot be undone.')) return;
 
-      const data = await response.json();
+    try {
+      let data = await deleteImageRequest(relativePath);
+
+      // In-use images come back 409 with usage detail — surface it and let the
+      // admin make an informed decision rather than orphaning live products.
+      if (!data.success && data.inUse) {
+        const proceed = window.confirm(`${data.message}\n\nDelete anyway?`);
+        if (!proceed) return;
+        data = await deleteImageRequest(relativePath, true);
+      }
 
       if (data.success) {
         toast.success('Image deleted');

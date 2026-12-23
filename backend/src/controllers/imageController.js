@@ -179,7 +179,32 @@ const deleteImage = async (req, res) => {
     }
     
     const decodedFilename = decodeURIComponent(filename);
-    
+
+    // Orphan protection: products reference images by bare filename. Deleting
+    // a referenced image leaves live products rendering a broken frame — and
+    // because responses cache immutably for 30 days, even fixing the reference
+    // afterwards can't reach browsers that already cached it (verified live
+    // 2026-12-23). Refuse with usage detail unless the caller explicitly
+    // forces, so the admin makes an informed decision instead of a blind one.
+    const force = req.query.force === 'true';
+    const Product = require('../models/Product');
+    const referencing = await Product.find({
+      $or: [
+        { images: decodedFilename },
+        { images: `/api/images/${decodedFilename}` },
+        { 'colors.images': decodedFilename },
+        { 'colors.images': `/api/images/${decodedFilename}` },
+      ],
+    }).select('name').limit(10).lean();
+    if (referencing.length > 0 && !force) {
+      return res.status(409).json({
+        success: false,
+        inUse: true,
+        usedBy: referencing.map((p) => p.name),
+        message: `This image is used by ${referencing.length} product${referencing.length === 1 ? '' : 's'} (${referencing.map((p) => p.name).slice(0, 3).join(', ')}${referencing.length > 3 ? ', …' : ''}). Deleting it leaves broken image frames on live products. Remove it from those products first, or delete anyway.`
+      });
+    }
+
     // Delete from MongoDB Atlas
     const result = await Image.deleteOne({ name: decodedFilename });
 
