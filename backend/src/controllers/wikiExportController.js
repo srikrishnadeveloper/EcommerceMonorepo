@@ -28,6 +28,11 @@ async function gatherDailyStats(start, end) {
     require('../models/ClientError').countDocuments({ lastSeenAt: { $gte: start, $lt: end } }),
     require('../models/ClientError').countDocuments({ firstSeenAt: { $gte: start, $lt: end } }),
   ]);
+  // Inventory health: the owner should learn about sellout risk in the daily
+  // digest, not by discovering dead listings. Same shared computation as the
+  // admin analytics endpoint — the two can never drift apart.
+  const { computeInventoryHealth } = require('../utils/inventoryHealth');
+  const inventory = await computeInventoryHealth(require('../models/Product'));
 
   const revenueOrders = orders.filter((order) => order.status !== 'cancelled');
   const revenue = revenueOrders.reduce((sum, order) => sum + (order.total || 0), 0);
@@ -64,6 +69,7 @@ async function gatherDailyStats(start, end) {
     couponRedemptions: revenueOrders.filter((order) => order.couponCode).length,
     crashGroupsActive,
     crashGroupsNew,
+    inventory,
     statusBreakdown,
     topProducts,
   };

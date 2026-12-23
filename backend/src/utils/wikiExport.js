@@ -69,6 +69,33 @@ function buildBusinessDigestMarkdown(stats) {
   // Store reliability: distinct crash signatures, exact by construction.
   // Rendered only when the telemetry exists — a clean day needs no section,
   // and exports predating the field render nothing rather than a fake zero.
+  if (stats.inventory && typeof stats.inventory.lowStockCount === 'number') {
+    const inv = stats.inventory;
+    lines.push(
+      '',
+      '## Inventory Health',
+      '',
+      '| Signal | Count |',
+      '|--------|-------|',
+      `| Products low on stock | ${inv.lowStockCount} |`,
+      `| Products out of stock | ${inv.outOfStockCount} |`,
+    );
+    if (inv.outOfStockCount > 0) {
+      const names = (inv.outOfStockNames || []).slice(0, 10);
+      lines.push(
+        '',
+        `Out of stock: ${names.join(', ')}${inv.outOfStockCount > names.length ? ` and ${inv.outOfStockCount - names.length} more` : ''}. `
+          + 'These products show as unavailable on the storefront until restocked.',
+      );
+    } else if (inv.lowStockCount > 0) {
+      const names = (inv.lowStockNames || []).slice(0, 10);
+      lines.push(
+        '',
+        `Running low: ${names.join(', ')}${inv.lowStockCount > names.length ? ` and ${inv.lowStockCount - names.length} more` : ''}.`,
+      );
+    }
+  }
+
   if (typeof stats.crashGroupsActive === 'number') {
     lines.push(
       '',

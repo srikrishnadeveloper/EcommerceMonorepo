@@ -19,10 +19,15 @@ test('product stats emits lowStockCount and outOfStockCount', () => {
 });
 
 test('low stock computation is variant-aware', () => {
+  // The variant-aware semantics live in the shared inventoryHealth module so
+  // the admin endpoint and the wiki digest can never drift apart; pin both
+  // ends: the module implements them and the controller consumes the module.
+  const healthSrc = readFileSync(join(__dirname, '..', 'src', 'utils', 'inventoryHealth.js'), 'utf8');
+  assert.match(healthSrc, /hasVariants/, 'variant products evaluated per-variant');
+  assert.match(healthSrc, /Math\.min/, 'the binding constraint is the lowest variant');
   const statsIdx = src.indexOf('const getProductStats');
   const body = src.slice(statsIdx, statsIdx + 4000);
-  assert.match(body, /hasVariants/, 'variant products evaluated per-variant');
-  assert.match(body, /Math\.min/, 'the binding constraint is the lowest variant');
+  assert.match(body, /computeInventoryHealth/, 'controller consumes the shared computation');
 });
 
 const feSrc = readFileSync(join(__dirname, '..', '..', 'adminfrontend', 'src', 'pages', 'Analytics.tsx'), 'utf8');
