@@ -22,6 +22,7 @@ async function api(path, { method = 'GET', token, body } = {}) {
 }
 
 test('rejected UPI payment is visible as failed on the customer tracking endpoint', async () => {
+  if (!process.env.DATABASE) return; // harness-only behavioral check
   const mongoose = require('mongoose');
   const conn = await mongoose.createConnection(process.env.DATABASE).asPromise();
   const cleanup = { orders: [], products: [] };
