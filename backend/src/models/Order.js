@@ -332,7 +332,14 @@ const orderSchema = new mongoose.Schema(
       refundStatus: {
         type: String,
         enum: ['pending', 'processed', 'failed', 'not_applicable'],
-        default: 'pending'
+        // 'not_applicable', not 'pending': mongoose materializes subdocument
+        // defaults on every new order, so a 'pending' default silently wrote
+        // a refund liability onto never-cancelled unpaid orders — every noise
+        // row in any surface that trusts the flag (33 of 46 'pending' rows in
+        // real data were exactly this artifact). The cancellation write paths
+        // set 'pending' explicitly when a paid order is cancelled, which is
+        // the only time a refund obligation exists.
+        default: 'not_applicable'
       },
       canCancel: {
         type: Boolean,
