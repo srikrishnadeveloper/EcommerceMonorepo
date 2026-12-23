@@ -7,7 +7,7 @@ import cartService from '../services/cartService';
 import wishlistService from '../services/wishlistService';
 
 // Simple fuzzy search function for local product matching
-const fuzzyMatch = (text: string, query: string): number => {
+export const fuzzyMatch = (text: string, query: string): number => {
   const textLower = text.toLowerCase();
   const queryLower = query.toLowerCase();
   
