@@ -296,4 +296,20 @@ class WishlistService {
   }
 }
 
-export default new WishlistService();
+const wishlistServiceSingleton = new WishlistService();
+
+// Cross-tab sync: another tab writing the guest wishlist fires a storage
+// event in this tab — refresh ids and notify subscribers so hearts/badges
+// reflect it live instead of going stale until navigation.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'guestWishlist') {
+      try {
+        wishlistServiceSingleton.refreshIds();
+        wishlistServiceSingleton._notify();
+      } catch { /* best-effort */ }
+    }
+  });
+}
+
+export default wishlistServiceSingleton;

@@ -410,3 +410,14 @@ class CartService {
 }
 
 export default new CartService();
+
+// Cross-tab sync: when another tab writes the cart, the browser fires a
+// storage event in THIS tab — re-emit cart:changed so badges and cart pages
+// refresh live instead of going stale until navigation.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (e.key === 'guestCart') {
+      try { window.dispatchEvent(new Event('cart:changed')); } catch { /* best-effort */ }
+    }
+  });
+}
