@@ -54,6 +54,29 @@ async function highValueUserIds() {
   return rows.map((r) => r._id);
 }
 
+// Newsletter audience shared by the count preview and the send path — one
+// definition so the displayed count can never lie about the audience.
+// Suppression-aware: a one-click-unsubscribed subscriber must not count as
+// emailable even though the send-time enforcement layer would catch them —
+// the count is the owner's audience expectation, and a campaign that "sent
+// to 600" but really reached 540 teaches the owner the numbers are noise.
+// Re-opt-in exception mirrors back-in-stock: a subscription newer than the
+// unsubscribe is fresh consent.
+async function newsletterAudience() {
+  const EmailSuppression = require('../models/EmailSuppression');
+  const subs = await NewsletterSubscription.find({}).select('email createdAt').lean();
+  if (subs.length === 0) return [];
+  const suppressedRows = await EmailSuppression.find({
+    email: { $in: subs.map((s) => s.email) },
+  }).select('email unsubscribedAt').lean();
+  const suppressedAt = new Map(suppressedRows.map((row) => [row.email, row.unsubscribedAt]));
+  return subs.filter((sub) => {
+    const unsubAt = suppressedAt.get(sub.email);
+    if (!unsubAt) return true;
+    return sub.createdAt && new Date(sub.createdAt) > new Date(unsubAt);
+  });
+}
+
 const emailTemplates = {
   promotional: {
     name: 'Promotional',
@@ -193,7 +216,7 @@ exports.getRecipientGroups = async (req, res) => {
         id: 'newsletter',
         name: 'Newsletter Subscribers',
         description: 'Everyone who subscribed in the footer — includes guests, who have no account',
-        count: await NewsletterSubscription.countDocuments()
+        count: (await newsletterAudience()).length
       }
     ];
 
@@ -319,7 +342,7 @@ exports.sendBulkEmail = async (req, res) => {
         case 'newsletter': {
           // Newsletter subscribers are not users — most are guests with no
           // account at all. Resolve straight from the subscription list.
-          const subs = await NewsletterSubscription.find({}).select('email');
+          const subs = await newsletterAudience();
           recipients = subs.map(sub => ({ email: sub.email, name: sub.email.split('@')[0] }));
           break;
         }

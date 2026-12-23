@@ -15,4 +15,9 @@ const occurrences = src.split("Order.distinct('user'").length - 1;
 assert.ok(occurrences >= 4, `expected at least 4 distinct-user queries, found ${occurrences}`);
 const withNullGuard = src.split("user: { $ne: null }").length - 1;
 assert.ok(withNullGuard >= occurrences, `only ${withNullGuard} null exclusions for ${occurrences} distinct-user queries`);
-console.log(`bulk-email count honesty pin: ${occurrences} queries, ${withNullGuard} null exclusions`);
+// newsletter audience must be suppression-aware and shared between count+send
+assert.ok(src.includes('async function newsletterAudience()'), 'shared newsletterAudience helper missing');
+assert.ok(src.includes('count: (await newsletterAudience()).length'), 'count path does not use the shared audience');
+assert.ok(src.includes('const subs = await newsletterAudience();'), 'send path does not use the shared audience');
+assert.ok(src.includes('EmailSuppression'), 'suppression enforcement missing from audience resolution');
+console.log(`bulk-email count honesty pin: ${occurrences} queries, ${withNullGuard} null exclusions, suppression-aware shared audience`);
