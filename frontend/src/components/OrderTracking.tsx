@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, Link } from 'react-router-dom';
+import { useParams, Link, useLocation } from 'react-router-dom';
 import orderService from '../services/orderService';
 import { getGuestOrderToken, storeGuestOrderToken } from '../utils/guestOrder';
 import { handleImageError, getImageUrl } from '../utils/imageUrl';
@@ -59,6 +59,7 @@ interface OrderTrackingData {
 
 const OrderTracking: React.FC = () => {
   const { orderId } = useParams<{ orderId: string }>();
+  const location = useLocation();
   const [trackingData, setTrackingData] = useState<OrderTrackingData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -101,7 +102,13 @@ const OrderTracking: React.FC = () => {
     };
 
     fetchTracking();
-  }, [orderId, reloadKey]);
+    // location.hash is a dependency: clicking a rotated-token email link while
+    // already on this page changes ONLY the hash — without it the effect never
+    // re-fires, the new token is never stored, and the stale stored token wins
+    // permanently. That exactly broke the token-rotation recovery arc: anyone
+    // who ever opened an old link in their browser could never use the new one
+    // (surfaced by the browser-driven guest-token lane, verified both directions).
+  }, [orderId, reloadKey, location.hash]);
 
   // UTR self-service: the post-checkout payment page is reachable only through
   // checkout navigation state, so a customer who pays and closes the tab had no
