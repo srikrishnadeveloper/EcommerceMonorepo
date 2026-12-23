@@ -330,3 +330,27 @@ describe('productData-less quick-add path (listing/search/related call signature
     expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(1);
   });
 });
+
+describe('cross-tab race closure (2026-12-23)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('a concurrent write landing mid-add is not obliterated — the final write merges fresh state', async () => {
+    // The race: tab A reads the cart, awaits the product fetch, then writes.
+    // Tab B writes in between. Pre-fix A wrote its stale snapshot and B's item
+    // vanished. The fetch mock mutates the store mid-flight to simulate tab B.
+    vi.stubGlobal('fetch', vi.fn().mockImplementation(async () => {
+      // Tab B writes a different product while tab A's fetch is in flight.
+      localStorage.setItem('guestCart', JSON.stringify([{ productId: 'p-other', quantity: 1, price: 50, name: 'Other', images: [] }]));
+      return okJson({ success: true, data: { price: 100, name: 'Trail Mix', images: [] } });
+    }));
+    const svc = await importService();
+    const res = await svc.addToCart('p-quick', 1, '', '');
+    expect(res).not.toBeNull();
+    const raw = JSON.parse(localStorage.getItem('guestCart') || '[]');
+    const ids = raw.map((i: any) => i.productId).sort();
+    expect(ids).toEqual(['p-other', 'p-quick']);
+  });
+});
