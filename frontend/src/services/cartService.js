@@ -174,6 +174,23 @@ class CartService {
         next.itemTotal = authoritativePrice * line.quantity;
         dirty = true;
       }
+      if (!unavailableReasons.length && !untracked) {
+        let available = null;
+        if (hasVariants && matchedVariant) {
+          available = Number(matchedVariant.stockQuantity || 0) - Number(matchedVariant.reservedQuantity || 0);
+        } else if (!hasVariants && typeof live.stockQuantity === 'number') {
+          available = Number(live.stockQuantity) - Number(live.reservedQuantity || 0);
+        }
+        if (available !== null && available > 0 && line.quantity > available) {
+          // More units than exist would make the server refuse the entire order at
+          // composition — clamp to live availability; the corrected quantity is
+          // visible in the quantity input, so nothing about this is silent.
+          next.quantity = available;
+          next.itemTotal = (next.product || line.product).price * available;
+          next.quantityClamped = `Only ${available} in stock — quantity adjusted`;
+          dirty = true;
+        }
+      }
       if (unavailableReasons.length) {
         next.unavailable = `Currently ${unavailableReasons.join(' — ')}`;
         dirty = true;

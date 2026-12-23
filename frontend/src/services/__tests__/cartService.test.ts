@@ -256,3 +256,50 @@ describe('variant-aware cart membership (2026-12-24 inCart variant-blindness pin
     expect(await svc.hasCartLine('p1', ' 250g ', 'black')).toBe(true);
   });
 });
+
+describe('cart over-quantity clamping (2026-12-24 order-blocking regression pins)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('PIN: quantity exceeding live stock clamps to availability with a visible notice', async () => {
+    const svc = await importService();
+    await svc.addToCart('p1', 5, '', '250g', { name: 'Trail Mix', price: 299, images: [] });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okJson({ success: true, data: {
+      price: 299, inStock: true, stockQuantity: 0, hasVariants: true,
+      variants: [{ size: '250g', price: 299, stockQuantity: 3, reservedQuantity: 0, inStock: true, isActive: true }],
+    } })));
+    const cart = await svc.getCart();
+    expect(cart.data.items[0].quantity).toBe(3);
+    expect(cart.data.items[0].quantityClamped).toMatch(/Only 3 in stock/);
+    expect(cart.data.items[0].unavailable).toBeUndefined();
+    expect(cart.data.subtotal).toBe(299 * 3);
+  });
+
+  it('PIN: reserved stock reduces what clamping allows', async () => {
+    const svc = await importService();
+    await svc.addToCart('p1', 5, '', '', { name: 'Almonds', price: 100, images: [] });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okJson({ success: true, data: { price: 100, inStock: true, stockQuantity: 4, reservedQuantity: 2 } })));
+    const cart = await svc.getCart();
+    expect(cart.data.items[0].quantity).toBe(2);
+  });
+
+  it('PIN: untracked products are never clamped', async () => {
+    const svc = await importService();
+    await svc.addToCart('p1', 15, '', '', { name: 'Open', price: 100, images: [] });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okJson({ success: true, data: { price: 100, inStock: true, stockQuantity: 3, trackInventory: false } })));
+    const cart = await svc.getCart();
+    expect(cart.data.items[0].quantity).toBe(15);
+    expect(cart.data.items[0].quantityClamped).toBeUndefined();
+  });
+
+  it('PIN: zero-available lines stay unavailable-flagged rather than clamped to zero', async () => {
+    const svc = await importService();
+    await svc.addToCart('p1', 3, '', '', { name: 'Almonds', price: 100, images: [] });
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okJson({ success: true, data: { price: 100, inStock: false, stockQuantity: 0 } })));
+    const cart = await svc.getCart();
+    expect(cart.data.items[0].unavailable).toMatch(/out of stock/);
+    expect(cart.data.items[0].quantity).toBe(3);
+  });
+});
