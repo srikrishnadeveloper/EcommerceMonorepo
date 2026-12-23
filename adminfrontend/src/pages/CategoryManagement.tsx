@@ -23,6 +23,15 @@ const CategoryManagement: React.FC = () => {
   const [productsForCategory, setProductsForCategory] = useState<Product[]>([]);
   const [isLoadingProducts, setIsLoadingProducts] = useState(false);
 
+  // Reassignment flow: the backend refuses to delete a populated category
+  // unless the products are moved first — and supports bulk reassignment via
+  // the reassignTo param. Without surfacing that here, the owner hits
+  // "has N products, reassign first" with no path short of editing every
+  // product by hand.
+  const [reassignPrompt, setReassignPrompt] = useState<{ category: Category; productCount: number } | null>(null);
+  const [reassignTarget, setReassignTarget] = useState('');
+  const [reassignBusy, setReassignBusy] = useState(false);
+
   useEffect(() => {
     fetchCategories();
   }, []);
@@ -152,8 +161,33 @@ const CategoryManagement: React.FC = () => {
       // err.response.data and MUST reach the admin; swallowing it makes a
       // correct backend guard look like a dead button.
       const serverMessage = err?.response?.data?.message;
+      if (err?.response?.data?.requiresReassignment && category) {
+        setReassignPrompt({ category, productCount: err.response.data.productCount || 0 });
+        setReassignTarget('');
+      }
       setError(serverMessage || 'Error deleting category');
       console.error('Error:', err);
+    }
+  };
+
+  const handleReassignAndDelete = async () => {
+    if (!reassignPrompt || !reassignTarget) return;
+    try {
+      setReassignBusy(true);
+      await ensureApiBase();
+      const response = await categoriesAPI.delete(reassignPrompt.category._id, reassignTarget);
+      if (response.success) {
+        toast.success(`Category deleted — ${response.productsReassigned || 0} product(s) moved to the selected category`);
+        setReassignPrompt(null);
+        setError(null);
+        await fetchCategories();
+      } else {
+        setError(response.message || 'Failed to delete category');
+      }
+    } catch (err: any) {
+      setError(err?.response?.data?.message || 'Error deleting category');
+    } finally {
+      setReassignBusy(false);
     }
   };
 
@@ -337,6 +371,52 @@ const CategoryManagement: React.FC = () => {
           >
             ×
           </button>
+        </div>
+      )}
+
+      {reassignPrompt && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-card border border-border rounded-lg shadow-lg max-w-md w-full p-6">
+            <h3 className="text-lg font-semibold mb-2">
+              Move {reassignPrompt.productCount} product{reassignPrompt.productCount === 1 ? '' : 's'} first
+            </h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              &quot;{reassignPrompt.category.name}&quot; still has {reassignPrompt.productCount} product{reassignPrompt.productCount === 1 ? '' : 's'}.
+              Choose where they go — they will be moved immediately and the category then deleted. This cannot be undone.
+            </p>
+            <label className="block text-sm font-medium mb-1" htmlFor="reassign-target">Move products to</label>
+            <select
+              id="reassign-target"
+              value={reassignTarget}
+              onChange={(e) => setReassignTarget(e.target.value)}
+              className="w-full border border-border rounded-md px-3 py-2 bg-background mb-4"
+            >
+              <option value="">Select a category…</option>
+              {categories
+                .filter((c) => c._id !== reassignPrompt.category._id)
+                .map((c) => (
+                  <option key={c._id} value={c._id}>{c.name}</option>
+                ))}
+            </select>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setReassignPrompt(null)}
+                className="px-4 py-2 text-sm rounded-md border border-border hover:bg-accent"
+                disabled={reassignBusy}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleReassignAndDelete}
+                disabled={!reassignTarget || reassignBusy}
+                className="px-4 py-2 text-sm rounded-md bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
+              >
+                {reassignBusy ? 'Moving…' : 'Move products and delete'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
