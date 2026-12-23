@@ -20,4 +20,14 @@ assert.ok(src.includes('async function newsletterAudience()'), 'shared newslette
 assert.ok(src.includes('count: (await newsletterAudience()).length'), 'count path does not use the shared audience');
 assert.ok(src.includes('const subs = await newsletterAudience();'), 'send path does not use the shared audience');
 assert.ok(src.includes('EmailSuppression'), 'suppression enforcement missing from audience resolution');
-console.log(`bulk-email count honesty pin: ${occurrences} queries, ${withNullGuard} null exclusions, suppression-aware shared audience`);
+// the same class generalized: any distinct('user') whose .length feeds a
+// metric must exclude null — analyticsService conversion rate had the same bug
+const analyticsSrc = readFileSync(join(__dirname, '..', 'src', 'services', 'analyticsService.js'), 'utf8');
+const analyticsDistincts = analyticsSrc.split("Order.distinct('user'").length - 1;
+if (analyticsDistincts > 0) {
+  assert.ok(
+    analyticsSrc.includes('user: { $ne: null }'),
+    'analyticsService distinct-user queries must exclude null guests'
+  );
+}
+console.log(`bulk-email count honesty pin: ${occurrences} queries, ${withNullGuard} null exclusions, suppression-aware shared audience; analytics conversion metric guarded`);

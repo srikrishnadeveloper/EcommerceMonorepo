@@ -414,8 +414,12 @@ class AnalyticsService {
       createdAt: { $lte: endDate }
     });
 
+    // null excluded: guest orders carry user:null, and distinct() includes it
+    // as an entry — counting it as a "converted user" inflates the conversion
+    // rate numerator by one whenever any guest order exists in the window.
     const usersWithOrders = await Order.distinct('user', {
-      createdAt: { $gte: startDate, $lte: endDate }
+      createdAt: { $gte: startDate, $lte: endDate },
+      user: { $ne: null }
     });
 
     const conversionRate = totalUsers > 0 ? (usersWithOrders.length / totalUsers) * 100 : 0;
