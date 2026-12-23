@@ -27,7 +27,7 @@
           "value": ".*(WhatsApp|TelegramBot|Slackbot|facebookexternalhit|Twitterbot|LinkedInBot).*"
         }
       ],
-      "destination": "https://backend-ghv0.onrender.com/og-product/:id"
+      "destination": "/api/product-og?id=:id"
     },
     {
       "source": "/(.*)",
