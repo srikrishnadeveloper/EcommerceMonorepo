@@ -407,6 +407,10 @@ orderSchema.index({ createdAt: -1 });
 orderSchema.index({ status: 1, createdAt: -1 });
 // The review-request sweeper scans delivered orders by delivery date hourly.
 orderSchema.index({ status: 1, 'shippingInfo.actualDelivery': 1 });
+// Money-honesty aggregations (revenue, segments, top-sellers, exports) all match
+// on paymentStatus 'paid' alongside status; without this compound index every
+// analytics query collection-scans as order volume grows.
+orderSchema.index({ paymentStatus: 1, status: 1, createdAt: -1 });
 
 const Order = mongoose.model('Order', orderSchema);
 
