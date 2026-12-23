@@ -369,16 +369,17 @@ const HeroCarousel = () => {
                 }`}
                 style={{ color: slide.textColor || '#000000' }}
               >
-                {slide.heading.split('\n').map((line, lineIndex) => (
+                {(slide.heading || '').split('\n').map((line, lineIndex) => (
                   <React.Fragment key={lineIndex}>
                     {line}
-                    {lineIndex < slide.heading.split('\n').length - 1 && <br />}
+                    {lineIndex < (slide.heading || '').split('\n').length - 1 && <br />}
                   </React.Fragment>
                 ))}
               </h2>
               
               {/* Subheading - Now visible on mobile */}
-              <p 
+              {(slide.subheading || '').trim() && (
+              <p
                 className={`mb-3 sm:mb-6 max-w-xs sm:max-w-md ${
                   index === activeIndex 
                     ? 'text-[12px] sm:text-[16px] lg:text-[20px]' 
@@ -388,9 +389,10 @@ const HeroCarousel = () => {
               >
                 {slide.subheading}
               </p>
+              )}
               
               {/* Button - only show on active slide */}
-              {index === activeIndex && (
+              {index === activeIndex && (slide.button || '').trim() && (
                 <a
                   href={slide.buttonLink || '/products'}
                   ref={buttonRef}
