@@ -405,7 +405,7 @@ const sendOrderCancellationEmail = async (user, order, reason) => {
           ${reason ? `<p><strong>Reason:</strong> ${escapeHtml(reason)}</p>` : ''}
         </div>
         
-        <p>If you paid for this order, a refund will be processed within 3-5 business days.</p>
+        <p>If you paid for this order, the refund will be processed within 7 to 14 business days, per our refund policy.</p>
         <p>If you have any questions, please contact our support team.</p>
         <p>Thank you for your understanding.</p>
       </div>

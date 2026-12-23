@@ -47,3 +47,13 @@ test('paid order: normal processing copy, no payment alarm', async () => {
   assert.ok(html.includes('Within 5–7 business days'), 'mirrors the checkout dispatch promise exactly');
   assert.ok(!html.includes('Estimated Delivery'), 'no fictional single delivery date');
 });
+
+test('no transactional email promises refund timing that contradicts the published policy', () => {
+  const { readFileSync } = require('fs');
+  const { join } = require('path');
+  const emailsSrc = readFileSync(join(__dirname, '..', 'src', 'utils', 'orderEmails.js'), 'utf8');
+  assert.ok(!emailsSrc.includes('3-5 business days'), 'cancellation email overpromises vs the 7-14 policy');
+  assert.ok(emailsSrc.includes('7 to 14 business days'), 'cancellation email mirrors the published policy window');
+  const policySrc = readFileSync(join(__dirname, '..', '..', 'frontend', 'src', 'pages', 'PoliciesPage.tsx'), 'utf8');
+  assert.ok(policySrc.includes('7 to 14 business days'), 'policy still states the window the email mirrors');
+});
