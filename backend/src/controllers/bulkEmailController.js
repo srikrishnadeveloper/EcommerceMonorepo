@@ -155,10 +155,10 @@ exports.getRecipientGroups = async (req, res) => {
     // Get recent active users (made order in last 30 days)
     const thirtyDaysAgo = new Date();
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    const recentOrders = await Order.distinct('user', { createdAt: { $gte: thirtyDaysAgo } });
+    const recentOrders = await Order.distinct('user', { createdAt: { $gte: thirtyDaysAgo }, user: { $ne: null } });
     
     // Get users with pending orders
-    const pendingOrderUsers = await Order.distinct('user', { status: 'pending' });
+    const pendingOrderUsers = await Order.distinct('user', { status: 'pending', user: { $ne: null } });
     
     // Users whose lifetime non-cancelled order value crosses the threshold —
     // same shared definition the send path uses.
@@ -300,13 +300,13 @@ exports.sendBulkEmail = async (req, res) => {
         case 'recent_active': {
           const thirtyDaysAgo = new Date();
           thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-          const recentUsers = await Order.distinct('user', { createdAt: { $gte: thirtyDaysAgo } });
+          const recentUsers = await Order.distinct('user', { createdAt: { $gte: thirtyDaysAgo }, user: { $ne: null } });
           userQuery._id = { $in: recentUsers };
           break;
         }
         
         case 'pending_orders': {
-          const pendingUsers = await Order.distinct('user', { status: 'pending' });
+          const pendingUsers = await Order.distinct('user', { status: 'pending', user: { $ne: null } });
           userQuery._id = { $in: pendingUsers };
           break;
         }
