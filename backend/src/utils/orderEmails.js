@@ -69,9 +69,14 @@ const sendOrderConfirmationEmail = async (user, order, options = {}) => {
   const branding = await getSiteBranding();
   const subject = `Order Confirmation - Order #${order._id.toString().slice(-8)}`;
 
-  // Calculate estimated delivery date (5-7 business days)
-  const estimatedDelivery = new Date();
-  estimatedDelivery.setDate(estimatedDelivery.getDate() + 7);
+  // Delivery expectations mirror the checkout promise exactly: dispatch within
+  // 5-7 business days. The previous version showed a single date 7 CALENDAR
+  // days out labelled "estimated delivery" — both mathematically wrong
+  // (business days skip weekends) and inconsistent with the store's own
+  // dispatch-vs-delivery commitment.
+  const isUnpaidManualUpi =
+    order.paymentStatus !== 'paid' &&
+    (order.paymentInfo?.method === 'manual_upi' || order.paymentInfo?.method === 'upi');
 
   const html = `
     <!DOCTYPE html>
@@ -95,7 +100,9 @@ const sendOrderConfirmationEmail = async (user, order, options = {}) => {
           <h2 style="color: #333; margin: 0 0 20px 0; font-size: 24px; font-weight: 400;">Thank you for your order!</h2>
           <p style="color: #666; font-size: 16px; line-height: 1.6; margin: 0 0 25px 0;">
             Hi ${escapeHtml(user.name)},<br>
-            We've received your order and are processing it now. You'll receive a shipping confirmation email with tracking information once your order is on its way.
+            ${isUnpaidManualUpi
+              ? `We've received your order. <strong>It is not yet paid</strong> — complete the UPI payment of <strong>₹${order.total.toFixed(2)}</strong> and submit your transaction reference on the tracking page (link below). Orders are verified and processed only after payment; unpaid orders are automatically cancelled.`
+              : `We've received your order and are processing it now. You'll receive a shipping confirmation email with tracking information once your order is on its way.`}
           </p>
 
           <!-- Order Summary Box -->
@@ -123,8 +130,8 @@ const sendOrderConfirmationEmail = async (user, order, options = {}) => {
                 </td>
               </tr>
               <tr>
-                <td style="padding: 8px 0; color: #666; font-size: 14px;">Estimated Delivery:</td>
-                <td style="padding: 8px 0; color: #333; font-weight: 500; text-align: right;">${estimatedDelivery.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</td>
+                <td style="padding: 8px 0; color: #666; font-size: 14px;">Dispatch Estimate:</td>
+                <td style="padding: 8px 0; color: #333; font-weight: 500; text-align: right;">Within 5–7 business days${isUnpaidManualUpi ? ' of payment verification' : ''}</td>
               </tr>
             </table>
           </div>
