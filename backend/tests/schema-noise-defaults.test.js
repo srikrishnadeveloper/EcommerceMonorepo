@@ -16,19 +16,35 @@ const { join } = require('node:path');
 // The pin introspects the compiled schema tree structurally and fails if
 // any nested enum field regains a default outside the justified exceptions.
 
-require('../src/models/Order');
 const mongoose = require('mongoose');
-const Order = mongoose.model('Order');
+const fs2 = require('fs');
+const path2 = require('path');
+// Register every model so the sweep covers the whole schema fleet, not just Order.
+for (const f of fs2.readdirSync(path2.join(__dirname, '..', 'src', 'models'))) {
+  if (f.endsWith('.js')) require(path2.join(__dirname, '..', 'src', 'models', f));
+}
 
-// Legitimate exceptions, individually justified:
-// - cancellation.refundStatus 'not_applicable': truthful initial state — a
-//   fresh order genuinely has no refund obligation. (The noise was the old
-//   'pending' default, which asserted a liability that never existed.)
-// - orderNotes.type 'internal': note entries only exist when a real note is
-//   created — the default classifies real notes, never invents false ones.
-// - shippingInfo.shippingMethod 'standard': genuinely true initial state;
-//   no other shipping method exists in any flow.
-const ALLOWED_PATHS = new Set(['cancellation.refundStatus', 'orderNotes.type', 'shippingInfo.shippingMethod']);
+// Legitimate exceptions, individually justified — every one is truthful
+// initial state, never false event state:
+// - Order cancellation.refundStatus 'not_applicable': a fresh order genuinely
+//   has no refund obligation. (The noise was the old 'pending' default, which
+//   asserted a liability that never existed.)
+// - Order orderNotes.type 'internal': note entries only exist when a real
+//   note is created — the default classifies real notes, never invents them.
+// - Order shippingInfo.shippingMethod 'standard': genuinely true initial
+//   state; no other shipping method exists in any flow.
+// - EmailCampaign recipients.status 'pending': recipient entries are created
+//   when the campaign queues them — at that moment the email genuinely has
+//   not been sent. Truthful initial state of a real entry.
+// - User addresses.label 'Home': a product convenience default on entries
+//   that only exist when the user adds an address; not event state at all.
+const ALLOWED_PATHS = new Set([
+  'Order:cancellation.refundStatus',
+  'Order:orderNotes.type',
+  'Order:shippingInfo.shippingMethod',
+  'EmailCampaign:recipients.status',
+  'User:addresses.label'
+]);
 
 const collectEnumDefaults = (schema, prefix = '', hits = []) => {
   schema.eachPath((pathname, schematype) => {
@@ -47,13 +63,23 @@ const collectEnumDefaults = (schema, prefix = '', hits = []) => {
   return hits;
 };
 
-test('no nested enum field carries a noise default', () => {
-  const hits = collectEnumDefaults(Order.schema).filter((h) => h.nested && !ALLOWED_PATHS.has(h.path));
+const collectAll = () => {
+  const all = [];
+  for (const name of mongoose.modelNames()) {
+    for (const h of collectEnumDefaults(mongoose.model(name).schema)) {
+      if (h.nested) all.push({ qualified: `${name}:${h.path}`, path: h.path });
+    }
+  }
+  return all;
+};
+
+test('no nested enum field in any model carries a noise default', () => {
+  const hits = collectAll().filter((h) => !ALLOWED_PATHS.has(h.qualified));
   assert.deepEqual(hits, []);
 });
 
-test('the three justified exceptions remain the only nested enum defaults', () => {
-  const hits = collectEnumDefaults(Order.schema).filter((h) => h.nested).map((h) => h.path).sort();
+test('the justified exceptions remain the only nested enum defaults fleet-wide', () => {
+  const hits = collectAll().map((h) => h.qualified).sort();
   assert.deepEqual(hits, [...ALLOWED_PATHS].sort());
 });
 
