@@ -93,8 +93,13 @@ async function main() {
     // rejected as a malformed ObjectId — the bug signature was exactly 400.
     if (status === 400) {
       fail('can-review still 400s on a slug — slug-resolution fix not live');
-    } else {
+    } else if (status === 401 || status === 200 || status === 404) {
+      // Positive evidence only: these statuses prove the route resolved the
+      // slug through the real application. (404 means the resolve succeeded
+      // and the product simply does not exist.)
       pass(`can-review accepts slug-shaped ids (${status})`);
+    } else {
+      fail(`can-review probe inconclusive at ${status} — a down or broken backend cannot prove slug resolution`);
     }
   } catch (e) {
     fail(`can-review unreachable: ${e.message}`);
@@ -148,14 +153,24 @@ async function main() {
   console.log('7. Read-path rate-limit exemption (carrier-NAT disease fix)');
   try {
     let saw429 = false;
+    let okReads = 0;
+    const statusCounts = {};
     for (let i = 0; i < 105; i += 1) {
       const res = await fetch(`${BACKEND}/api/products?limit=1`, { signal: AbortSignal.timeout(10000) });
+      statusCounts[res.status] = (statusCounts[res.status] || 0) + 1;
       if (res.status === 429) { saw429 = true; break; }
+      if (res.status === 200) okReads += 1;
     }
     if (saw429) {
       fail('product reads still rate-limited at 100/15min — bulk-read exemption not live');
+    } else if (okReads < 100) {
+      // VACUITY GUARD (2026-12-23 negative rehearsal): while the backend is
+      // down every read fails non-429, and the old pass condition — mere
+      // absence of a 429 — reported green on a dead backend. A pass requires
+      // positive evidence: the reads must actually succeed.
+      fail(`read-exemption probe inconclusive — only ${okReads}/105 reads returned 200 (statuses: ${JSON.stringify(statusCounts)}); a down or broken backend cannot prove the exemption`);
     } else {
-      pass('105 rapid product reads without a 429 — read exemption live');
+      pass('105 rapid product reads all 200 without a 429 — read exemption live');
     }
   } catch (e) {
     fail(`read-exemption probe error: ${e.message}`);
