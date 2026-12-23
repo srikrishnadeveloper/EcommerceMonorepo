@@ -81,6 +81,20 @@ class CartService {
     return this._ids.has(String(productId));
   }
 
+  // Variant-aware membership: true only when a line exists for this exact
+  // product+size+color composition — keying on bare product id makes every
+  // variant render "In Cart" when only one is, blocking multi-variant carts.
+  async hasCartLine(productId, size, color) {
+    const pid = String(productId);
+    const norm = (v) => (v || '').toString().trim().toLowerCase();
+    const wantSize = norm(size);
+    const wantColor = norm(color);
+    return readCart().some((it) => {
+      if (String(it.productId || it.product?._id || it.product?.id) !== pid) return false;
+      return norm(it.selectedSize) === wantSize && norm(it.selectedColor) === wantColor;
+    });
+  }
+
   async getCart() {
     const base = buildCartResponse(readCart());
     // Revalidate every line against the live catalog. The cart snapshot is

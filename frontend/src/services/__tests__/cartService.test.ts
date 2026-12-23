@@ -234,3 +234,25 @@ describe('cart revalidation variant semantics (2026-12-24 variants-only false-OO
     expect(cart.data.items[0].unavailable).toMatch(/out of stock/);
   });
 });
+
+describe('variant-aware cart membership (2026-12-24 inCart variant-blindness pins)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('PIN: hasCartLine matches only the exact size+color composition', async () => {
+    const svc = await importService();
+    await svc.addToCart('p1', 1, '', '250g', { name: 'Trail Mix', price: 299, images: [] });
+    expect(await svc.hasCartLine('p1', '250g', '')).toBe(true);
+    expect(await svc.hasCartLine('p1', '1kg', '')).toBe(false);
+    expect(await svc.hasCartLine('p1', '', '')).toBe(false);
+    expect(await svc.hasCartLine('p2', '250g', '')).toBe(false);
+  });
+
+  it('PIN: matching is case-insensitive and whitespace-tolerant', async () => {
+    const svc = await importService();
+    await svc.addToCart('p1', 1, 'Black', '250g', { name: 'Trail Mix', price: 299, images: [] });
+    expect(await svc.hasCartLine('p1', ' 250g ', 'black')).toBe(true);
+  });
+});

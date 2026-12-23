@@ -493,13 +493,15 @@ const ProductDetailPage: React.FC = () => {
     if (!currentProduct) return;
     let mounted = true;
     const refresh = async () => {
-      const [cartIds, wishIds] = await Promise.all([
-        cartService.getCartIds(),
-        wishlistService.getWishlistIds(),
-      ]);
+      const wishIds = await wishlistService.getWishlistIds();
       if (!mounted) return;
       const pid = String(currentProduct._id || currentProduct.id);
-      setInCart(cartIds.has(pid));
+      // Variant-aware: only the currently selected composition counts as in-cart —
+      // keying on the bare product id mislabeled every variant and blocked
+      // multi-variant carts entirely.
+      const inCartNow = await cartService.hasCartLine(pid, selectedSize?.name || '', selectedColor || '');
+      if (!mounted) return;
+      setInCart(inCartNow);
       setInWishlist(wishIds.has(pid));
     };
     refresh();
@@ -512,7 +514,7 @@ const ProductDetailPage: React.FC = () => {
       window.removeEventListener('cart:changed', onCart);
       window.removeEventListener('wishlist:changed', onWish);
     };
-  }, [currentProduct?._id, currentProduct?.id]);
+  }, [currentProduct?._id, currentProduct?.id, selectedSize?.name, selectedColor]);
 
   // Related products quick actions: maintain cart/wishlist membership sets for visual indicators
   const [relatedCartIds, setRelatedCartIds] = React.useState<Set<string>>(new Set());
