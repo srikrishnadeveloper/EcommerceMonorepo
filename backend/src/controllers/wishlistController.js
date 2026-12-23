@@ -8,11 +8,17 @@ const { isObjectIdString } = require('../utils/inputValidation');
 const getWishlist = async (req, res) => {
   try {
     const user = await User.findById(req.user.id).populate('wishlist');
-    
+
+    // Drop entries whose product no longer exists — populate yields null for
+    // deleted products and the raw array was serving them, rendering broken
+    // ghost cards on the customer wishlist (the cart already filters exactly
+    // this way; the wishlist did not — verified 2026-12-23).
+    const items = (user.wishlist || []).filter((product) => product);
+
     res.status(200).json({
       success: true,
-      data: user.wishlist,
-      count: user.wishlist.length
+      data: items,
+      count: items.length
     });
   } catch (error) {
     console.error('Get wishlist error:', error);

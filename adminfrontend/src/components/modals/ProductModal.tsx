@@ -544,32 +544,22 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                   </div>
                 </div>
 
+                {/* Rating and review count are computed exclusively from approved
+                    reviews — editable inputs here were a fabrication vector for
+                    social proof the storefront displays as organic (verified
+                    2026-12-23). Display-only; the API strips them regardless. */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="rating">Rating (0-5)</Label>
-                    <Input
-                      id="rating"
-                      name="rating"
-                      type="number"
-                      min="0"
-                      max="5"
-                      step="0.1"
-                      value={displayNumber(formData.rating, true)}
-                      onChange={(e) => handleNumberChange('rating', e.target.value, 0, 5)}
-                      placeholder="0"
-                    />
+                    <Label>Rating (computed from reviews)</Label>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      {Number(formData.rating) > 0 ? `${Number(formData.rating).toFixed(1)} out of 5` : 'No ratings yet'}
+                    </p>
                   </div>
                   <div>
-                    <Label htmlFor="reviews">Number of Reviews</Label>
-                    <Input
-                      id="reviews"
-                      name="reviews"
-                      type="number"
-                      min="0"
-                      value={displayNumber(formData.reviews, true)}
-                      onChange={(e) => handleNumberChange('reviews', e.target.value, 0)}
-                      placeholder="0"
-                    />
+                    <Label>Reviews (computed)</Label>
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      {Number(formData.reviews) > 0 ? `${formData.reviews} approved` : 'None yet'}
+                    </p>
                   </div>
                 </div>
 

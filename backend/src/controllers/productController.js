@@ -656,6 +656,10 @@ const getRelatedProducts = async (req, res) => {
 const createProduct = async (req, res) => {
   try {
     const { categoryId, category, ...productData } = req.body;
+    // Same fabrication guard as update: ratings derive from reviews only.
+    delete productData.rating;
+    delete productData.reviews;
+    delete productData.numReviews;
 
     // Validate category exists and is active
     if (categoryId) {
@@ -738,6 +742,13 @@ const updateProduct = async (req, res) => {
     }
 
     const { categoryId, category, ...updateData } = req.body;
+    // Rating and review-count are computed exclusively by the review
+    // lifecycle hooks — accepting them through the API lets anyone with admin
+    // access fabricate social proof the storefront displays as organic
+    // (verified live 2026-12-23: free-text editable in the product form).
+    delete updateData.rating;
+    delete updateData.reviews;
+    delete updateData.numReviews;
     const oldCategoryId = existingProduct.categoryId || null;
 
     // Handle category updates
