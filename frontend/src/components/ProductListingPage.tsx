@@ -13,6 +13,7 @@ import {
 } from '../services/dataService';
 import cartService from '../services/cartService';
 import wishlistService from '../services/wishlistService';
+import { variantPriceContext } from '../utils/variantPrice';
 import { formatINR } from '../utils/formatINR';
 
 interface CategoryWithCount {
@@ -479,7 +480,10 @@ const ProductListingPage: React.FC = () => {
               <div className="flex flex-col gap-2">
                 {/* Price with discount */}
                 <div className="flex items-center gap-2">
-                  <span className="text-lg sm:text-xl lg:text-2xl font-semibold text-black">₹{product.price}</span>
+                  <span className="text-lg sm:text-xl lg:text-2xl font-semibold text-black">
+                    {variantPriceContext(product).fromPrefix && <span className="text-sm font-normal text-gray-500">from </span>}
+                    ₹{formatINR(variantPriceContext(product).price)}
+                  </span>
                   {(product.originalPrice ?? 0) > product.price && (
                     <span className="text-sm lg:text-base text-gray-500 line-through">₹{formatINR(product.originalPrice)}</span>
                   )}
@@ -623,7 +627,8 @@ const ProductListingPage: React.FC = () => {
             </h3>
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-lg font-bold text-black" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
-                ₹{product.price}
+                {variantPriceContext(product).fromPrefix && <span className="text-sm font-normal text-gray-500">from </span>}
+                ₹{formatINR(variantPriceContext(product).price)}
               </span>
               {product.price < (product.originalPrice ?? 0) && (
                 <span className="text-sm text-gray-500 line-through">
