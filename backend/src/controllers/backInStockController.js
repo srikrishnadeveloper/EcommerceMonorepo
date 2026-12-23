@@ -14,6 +14,9 @@ exports.subscribeBackInStock = async (req, res) => {
     if (!mongoose.Types.ObjectId.isValid(productId)) {
       return res.status(400).json({ success: false, message: 'Invalid product' });
     }
+    if (email != null && typeof email !== 'string') {
+      return res.status(400).json({ success: false, message: 'Enter a valid email address' });
+    }
     const normalized = String(email || '').trim().toLowerCase();
     if (!isValidEmail(normalized)) {
       return res.status(400).json({ success: false, message: 'Enter a valid email address' });

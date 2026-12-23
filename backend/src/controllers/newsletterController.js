@@ -18,6 +18,12 @@ const ensureNewsletterIndexes = () => {
 // vanished. This endpoint actually captures them and tells the owner.
 exports.subscribe = async (req, res) => {
   try {
+    // Type-validate before coercion: String(['a@b.com']) is 'a@b.com' — a
+    // single-element array would silently subscribe, and String({}) garbage
+    // variants fail only by accident of the regex. Refuse non-strings honestly.
+    if (req.body?.email != null && typeof req.body.email !== 'string') {
+      return res.status(400).json({ success: false, message: 'Please provide a valid email address' });
+    }
     const email = String(req.body?.email || '').trim().toLowerCase();
     if (!email || !isValidEmail(email)) {
       return res.status(400).json({ success: false, message: 'Please provide a valid email address' });

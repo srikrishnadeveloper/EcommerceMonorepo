@@ -36,7 +36,16 @@ exports.submitInquiry = async (req, res) => {
     const { name, email, phone, message } = req.body;
 
     // Validate required fields and bounded lengths before writing to MongoDB.
+    // Type-validate before coercion: String({}) is the literal garbage
+    // '[object Object]' — without the type check a malformed client writes
+    // that garbage into the owner-facing inquiries surface (proven 2026-12-24).
     if (!name || !email || !phone || !message) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide name, email, phone number, and message'
+      });
+    }
+    if (typeof name !== 'string' || typeof email !== 'string' || typeof phone !== 'string' || typeof message !== 'string') {
       return res.status(400).json({
         success: false,
         message: 'Please provide name, email, phone number, and message'
