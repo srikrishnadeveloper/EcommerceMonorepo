@@ -4,6 +4,17 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { getGuestOrderToken, storeGuestOrderToken } from '../utils/guestOrder';
 import { copyTextToClipboard } from '../utils/clipboard';
 
+
+// UPI deep links must carry amounts at exactly 2 decimal places — NPCI caps the
+// precision, and raw float interpolation leaks artifacts (404.10000000000002)
+// that payment apps misparse or reject. Centralized so the three call sites
+// (mobile redirect, generated QR, manual fallback) can never drift apart.
+export function buildUpiLink(upiId: string, merchantName: string | undefined, total: number, orderId: string): string {
+  const amount = (Math.round(total * 100) / 100).toFixed(2);
+  const tn = encodeURIComponent(`Order ${orderId.slice(-8).toUpperCase()}`);
+  return `upi://pay?pa=${upiId}&pn=${encodeURIComponent(merchantName || 'Store')}&am=${amount}&cu=INR&tn=${tn}`;
+}
+
 const UPIPaymentPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -115,7 +126,7 @@ const UPIPaymentPage: React.FC = () => {
     if (upiSettings?.upiId && order?.total && !loading) {
       const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       if (!isMobile) return;
-      const upiLink = `upi://pay?pa=${upiSettings.upiId}&pn=${encodeURIComponent(upiSettings.merchantName || 'Store')}&am=${order.total}&cu=INR&tn=${encodeURIComponent(`Order ${order._id.slice(-8).toUpperCase()}`)}`;
+      const upiLink = buildUpiLink(upiSettings.upiId, upiSettings.merchantName, order.total, order._id);
       window.location.href = upiLink;
     }
   }, [upiSettings, order, loading]);
@@ -127,7 +138,7 @@ const UPIPaymentPage: React.FC = () => {
   useEffect(() => {
     let cancelled = false;
     if (upiSettings?.upiId && order?.total && !uploadedQrUsable) {
-      const upiLink = `upi://pay?pa=${upiSettings.upiId}&pn=${encodeURIComponent(upiSettings.merchantName || 'Store')}&am=${order.total}&cu=INR&tn=${encodeURIComponent(`Order ${order._id.slice(-8).toUpperCase()}`)}`;
+      const upiLink = buildUpiLink(upiSettings.upiId, upiSettings.merchantName, order.total, order._id);
       QRCode.toDataURL(upiLink, { width: 512, margin: 1, errorCorrectionLevel: 'M' })
         .then((url) => { if (!cancelled) setGeneratedQr(url); })
         .catch(() => { if (!cancelled) setGeneratedQr(null); });
@@ -437,7 +448,7 @@ const UPIPaymentPage: React.FC = () => {
                   {upiSettings?.upiId && order?.total && (
                     <button
                       onClick={() => {
-                        const upiLink = `upi://pay?pa=${upiSettings.upiId}&pn=${encodeURIComponent(upiSettings.merchantName || 'Store')}&am=${order.total}&cu=INR&tn=${encodeURIComponent(`Order ${order._id.slice(-8).toUpperCase()}`)}`;
+                        const upiLink = buildUpiLink(upiSettings.upiId, upiSettings.merchantName, order.total, order._id);
                         window.location.href = upiLink;
                       }}
                       className="w-full max-w-xs h-12 bg-gradient-to-r from-emerald-500 to-emerald-600 text-white rounded-xl font-medium text-sm sm:text-base hover:from-emerald-600 hover:to-emerald-700 transition-all flex items-center justify-center gap-2 shadow-md"
