@@ -20,7 +20,7 @@ const refundPolicyData = {
     },
     {
       title: '2. Eligibility for Refunds',
-      content: 'A refund request may be considered under the following conditions: (a) The item received is damaged, defective, or significantly different from what was described at the time of purchase. (b) The order was not delivered within the estimated delivery window due to a fault on our end. (c) A duplicate charge was made for the same order. (d) The request is submitted within the eligible refund window from the date of delivery. All refund requests must include valid proof of purchase and clear documentation or description of the issue.'
+      content: 'A refund request may be considered under the following conditions: (a) The item received is damaged, defective, or significantly different from what was described at the time of purchase. (b) The order was not delivered within the estimated delivery window due to a fault on our end. (c) A duplicate charge was made for the same order. (d) The request is submitted within 30 days of delivery — the window the store system enforces for every return request. All refund requests must include valid proof of purchase and clear documentation or description of the issue.'
     },
     {
       title: '3. Non-Refundable Cases',
@@ -28,7 +28,7 @@ const refundPolicyData = {
     },
     {
       title: '4. Refund Process Overview',
-      content: 'To initiate a refund, please contact our support team through the official contact page on our website. Include your order reference number, a description of the issue, and any supporting evidence such as photographs where applicable. Our team will review your request and respond within a reasonable timeframe. If approved, you will receive instructions on how to proceed. Items that need to be returned must be sent back in their original condition and packaging. We do not accept returns on items that have been altered, used, or are missing original components.'
+      content: 'To initiate a refund, use the return-request form on your order tracking page (the fastest path — it attaches your order automatically) or contact our support team through the official contact page. Either way, include your order reference number, a description of the issue, and any supporting evidence such as photographs where applicable. Requests must be submitted within 30 days of delivery. Our team will review your request and respond within a reasonable timeframe. If approved, you will receive instructions on how to proceed. Items that need to be returned must be sent back in their original condition and packaging. We do not accept returns on items that have been altered, used, or are missing original components.'
     },
     {
       title: '5. Processing Time',
