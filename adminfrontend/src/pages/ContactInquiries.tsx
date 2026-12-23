@@ -193,10 +193,22 @@ const ContactInquiries: React.FC = () => {
                     <a
                       href={`mailto:${row.email}?subject=Re: ${encodeURIComponent(row.subject || 'Your inquiry')}`}
                       className="text-sm text-blue-700 hover:underline"
-                      onClick={() => { if (row.status !== 'replied') handleSetStatus(row, 'replied'); }}
                     >
                       Reply by email
                     </a>
+                    {row.status !== 'replied' && (
+                      <>
+                        <span className="text-muted-foreground">·</span>
+                        <button
+                          type="button"
+                          className="text-sm text-muted-foreground hover:text-foreground"
+                          disabled={busyId === row._id}
+                          onClick={() => handleSetStatus(row, 'replied')}
+                        >
+                          Mark replied
+                        </button>
+                      </>
+                    )}
                     <span className="text-muted-foreground">·</span>
                     <button
                       type="button"
