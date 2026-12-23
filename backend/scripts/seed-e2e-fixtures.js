@@ -96,6 +96,24 @@ async function seed() {
       passwordConfirm: CUSTOMER_PASSWORD,
       emailVerified: true
     });
+  } else {
+    // Hermetic reset (2026-12-23): prior suite runs mutate this user — address
+    // management tests add addresses, profile tests rename it — and the dirt
+    // then breaks OTHER tests on the next run (checkout validation assertions
+    // fail because a saved address autofills the form; CI stays green because
+    // CI is always fresh, hiding the divergence locally). Reset the mutable
+    // profile state every seed so local re-runs match CI exactly. Orders and
+    // reviews are left alone — tests key on fresh creations, not history.
+    const dirty =
+      (existing.addresses && existing.addresses.length > 0) ||
+      existing.name !== 'E2E Harness';
+    if (dirty) {
+      await User.updateOne(
+        { _id: existing._id },
+        { $set: { addresses: [], name: 'E2E Harness' } }
+      );
+      console.log('e2e customer reset to pristine (addresses cleared, name restored)');
+    }
   }
 
   // Seed a WhatsApp support number so the floating support button renders in

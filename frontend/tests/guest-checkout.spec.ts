@@ -8,7 +8,7 @@ import { test, expect } from '@playwright/test';
 // The suite runs with project storage-state auth, so each test clears the
 // token first — the checkout takes the guest branch when no token exists.
 
-const API_ORIGIN = (process.env.E2E_API_ORIGIN || 'http://localhost:5001').replace(/\/$/, '');
+const API_ORIGIN = (process.env.E2E_API_ORIGIN || 'http://localhost:5099').replace(/\/$/, '');
 
 async function clearAuth(page: any) {
   await page.goto('/');

@@ -7,7 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:5177';
-const API_BASE_URL = process.env.E2E_API_URL || 'http://localhost:5001/api';
+const API_BASE_URL = process.env.E2E_API_URL || 'http://localhost:5099/api';
 // No default credentials — a personal email+password pair was committed here
 // in plaintext. Even for a test account, committed credentials are a leak
 // (password reuse is the realistic attack). Set both env vars; rotate the

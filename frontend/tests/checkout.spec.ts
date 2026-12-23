@@ -9,7 +9,7 @@ import { test, expect } from '@playwright/test';
 //   empty submission → honest validation errors, no order created
 //   full money path → real product, real form, real order in the database
 
-const API_ORIGIN = (process.env.E2E_API_ORIGIN || 'http://localhost:5001').replace(/\/$/, '');
+const API_ORIGIN = (process.env.E2E_API_ORIGIN || 'http://localhost:5099').replace(/\/$/, '');
 
 async function addInStockProductToCart(page: any) {
   await page.goto('/product/almond-flour');

@@ -9,7 +9,7 @@ import { test, expect } from '@playwright/test';
 // the real admin API in beforeAll, then pins the full chain — API serves it,
 // the shop page renders it, and an admin update propagates to the frontend.
 
-const API_ORIGIN = (process.env.E2E_API_ORIGIN || 'http://localhost:5001').replace(/\/$/, '');
+const API_ORIGIN = (process.env.E2E_API_ORIGIN || 'http://localhost:5099').replace(/\/$/, '');
 const ADMIN_USERNAME = process.env.E2E_ADMIN_USERNAME || 'uitest-admin';
 const ADMIN_PASSWORD = process.env.E2E_ADMIN_PASSWORD || 'UiTest@12345';
 
