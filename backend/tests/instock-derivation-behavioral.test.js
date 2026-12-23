@@ -28,6 +28,53 @@ test('inStock derives from stockQuantity on save in both directions', async () =
   await Product.deleteOne({ _id: p._id });
 });
 
+test('CI-smoke shapes: untracked variant products stay sellable with zero top-level stock', async () => {
+  // The exact shape the CI smoke fixture uses — trackInventory:false products
+  // with stocked variants and NO top-level stock. The blanket derivation
+  // (inStock = topLevelStock > 0) made these unpurchasable and broke CI red;
+  // correct semantics mirror the purchase gate.
+  const Product = require('../src/models/Product');
+  const cat = await mongoose.connection.db.collection('categories').findOne({});
+  const p = new Product({
+    name: `pin-ci-shape-${Date.now()}`,
+    price: 100,
+    description: 'pin fixture',
+    category: cat?.name || 'x',
+    categoryId: cat?._id || new mongoose.Types.ObjectId(),
+    images: ['/img.png'],
+    trackInventory: false,
+    stockQuantity: 0,
+    variants: [{ size: 'M', stockQuantity: 10, price: 130, isActive: true }],
+    hasVariants: true,
+  });
+  await p.save();
+  assert.strictEqual(p.inStock, true, 'untracked-inventory products are always sellable — zero top-level stock is meaningless for them');
+  await Product.deleteOne({ _id: p._id });
+});
+
+test('tracked variant products derive from variant stock, not top-level', async () => {
+  const Product = require('../src/models/Product');
+  const cat = await mongoose.connection.db.collection('categories').findOne({});
+  const p = new Product({
+    name: `pin-tvar-${Date.now()}`,
+    price: 100,
+    description: 'pin fixture',
+    category: cat?.name || 'x',
+    categoryId: cat?._id || new mongoose.Types.ObjectId(),
+    images: ['/img.png'],
+    trackInventory: true,
+    stockQuantity: 0,
+    hasVariants: true,
+    variants: [{ size: 'M', stockQuantity: 4, price: 130 }],
+  });
+  await p.save();
+  assert.strictEqual(p.inStock, true, 'stocked variants make the product sellable even with zero top-level stock');
+  p.variants[0].stockQuantity = 0;
+  await p.save();
+  assert.strictEqual(p.inStock, false, 'all-variant stock exhausted flips the product unavailable');
+  await Product.deleteOne({ _id: p._id });
+});
+
 test('variants are untouched by the top-level derivation', async () => {
   const Product = require('../src/models/Product');
   const cat = await mongoose.connection.db.collection('categories').findOne({});

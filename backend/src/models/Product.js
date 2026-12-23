@@ -251,6 +251,25 @@ async function generateUniqueProductSlug(Model, id, name) {
   return `${base}-${id.toString().slice(-6)}`;
 }
 
+// inStock is a derived projection of real sellability, not an independent
+// truth — the admin UI exposes no manual inStock toggle, and category /
+// hot-deal / bestseller listings plus the order-time purchase gate all read
+// this boolean. The derivation mirrors the purchase gate's own semantics
+// (utils/inventory.js): untracked-inventory products are always sellable
+// (their stockQuantity is meaningless), variant products derive from
+// variant-level stock (their top-level quantity is meaningless — CI verified
+// a blanket top-level derivation makes fully-stocked variant products
+// unpurchasable), and only simple tracked products derive from top-level
+// stock. Restocks flip back true so re-added inventory is never invisible.
+function deriveInStock(doc) {
+  if (doc.trackInventory === false) return true;
+  if (doc.hasVariants && Array.isArray(doc.variants) && doc.variants.length > 0) {
+    return doc.variants.some((v) => v && v.inStock !== false &&
+      Math.max(0, Number(v.stockQuantity || 0) - Number(v.reservedQuantity || 0)) > 0);
+  }
+  return Number(doc.stockQuantity || 0) > 0;
+}
+
 productSchema.pre('save', async function() {
   if (this.slug || !this.name) return;
   this.slug = await generateUniqueProductSlug(this.constructor, this._id, this.name);
@@ -266,9 +285,7 @@ productSchema.pre('save', async function() {
 // invisible. Variant-level inStock is untouched — variants carry their own
 // per-option stock semantics.
 productSchema.pre('save', function() {
-  if (typeof this.stockQuantity === 'number') {
-    this.inStock = this.stockQuantity > 0;
-  }
+  this.inStock = deriveInStock(this);
 });
 
 productSchema.statics.generateUniqueProductSlug = function(id, name) {

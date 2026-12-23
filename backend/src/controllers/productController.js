@@ -779,8 +779,20 @@ const updateProduct = async (req, res) => {
     // Mirror the model's pre-save derivation — findByIdAndUpdate bypasses
     // save hooks, so the boolean projection must be derived here or zeroing
     // stock through the edit form leaves the product falsely listed.
-    if (updateData.stockQuantity !== undefined) {
-      updateData.inStock = Number(updateData.stockQuantity) > 0;
+    if (updateData.stockQuantity !== undefined || updateData.variants !== undefined
+        || updateData.trackInventory !== undefined) {
+      // Derivation must mirror the model hook's full semantics (variant-aware,
+      // untracked-inventory-aware) against the MERGED document state — the
+      // update payload alone rarely carries every input.
+      const merged = { ...existingProduct.toObject(), ...updateData };
+      if (merged.trackInventory === false) {
+        updateData.inStock = true;
+      } else if (merged.hasVariants && Array.isArray(merged.variants) && merged.variants.length > 0) {
+        updateData.inStock = merged.variants.some((v) => v && v.inStock !== false &&
+          Math.max(0, Number(v.stockQuantity || 0) - Number(v.reservedQuantity || 0)) > 0);
+      } else {
+        updateData.inStock = Number(merged.stockQuantity || 0) > 0;
+      }
     }
 
     const product = await Product.findByIdAndUpdate(
