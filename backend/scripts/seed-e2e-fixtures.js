@@ -83,6 +83,17 @@ async function seed() {
       priority: 2,
       isActive: true,
     });
+  } else {
+    // Hermetic reset (2026-12-23): the admin e2e suite contains a password-
+    // rotation test that rotates this account's password and never rotates
+    // back — every subsequent local run then fails login 12/13 while CI
+    // stays green on its fresh database, hiding the divergence. Reset the
+    // password through the model so the pre-save hook hashes exactly once.
+    // Always reset (cheap) rather than sniffing drift — rotation is the
+    // common case and an unnecessary reset is harmless.
+    existingAdmin.password = ADMIN_PASS;
+    if (existingAdmin.isActive === false) existingAdmin.isActive = true;
+    await existingAdmin.save();
   }
 
   const existing = await User.findOne({ email: CUSTOMER_EMAIL });
