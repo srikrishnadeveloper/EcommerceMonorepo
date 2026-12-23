@@ -77,17 +77,22 @@ const FAQPage: React.FC = () => {
         {
           id: 8,
           question: "What is your refund policy?",
-          answer: "Refund requests are considered when the item received is damaged, defective or significantly not as described, when delivery fails within the promised window due to a fault on our end, or when a duplicate charge was made for the same order. Requests must be submitted within the eligible window from the date of delivery — see the refund policy page for full terms."
+          answer: "Refund requests are considered when the item received is damaged, defective or significantly not as described, when delivery fails within the promised window due to a fault on our end, or when a duplicate charge was made for the same order. Requests must be submitted within 30 days of delivery — see the refund policy page for full terms."
         },
         {
           id: 9,
           question: "How do I request a refund?",
-          answer: "Contact the support team through the contact page with your order reference number, proof of purchase and clear documentation of the issue (photos help). Items that must be returned need to be sent back in their original condition and packaging."
+          answer: "Use the return-request form on your order tracking page — it attaches your order automatically — or contact the support team through the contact page with your order reference number, proof of purchase and clear documentation of the issue (photos help). Items that must be returned need to be sent back in their original condition and packaging."
         },
         {
           id: 10,
           question: "How long does a refund take?",
           answer: "Once a refund request is approved and any required return is received and inspected, the refund is processed within 7 to 14 business days. The time for it to reflect in your account depends on your bank or payment provider, and you will be notified when the refund has been initiated."
+        },
+        {
+          id: 11,
+          question: "Can I cancel my order?",
+          answer: "Yes — while it is still pending, you can cancel it yourself from the order tracking page; stock is released back immediately. Cancellation closes once payment verification is in progress or the order moves into processing, because at that point work and money are already in motion. After dispatch, orders cannot be cancelled — the refund process applies instead."
         }
       ]
     }
