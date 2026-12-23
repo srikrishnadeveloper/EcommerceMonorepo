@@ -303,3 +303,30 @@ describe('cart over-quantity clamping (2026-12-24 order-blocking regression pins
     expect(cart.data.items[0].quantity).toBe(3);
   });
 });
+
+describe('productData-less quick-add path (listing/search/related call signature)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(okJson({ success: true, data: { price: 100, name: 'Trail Mix', images: [] } })));
+  });
+
+  it('adds without throwing when no productData is passed upfront — regression pin for the productOnce TDZ crash that killed every quick-add (2026-12-23)', async () => {
+    const svc = await importService();
+    // This exact call shape — no fifth argument — is what every listing,
+    // search, related-products and wishlist quick-add uses. A TDZ
+    // ReferenceError here once made all of them silently dead.
+    const res = await svc.addToCart('p-quick', 1, '', '');
+    expect(res).not.toBeNull();
+    expect(res.data.totalItems).toBe(1);
+    // Price must come from the fetched product (100), not collapse to zero.
+    expect(res.data.subtotal).toBe(100);
+  });
+
+  it('reuses one fetch for the price probe and name hydration', async () => {
+    const svc = await importService();
+    const fetchMock = globalThis.fetch as any;
+    await svc.addToCart('p-once', 1, '', '');
+    expect(fetchMock.mock.calls.length).toBeLessThanOrEqual(1);
+  });
+});

@@ -228,15 +228,6 @@ class CartService {
     // NOTE: this is client-side-only UX enforcement — the server has no such
     // cap, so a crafted API request bypasses it entirely. If the cap is a real
     // business rule it must be re-implemented server-side to mean anything.
-    // Calculate what the price would be for this item
-    let itemPrice = productData?.price || 0;
-    if (!itemPrice && existing) {
-      itemPrice = existing.price || 0;
-    }
-    if (!itemPrice) {
-      itemPrice = (await productOnce())?.price || 0;
-    }
-
     // One product fetch shared by the variant gate, the price probe and the
     // name hydration below — they previously each hit the API independently
     // (up to three identical requests per add).
@@ -250,6 +241,15 @@ class CartService {
       } catch { /* probes below tolerate the miss individually */ }
       return sharedProduct;
     };
+
+    // Calculate what the price would be for this item
+    let itemPrice = productData?.price || 0;
+    if (!itemPrice && existing) {
+      itemPrice = existing.price || 0;
+    }
+    if (!itemPrice) {
+      itemPrice = (await productOnce())?.price || 0;
+    }
 
     // Variant products are purchasable only as a chosen variant — never as
     // the bare product. Quick-add paths (listing cards, search, related
