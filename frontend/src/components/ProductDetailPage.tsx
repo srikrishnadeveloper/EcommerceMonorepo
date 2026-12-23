@@ -150,6 +150,33 @@ function removeProductMeta() {
   });
 }
 
+
+// Products can carry size options in either the legacy `sizes` array or the
+// richer `variants` model (per-variant stock/price — the one checkout enforcement
+// keys on). When only variants exist, derive the selector options from them so
+// variant-carrying products remain sellable instead of rendering as zero-stock.
+export function deriveSizeOptions(product: any): SizeOption[] {
+  if (!product) return [];
+  if (Array.isArray(product.sizes) && product.sizes.length > 0) return product.sizes;
+  if (!Array.isArray(product.variants)) return [];
+  const seen = new Set<string>();
+  const out: SizeOption[] = [];
+  for (const v of product.variants) {
+    if (!v || v.isActive === false) continue;
+    const name = (v.size || '').trim();
+    if (!name) continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const variantPrice = Number(v.price);
+    out.push({
+      name,
+      price: Number.isFinite(variantPrice) && variantPrice > 0 ? variantPrice : Number(product.price) || 0,
+    });
+  }
+  return out;
+}
+
 const ProductDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -225,7 +252,7 @@ const ProductDetailPage: React.FC = () => {
       setSelectedColor(currentProduct.colors?.[0]?.name || '');
       setSelectedImage(0); // Reset to first image when product changes
       // Set first size option as default
-      const firstSize = currentProduct.sizes?.[0];
+      const firstSize = deriveSizeOptions(currentProduct)[0];
       setSelectedSize(firstSize || null);
     }
   }, [currentProduct]);
@@ -636,10 +663,11 @@ const ProductDetailPage: React.FC = () => {
 
 
   const hasColors = Array.isArray(currentProduct.colors) && currentProduct.colors.length > 0;
-  const hasSizes = Array.isArray(currentProduct.sizes) && currentProduct.sizes.length > 0;
-  
-  // Get available sizes from sizes array (now as SizeOption objects)
-  const availableSizes: SizeOption[] = currentProduct.sizes || [];
+
+  // Size options come from the legacy sizes array or are derived from the
+  // variants model — see deriveSizeOptions.
+  const availableSizes: SizeOption[] = deriveSizeOptions(currentProduct);
+  const hasSizes = availableSizes.length > 0;
 
   // Calculate discount percentage based on current variant price
   const discountPercentage = displayOriginalPrice > displayPrice 
