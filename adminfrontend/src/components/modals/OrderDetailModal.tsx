@@ -54,6 +54,15 @@ interface Order {
   couponCode?: string;
   status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
   paymentStatus: 'unpaid' | 'paid' | 'refunded';
+  paymentMethod?: string;
+  paymentInfo?: {
+    method?: string;
+    status?: string;
+    upiTransactionId?: string;
+    transactionId?: string;
+    failureReason?: string;
+    verifiedAt?: string;
+  };
   createdAt: string;
   shippingAddress?: {
     fullName: string;

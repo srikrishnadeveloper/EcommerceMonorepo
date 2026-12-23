@@ -247,7 +247,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
   };
 
   // Size handlers
-  const handleSizeChange = (index: number, field: 'name' | 'price', value: string | number) => {
+  const handleSizeChange = (index: number, field: 'name' | 'price' | 'stock', value: string | number) => {
     const newSizes = [...(formData.sizes || [])];
     newSizes[index] = { ...newSizes[index], [field]: field === 'price' ? Number(value) || 0 : value };
     setFormData((prev) => ({ ...prev, sizes: newSizes }));

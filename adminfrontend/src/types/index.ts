@@ -60,6 +60,7 @@ export interface Category {
 export interface SizeOption {
   name: string;
   price: number;
+  stock?: string | number;
 }
 
 export interface Product {
@@ -81,6 +82,17 @@ export interface Product {
   images: string[];
   colors: Color[];
   sizes: SizeOption[];
+  variants?: Array<{
+    _id?: string;
+    sku?: string;
+    size?: string;
+    color?: { name?: string; value?: string } | string;
+    price?: number;
+    stockQuantity?: number;
+    reservedQuantity?: number;
+    inStock?: boolean;
+    isActive?: boolean;
+  }>;
   specifications: Specifications;
   shipping?: Shipping;
   stockQuantity?: number;
