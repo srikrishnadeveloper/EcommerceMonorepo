@@ -27,7 +27,12 @@ exports.subscribeBackInStock = async (req, res) => {
     // Subscribing to an in-stock product is almost always a UI race (stock
     // changed under the shopper) — say so plainly rather than collecting an
     // email that fires immediately or never.
-    if (product.inStock && product.getAvailableQuantity() > 0) {
+    // Availability must mirror the purchase gate — getAvailableQuantity() is
+    // variant-blind top-level stock, so an in-stock variant product accepted
+    // signups that could never meaningfully fire.
+    const deriveInStock = require('../models/Product').deriveInStock;
+    const sellable = typeof deriveInStock === 'function' ? deriveInStock(product) : product.inStock;
+    if (product.inStock && sellable) {
       return res.status(409).json({ success: false, message: 'This product is in stock right now' });
     }
 

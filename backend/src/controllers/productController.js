@@ -831,9 +831,25 @@ const updateProduct = async (req, res) => {
 
     // Price decrease triggers wishlist price-drop alerts — wishlist
     // membership is the opt-in. Fire-and-forget like the restock trigger.
-    if (product && updateData.price !== undefined && Number(updateData.price) < Number(existingProduct.price)) {
+    // Price-drop detection must compare the price shoppers actually pay. For
+    // variant products that is the cheapest variant — the top-level price is
+    // a display fallback. The previous trigger compared top-level price only,
+    // so dropping every variant's price through the admin editor (the normal
+    // way variant products get cheaper) never notified a single wisher.
+    const minSellablePrice = (doc) => {
+      if (!doc) return Infinity;
+      const variantPrices = Array.isArray(doc.variants) && doc.variants.length
+        ? doc.variants.map((v) => Number(v?.price)).filter((n) => Number.isFinite(n) && n >= 0)
+        : [];
+      if (doc.hasVariants && variantPrices.length) return Math.min(...variantPrices);
+      const top = Number(doc.price);
+      return Number.isFinite(top) ? top : Infinity;
+    };
+    const oldMinPrice = minSellablePrice(existingProduct);
+    const newMinPrice = minSellablePrice(product);
+    if (product && (updateData.price !== undefined || Array.isArray(updateData.variants)) && newMinPrice < oldMinPrice) {
       const { notifyPriceDrop } = require('../utils/priceDropAlerts');
-      notifyPriceDrop(product, Number(existingProduct.price), Number(updateData.price)).catch(() => {});
+      notifyPriceDrop(product, oldMinPrice, newMinPrice).catch(() => {});
     }
 
     // Update category product counts if category changed
