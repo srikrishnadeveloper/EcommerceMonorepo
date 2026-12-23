@@ -71,7 +71,7 @@ const reserveForProcessingOrRespond = async (res, order) => {
 // database but invisible unless someone happened to open the admin panel.
 const notifyOwnerOfReconciliation = (order, what) => {
   try {
-    const label = order.orderNumber || order._id.toString().slice(-8);
+    const label = order.orderNumber || order._id.toString().slice(-8).toUpperCase();
     notifyOwner({
       subject: `Payment needs review — order #${label} (₹${(order.total || 0).toFixed(2)})`,
       message: `${what} Order #${label} now requires a refund or manual fulfillment decision in the admin panel.`,
@@ -184,7 +184,7 @@ const completeRazorpayPayment = async (order, razorpayPaymentId, razorpayOrderId
     try {
       await sendEmail({
         email: paymentRecipient.email,
-        subject: `Payment Confirmed - Order #${order._id.toString().slice(-8)}`,
+        subject: `Payment Confirmed - Order #${order._id.toString().slice(-8).toUpperCase()}`,
         html: `
           <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
             <h2 style="color: #28a745;">Payment Successful!</h2>
@@ -192,7 +192,7 @@ const completeRazorpayPayment = async (order, razorpayPaymentId, razorpayOrderId
             <p>Your payment has been successfully processed.</p>
             <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
               <h3>Payment Details</h3>
-              <p><strong>Order #:</strong> ${order._id.toString().slice(-8)}</p>
+              <p><strong>Order #:</strong> ${order._id.toString().slice(-8).toUpperCase()}</p>
               <p><strong>Transaction ID:</strong> ${escapeHtml(razorpayPaymentId)}</p>
               <p><strong>Amount:</strong> ${order.total.toFixed(2)} ${PAYMENT_CURRENCY}</p>
               <p><strong>Payment Method:</strong> Razorpay</p>
@@ -202,7 +202,7 @@ const completeRazorpayPayment = async (order, razorpayPaymentId, razorpayOrderId
             <p>Thank you for your purchase!</p>
           </div>
         `,
-        message: `Payment confirmed for Order #${order._id.toString().slice(-8)}`
+        message: `Payment confirmed for Order #${order._id.toString().slice(-8).toUpperCase()}`
       });
     } catch (emailError) {
       console.error('Payment confirmation email failed:', emailError);
@@ -445,7 +445,7 @@ const processPayment = async (req, res) => {
       try {
         await sendEmail({
           email: payRecipient.email,
-          subject: `Payment Confirmed - Order #${order._id.toString().slice(-8)}`,
+          subject: `Payment Confirmed - Order #${order._id.toString().slice(-8).toUpperCase()}`,
           html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
               <h2 style="color: #28a745;">Payment Successful!</h2>
@@ -453,7 +453,7 @@ const processPayment = async (req, res) => {
               <p>Your payment has been successfully processed.</p>
               <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
                 <h3>Payment Details</h3>
-                <p><strong>Order #:</strong> ${order._id.toString().slice(-8)}</p>
+                <p><strong>Order #:</strong> ${order._id.toString().slice(-8).toUpperCase()}</p>
                 <p><strong>Transaction ID:</strong> ${escapeHtml(transactionId)}</p>
                 <p><strong>Amount:</strong> ₹${order.total.toFixed(2)}</p>
                 <p><strong>Payment Method:</strong> ${escapeHtml(order.paymentInfo.method)}</p>
@@ -463,7 +463,7 @@ const processPayment = async (req, res) => {
               <p>Thank you for your purchase!</p>
             </div>
           `,
-          message: `Payment confirmed for Order #${order._id.toString().slice(-8)}`
+          message: `Payment confirmed for Order #${order._id.toString().slice(-8).toUpperCase()}`
         });
       } catch (emailError) {
         console.error('Payment confirmation email failed:', emailError);

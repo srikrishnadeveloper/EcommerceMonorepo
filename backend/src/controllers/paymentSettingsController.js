@@ -296,7 +296,7 @@ const submitUPITransaction = async (req, res) => {
     try {
       const { notifyOwner } = require('../utils/ownerNotify');
       const { escapeHtml } = require('../utils/htmlEscape');
-      const orderNumber = order._id.toString().slice(-8);
+      const orderNumber = order._id.toString().slice(-8).toUpperCase();
       const customerLabel = order.user?.name || order.guestName || order.guestEmail || 'Customer';
       notifyOwner({
         subject: `Payment to verify — order #${orderNumber} (₹${order.total.toFixed(2)})`,

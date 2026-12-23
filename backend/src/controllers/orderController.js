@@ -623,7 +623,7 @@ const requestGuestReturn = async (req, res) => {
     });
     await order.save();
 
-    const orderNumber = order._id.toString().slice(-8);
+    const orderNumber = order._id.toString().slice(-8).toUpperCase();
     notifyOwner({
       subject: `Return requested for order #${orderNumber}`,
       html: `
@@ -757,7 +757,7 @@ const reorderFromOrder = async (req, res) => {
       originalOrderId: originalOrder._id,
       timeline: [{
         action: 'Order Created',
-        details: `Reorder created from order #${originalOrder._id.toString().slice(-8)} using current catalog pricing`,
+        details: `Reorder created from order #${originalOrder._id.toString().slice(-8).toUpperCase()} using current catalog pricing`,
         performedAt: new Date(),
         performedBy: req.user.id
       }]
@@ -901,7 +901,7 @@ const requestReturn = async (req, res) => {
 
     await order.save();
 
-    const orderNumber = order._id.toString().slice(-8);
+    const orderNumber = order._id.toString().slice(-8).toUpperCase();
     notifyOwner({
       subject: `Return requested for order #${orderNumber}`,
       html: `

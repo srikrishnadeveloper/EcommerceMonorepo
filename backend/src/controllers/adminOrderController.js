@@ -31,7 +31,7 @@ const { notifyOwner } = require('../utils/ownerNotify');
 // bulk paths so neither can silently create a refund obligation.
 const notifyOwnerOfRefundDue = (order) => {
   try {
-    const label = order.orderNumber || order._id.toString().slice(-8);
+    const label = order.orderNumber || order._id.toString().slice(-8).toUpperCase();
     notifyOwner({
       subject: `Refund due — order #${label} (₹${(order.total || 0).toFixed(2)})`,
       message: `Order #${label} was just cancelled after payment. A refund of up to ₹${(order.total || 0).toFixed(2)} is owed to the customer. Process it from the order detail panel.`,
@@ -1151,7 +1151,7 @@ const createReorder = async (req, res) => {
       originalOrderId: originalOrder._id,
       timeline: [{
         action: 'Order Created',
-        details: `Reorder created from order #${originalOrder._id.toString().slice(-8)}`,
+        details: `Reorder created from order #${originalOrder._id.toString().slice(-8).toUpperCase()}`,
         performedAt: new Date(),
         performedBy: adminId
       }]
@@ -1477,7 +1477,7 @@ const processRefund = async (req, res) => {
         const { sendEmail } = require('../utils/email');
         await sendEmail({
           email: refundRecipient.email,
-          subject: `Refund Processed - Order #${order._id.toString().slice(-8)}`,
+          subject: `Refund Processed - Order #${order._id.toString().slice(-8).toUpperCase()}`,
           html: `
             <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
               <h2 style="color: #28a745;">Refund Processed</h2>
@@ -1485,7 +1485,7 @@ const processRefund = async (req, res) => {
               <p>Your refund has been successfully processed.</p>
               <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
                 <h3>Refund Details</h3>
-                <p><strong>Order #:</strong> ${order._id.toString().slice(-8)}</p>
+                <p><strong>Order #:</strong> ${order._id.toString().slice(-8).toUpperCase()}</p>
                 <p><strong>Refund Amount:</strong> ₹${refundAmount.toFixed(2)}</p>
                 <p><strong>Refund Reference:</strong> ${escapeHtml(refundReference)}</p>
                 <p><strong>Refund Method:</strong> ${escapeHtml(refundMethod.replace('_', ' '))}</p>
@@ -1495,7 +1495,7 @@ const processRefund = async (req, res) => {
               <p>If you have any questions, please contact our support team.</p>
             </div>
           `,
-          message: `Refund processed for Order #${order._id.toString().slice(-8)}`
+          message: `Refund processed for Order #${order._id.toString().slice(-8).toUpperCase()}`
         });
       } catch (emailError) {
         console.error('Refund notification email failed:', emailError);

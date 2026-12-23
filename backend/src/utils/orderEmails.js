@@ -67,7 +67,7 @@ const storefrontProductUrl = (productRef) => {
 // Order confirmation email
 const sendOrderConfirmationEmail = async (user, order, options = {}) => {
   const branding = await getSiteBranding();
-  const subject = `Order Confirmation - Order #${order._id.toString().slice(-8)}`;
+  const subject = `Order Confirmation - Order #${order._id.toString().slice(-8).toUpperCase()}`;
 
   // Delivery expectations mirror the checkout promise exactly: dispatch within
   // 5-7 business days. The previous version showed a single date 7 CALENDAR
@@ -111,7 +111,7 @@ const sendOrderConfirmationEmail = async (user, order, options = {}) => {
             <table style="width: 100%; border-collapse: collapse;">
               <tr>
                 <td style="padding: 8px 0; color: #666; font-size: 14px;">Order Number:</td>
-                <td style="padding: 8px 0; color: #333; font-weight: 500; text-align: right;">#${order._id.toString().slice(-8)}</td>
+                <td style="padding: 8px 0; color: #333; font-weight: 500; text-align: right;">#${order._id.toString().slice(-8).toUpperCase()}</td>
               </tr>
               <tr>
                 <td style="padding: 8px 0; color: #666; font-size: 14px;">Order Date:</td>
@@ -244,7 +244,7 @@ const sendOrderConfirmationEmail = async (user, order, options = {}) => {
     email: user.email,
     subject,
     html,
-    message: `Thank you for your order! Order #${order._id.toString().slice(-8)} has been confirmed.`
+    message: `Thank you for your order! Order #${order._id.toString().slice(-8).toUpperCase()} has been confirmed.`
   });
 
   // Customer confirmation succeeded — alert the owner. Embedded here rather
@@ -258,7 +258,7 @@ const sendOrderConfirmationEmail = async (user, order, options = {}) => {
 // Order status update email
 const sendOrderStatusUpdateEmail = async (user, order, oldStatus, newStatus) => {
   const branding = await getSiteBranding();
-  const subject = `Order Update - Order #${order._id.toString().slice(-8)}`;
+  const subject = `Order Update - Order #${order._id.toString().slice(-8).toUpperCase()}`;
   
   let statusMessage = '';
   let nextSteps = '';
@@ -299,7 +299,7 @@ const sendOrderStatusUpdateEmail = async (user, order, oldStatus, newStatus) => 
         <p>${statusMessage}</p>
         
         <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
-          <h3>Order #${order._id.toString().slice(-8)}</h3>
+          <h3>Order #${order._id.toString().slice(-8).toUpperCase()}</h3>
           <p><strong>Status:</strong> ${newStatus.charAt(0).toUpperCase() + newStatus.slice(1)}</p>
           <p><strong>Total:</strong> ₹${order.total.toFixed(2)}</p>
           ${order.shippingInfo?.trackingNumber ? `<p><strong>Tracking Number:</strong> ${escapeHtml(order.shippingInfo.trackingNumber)}</p>` : ''}
@@ -322,14 +322,14 @@ const sendOrderStatusUpdateEmail = async (user, order, oldStatus, newStatus) => 
     email: user.email,
     subject,
     html,
-    message: `Order #${order._id.toString().slice(-8)} status updated to ${newStatus}.`
+    message: `Order #${order._id.toString().slice(-8).toUpperCase()} status updated to ${newStatus}.`
   });
 };
 
 // Shipping notification email
 const sendShippingNotificationEmail = async (user, order) => {
   const branding = await getSiteBranding();
-  const subject = `Your Order Has Shipped - Order #${order._id.toString().slice(-8)}`;
+  const subject = `Your Order Has Shipped - Order #${order._id.toString().slice(-8).toUpperCase()}`;
   
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -344,7 +344,7 @@ const sendShippingNotificationEmail = async (user, order) => {
         <p>Great news! Your order is on its way to you.</p>
         
         <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
-          <h3>Order #${order._id.toString().slice(-8)}</h3>
+          <h3>Order #${order._id.toString().slice(-8).toUpperCase()}</h3>
           <p><strong>Shipped Date:</strong> ${new Date(order.shippingInfo.shippedAt).toLocaleDateString()}</p>
           ${order.shippingInfo.carrier ? `<p><strong>Carrier:</strong> ${escapeHtml(order.shippingInfo.carrier)}</p>` : ''}
           ${order.shippingInfo.trackingNumber ? `<p><strong>Tracking Number:</strong> ${escapeHtml(order.shippingInfo.trackingNumber)}</p>` : ''}
@@ -377,14 +377,14 @@ const sendShippingNotificationEmail = async (user, order) => {
     email: user.email,
     subject,
     html,
-    message: `Your order #${order._id.toString().slice(-8)} has shipped!`
+    message: `Your order #${order._id.toString().slice(-8).toUpperCase()} has shipped!`
   });
 };
 
 // Order cancellation email
 const sendOrderCancellationEmail = async (user, order, reason) => {
   const branding = await getSiteBranding();
-  const subject = `Order Cancelled - Order #${order._id.toString().slice(-8)}`;
+  const subject = `Order Cancelled - Order #${order._id.toString().slice(-8).toUpperCase()}`;
   
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -399,7 +399,7 @@ const sendOrderCancellationEmail = async (user, order, reason) => {
         <p>Your order has been cancelled.</p>
         
         <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
-          <h3>Order #${order._id.toString().slice(-8)}</h3>
+          <h3>Order #${order._id.toString().slice(-8).toUpperCase()}</h3>
           <p><strong>Cancelled Date:</strong> ${new Date().toLocaleDateString()}</p>
           <p><strong>Total:</strong> ₹${order.total.toFixed(2)}</p>
           ${reason ? `<p><strong>Reason:</strong> ${escapeHtml(reason)}</p>` : ''}
@@ -423,14 +423,14 @@ const sendOrderCancellationEmail = async (user, order, reason) => {
     email: user.email,
     subject,
     html,
-    message: `Order #${order._id.toString().slice(-8)} has been cancelled.`
+    message: `Order #${order._id.toString().slice(-8).toUpperCase()} has been cancelled.`
   });
 };
 
 // Delivery confirmation email
 const sendDeliveryConfirmationEmail = async (user, order) => {
   const branding = await getSiteBranding();
-  const subject = `Order Delivered - Order #${order._id.toString().slice(-8)}`;
+  const subject = `Order Delivered - Order #${order._id.toString().slice(-8).toUpperCase()}`;
   
   const html = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
@@ -445,7 +445,7 @@ const sendDeliveryConfirmationEmail = async (user, order) => {
         <p>Great news! Your order has been successfully delivered.</p>
         
         <div style="background: #f9f9f9; padding: 20px; border-radius: 8px; margin: 20px 0;">
-          <h3>Order #${order._id.toString().slice(-8)}</h3>
+          <h3>Order #${order._id.toString().slice(-8).toUpperCase()}</h3>
           <p><strong>Delivered Date:</strong> ${new Date(order.shippingInfo.actualDelivery || new Date()).toLocaleDateString()}</p>
           <p><strong>Total:</strong> ₹${order.total.toFixed(2)}</p>
         </div>
@@ -476,7 +476,7 @@ const sendDeliveryConfirmationEmail = async (user, order) => {
     email: user.email,
     subject,
     html,
-    message: `Your order #${order._id.toString().slice(-8)} has been delivered!`
+    message: `Your order #${order._id.toString().slice(-8).toUpperCase()} has been delivered!`
   });
 };
 
@@ -487,7 +487,7 @@ const sendDeliveryConfirmationEmail = async (user, order) => {
 // the admin's decision), matching every other notification path.
 const sendReturnDecisionEmail = async (user, order, status, adminResponse) => {
   const branding = await getSiteBranding();
-  const orderNumber = order._id.toString().slice(-8);
+  const orderNumber = order._id.toString().slice(-8).toUpperCase();
   const approved = status === 'approved';
   const itemList = (order.items || []).map((item) => `${escapeHtml(item.name)} × ${item.quantity}`).join(', ');
   const html = `
@@ -531,7 +531,7 @@ const sendAdminNewOrderNotification = async (order) => {
   // notification can't silently never send on an unconfigured deployment.
   const recipient = process.env.ADMIN_NOTIFICATION_EMAIL || process.env.EMAIL_FROM || 'srikrishnawebdeveloper@gmail.com';
   if (!recipient) return;
-  const orderNumber = order._id.toString().slice(-8);
+  const orderNumber = order._id.toString().slice(-8).toUpperCase();
   const itemRows = (order.items || []).map((item) =>
     `<tr>
       <td style="padding: 6px 8px; border-bottom: 1px solid #eee; font-size: 14px;">${escapeHtml(item.name)}</td>
