@@ -117,3 +117,76 @@ describe('wishlistService server integration', () => {
     expect(svc.isInWishlistSync('q1')).toBe(false);
   });
 });
+
+describe('guest-merge honesty (2026-12-24 partial-failure data-loss regression pins)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  const seedGuest = (ids: string[]) => {
+    localStorage.setItem('guestWishlist', JSON.stringify(ids.map(product)));
+    localStorage.setItem('token', 'tok');
+  };
+  const guestIds = () => {
+    const raw = localStorage.getItem('guestWishlist');
+    return raw ? JSON.parse(raw).map((p: any) => p._id) : [];
+  };
+
+  it('full success drains the guest list entirely', async () => {
+    seedGuest(['a1', 'b2']);
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (url === '/api/wishlist') return Promise.resolve(okJson({ success: true, data: [], count: 0 }));
+      return Promise.resolve(okJson({ success: true }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const svc = await importService();
+    await svc.getWishlist();
+    expect(guestIds()).toEqual([]);
+  });
+
+  it('PIN: transient 500 keeps the failed item queued while successful ones leave', async () => {
+    seedGuest(['a1', 'b2', 'c3']);
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (url === '/api/wishlist') return Promise.resolve(okJson({ success: true, data: [], count: 0 }));
+      if (url.endsWith('/b2')) return Promise.resolve({ ok: false, status: 500, json: async () => ({}) } as Response);
+      return Promise.resolve(okJson({ success: true }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const svc = await importService();
+    await svc.getWishlist();
+    // a1 + c3 merged away; b2 survived the transient failure for retry —
+    // before the fix the entire guest list was wiped and b2 was lost forever.
+    expect(guestIds()).toEqual(['b2']);
+  });
+
+  it('PIN: network failure mid-merge keeps unmerged items and allows same-session retry', async () => {
+    seedGuest(['a1', 'b2']);
+    let failNetwork = true;
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (url === '/api/wishlist') return Promise.resolve(okJson({ success: true, data: [], count: 0 }));
+      if (url.endsWith('/b2') && failNetwork) return Promise.reject(new TypeError('network down'));
+      return Promise.resolve(okJson({ success: true }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const svc = await importService();
+    await svc.getWishlist();
+    expect(guestIds()).toEqual(['b2']);
+    // same-session retry must be possible (the old _mergeAttempted latch blocked it)
+    failNetwork = false;
+    await svc.getWishlist();
+    expect(guestIds()).toEqual([]);
+  });
+
+  it('404 drops unresolvable items instead of retrying forever', async () => {
+    seedGuest(['gone']);
+    const fetchMock = vi.fn().mockImplementation((url: string) => {
+      if (url === '/api/wishlist') return Promise.resolve(okJson({ success: true, data: [], count: 0 }));
+      return Promise.resolve({ ok: false, status: 404, json: async () => ({}) } as Response);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const svc = await importService();
+    await svc.getWishlist();
+    expect(guestIds()).toEqual([]);
+  });
+});

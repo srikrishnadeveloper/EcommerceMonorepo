@@ -96,18 +96,40 @@ class WishlistService {
     this._mergeAttempted = true;
     const guestItems = readGuestWishlist();
     if (!guestItems.length) return;
-    const ids = guestItems.map((p) => String(p._id || p.id)).filter(Boolean);
-    let mergedAny = false;
+    // 2026-12-24 audit: the previous merge wiped the ENTIRE guest list when
+    // any single item merged — items whose POST hit a transient 500 (or a
+    // network error after earlier successes) were silently lost forever.
+    // Guest wishlist items are user data: only an item that provably landed
+    // in the account (or that references a deleted product, unresolvable)
+    // may leave guest storage. Transient failures stay queued for retry.
+    const byId = new Map(guestItems.map((p) => [String(p._id || p.id), p]));
+    const ids = [...byId.keys()].filter(Boolean);
+    const unmerged = new Set(ids);
+    let aborted = false;
     for (const id of ids) {
       try {
         const res = await fetch(`/api/wishlist/${id}`, { method: 'POST', headers: authHeaders() });
-        if (res.ok) mergedAny = true;
-        if (res.status === 401) return; // token invalid — keep guest list intact
+        if (res.ok || res.status === 404 || res.status === 400) {
+          // ok: landed in the account. 404/400: product gone or id invalid —
+          // the item can never merge, keeping it would retry forever.
+          unmerged.delete(id);
+        } else if (res.status === 401) {
+          aborted = true; // token invalid — stop hammering, keep everything else queued
+          break;
+        }
+        // other statuses (5xx etc.): leave in unmerged for retry
       } catch {
-        return; // network down — retry next session instead of losing items
+        aborted = true; // network down — keep remaining items queued for retry
+        break;
       }
     }
-    if (mergedAny) writeGuestWishlist([]);
+    const remaining = guestItems.filter((p) => unmerged.has(String(p._id || p.id)));
+    if (remaining.length !== guestItems.length) writeGuestWishlist(remaining);
+    if (aborted || unmerged.size > 0) {
+      // Allow a later read in this session to retry the leftovers — the flag
+      // only guards against re-entering a merge that fully drained.
+      this._mergeAttempted = false;
+    }
   }
 
   async _serverRequest(path, options = {}) {
