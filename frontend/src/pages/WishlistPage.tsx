@@ -28,6 +28,8 @@ interface WishlistCardProps {
   onAddToCart: (productId: string) => void;
   onRemove: (productId: string) => void;
   inCart: boolean;
+  selectedSize: string;
+  onSelectSize: (productId: string, size: string) => void;
 }
 
 const WishlistCard: React.FC<WishlistCardProps> = ({
@@ -37,13 +39,21 @@ const WishlistCard: React.FC<WishlistCardProps> = ({
   onAddToCart,
   onRemove,
   inCart,
+  selectedSize,
+  onSelectSize,
 }) => {
   const pid = getPid(product);
   const colors: Color[] = product?.colors || [];
   const safeIndex = Math.max(0, Math.min(selectedIndex ?? 0, Math.max(0, colors.length - 1)));
   const activeImage = (product?.images && product.images[safeIndex]) || product?.images?.[0];
-  const activePrice = getActivePrice(product, safeIndex);
-  const activeOriginal = getActiveOriginalPrice(product, safeIndex);
+  // Variant products price per size — once a size is chosen the card must
+  // quote THAT option's price, not the base anchor.
+  const activeVariants = ((product as any).hasVariants && Array.isArray((product as any).variants))
+    ? (product as any).variants.filter((v: any) => v && v.isActive !== false)
+    : [];
+  const chosenVariant = selectedSize ? activeVariants.find((v: any) => v.size === selectedSize) : undefined;
+  const activePrice = chosenVariant?.price ?? getActivePrice(product, safeIndex);
+  const activeOriginal = chosenVariant ? undefined : getActiveOriginalPrice(product, safeIndex);
 
   return (
     <div className="group rounded-lg lg:rounded-xl border border-gray-200 bg-white overflow-hidden hover:shadow-md transition-shadow">
@@ -95,6 +105,27 @@ const WishlistCard: React.FC<WishlistCardProps> = ({
           </div>
         )}
 
+        {/* Size picker — variant products cannot be cart-added without one;
+            an unchosen Add to Cart hits the server's honest refusal either way */}
+        {activeVariants.length > 0 && (
+          <div className="mt-2 lg:mt-3">
+            <label htmlFor={`size-${pid}`} className="sr-only">Choose a size for {product.name}</label>
+            <select
+              id={`size-${pid}`}
+              value={selectedSize || ''}
+              onChange={(e) => onSelectSize(pid, e.target.value)}
+              className="w-full text-xs lg:text-sm border border-gray-300 rounded-md px-2 py-1.5 bg-white text-gray-900"
+            >
+              <option value="">Choose size…</option>
+              {activeVariants.map((v: any) => (
+                <option key={`${pid}-${v.size}`} value={v.size} disabled={v.inStock === false || (v.stockQuantity ?? 0) - (v.reservedQuantity ?? 0) <= 0}>
+                  {v.size}{v.inStock === false || (v.stockQuantity ?? 0) - (v.reservedQuantity ?? 0) <= 0 ? ' — out of stock' : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
         {/* Actions */}
         <div className="mt-3 lg:mt-4 flex items-center justify-between gap-2">
           <button
@@ -128,6 +159,7 @@ const WishlistPage: React.FC = () => {
   const [error, setError] = useState<string>('');
   const [cartIds, setCartIds] = useState<Set<string>>(new Set());
   const [selectedById, setSelectedById] = useState<Record<string, number>>({});
+  const [selectedSizeById, setSelectedSizeById] = useState<Record<string, string>>({});
 
   useEffect(() => {
     fetchWishlist();
@@ -208,7 +240,20 @@ const WishlistPage: React.FC = () => {
       const product = wishlist.find((p) => getPid(p) === String(productId));
       const colorIndex = selectedById[String(productId)] ?? 0;
       const selectedColor = product?.colors?.[colorIndex]?.name || '';
-      await cartService.addToCart(productId, 1, selectedColor);
+      const selectedSize = selectedSizeById[String(productId)] || '';
+      // Pre-validate here so the copy matches THIS surface (the picker is
+      // right above the button); the cartService chokepoint's product-page
+      // redirect copy would send the shopper away from a picker they already
+      // have.
+      const activeVariants = ((product as any)?.hasVariants && Array.isArray((product as any)?.variants))
+        ? (product as any).variants.filter((v: any) => v && v.isActive !== false)
+        : [];
+      if (activeVariants.length > 0 && !selectedSize) {
+        setError('Choose a size first — the picker is right above the Add to Cart button.');
+        return;
+      }
+      await cartService.addToCart(productId, 1, selectedColor, selectedSize);
+      setError('');
     } catch (err: any) {
       setError(err?.message || 'Failed to add to cart');
     }
@@ -272,6 +317,8 @@ const WishlistPage: React.FC = () => {
                 key={getPid(product)}
                 product={product}
                 selectedIndex={selectedById[getPid(product)] ?? 0}
+                selectedSize={selectedSizeById[getPid(product)] || ''}
+                onSelectSize={(id, size) => setSelectedSizeById(prev => ({ ...prev, [String(id)]: size }))}
                 onSelectColor={handleSelectColor}
                 onAddToCart={handleAddToCart}
                 onRemove={handleRemoveFromWishlist}

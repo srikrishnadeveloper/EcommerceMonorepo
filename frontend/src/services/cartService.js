@@ -243,6 +243,35 @@ class CartService {
     }
     }
 
+    // Variant products are purchasable only as a chosen variant — never as
+    // the bare product. Quick-add paths (listing cards, search, related
+    // products) pass no size; without this gate the line enters the cart
+    // sizeless, price-arbitrages the base price, and corrupts fulfillment.
+    // The cart is browser-local, so this chokepoint is the only place all
+    // four call sites can be honest at once. The server order gate is the
+    // belt-and-suspenders backstop for crafted API orders.
+    if (!selectedSize) {
+      try {
+        const probeData = productData || await (async () => {
+          const res = await fetch(`/api/products/${productId}`);
+          const json = await res.json();
+          return json.data || json;
+        })();
+        const activeVariants = probeData?.hasVariants && Array.isArray(probeData?.variants)
+          ? probeData.variants.filter((v) => v && v.isActive !== false)
+          : [];
+        if (activeVariants.length > 0) {
+          window.dispatchEvent(new CustomEvent('cart:limit-exceeded', {
+            detail: { message: `Please choose a size for ${probeData.name || 'this product'} on its product page first — it's sold in multiple options.` }
+          }));
+          return null;
+        }
+      } catch {
+        // Product probe failed — allow the add; the server order gate refuses
+        // invalid lines at checkout regardless.
+      }
+    }
+
     const currentTotal = buildCartResponse(items).data.subtotal;
     const addedCost = itemPrice * quantity;
     // Allow updating existing item quantity only if it was already in cart

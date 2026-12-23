@@ -88,12 +88,35 @@ const addToCart = async (req, res) => {
     }
 
     // Validate product exists and is in stock; lean for speed
-    const product = await Product.findById(productId).select('price inStock').lean();
+    const product = await Product.findById(productId).select('price inStock hasVariants variants').lean();
     if (!product || !product.inStock) {
       return res.status(400).json({
         success: false,
         message: 'Product not available'
       });
+    }
+
+    // A variant product's purchasable unit is the variant, never the bare
+    // product: unsized lines corrupt fulfillment (what size do you ship?)
+    // and can price-arbitrage the base price when variants cost more.
+    // Fabricated size strings are rejected for the same reason — the cart
+    // must only ever hold options the catalog actually sells.
+    const activeVariants = product.hasVariants && Array.isArray(product.variants)
+      ? product.variants.filter(v => v && v.isActive !== false)
+      : [];
+    if (activeVariants.length > 0) {
+      if (!selectedSize) {
+        return res.status(400).json({
+          success: false,
+          message: 'Please choose a size — this product is sold in multiple options'
+        });
+      }
+      if (!activeVariants.some(v => v.size === selectedSize)) {
+        return res.status(400).json({
+          success: false,
+          message: 'That size is not available for this product'
+        });
+      }
     }
 
     // Increment-or-insert in one atomic aggregation pipeline. A separate

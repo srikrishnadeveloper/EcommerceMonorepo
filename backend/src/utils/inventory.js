@@ -26,6 +26,23 @@ function validateOrderInventory(product, quantity, selectedSize = '', selectedCo
     return `${product?.name || 'A product'} is currently unavailable`;
   }
 
+  // A variant product's purchasable unit is the variant, never the bare
+  // product. A selection that matches no active variant (empty or fabricated)
+  // must refuse here — falling through to base-inventory accounting would
+  // reserve and consume stock against a bucket the warehouse never picks
+  // from, corrupting both fulfillment and the inventory ledger. The storefront
+  // cart is browser-local, so this server gate is the only enforcement point
+  // money actually passes through.
+  if (product.hasVariants && Array.isArray(product.variants) && product.variants.some(v => v && v.isActive !== false)) {
+    const probe = inventorySelection(product, selectedSize, selectedColor);
+    if (!probe.variant) {
+      const nothingChosen = !selectedSize && !selectedColor;
+      return nothingChosen
+        ? `Please choose an option for ${product.name} — it is sold in multiple sizes or variants`
+        : `${product.name} is not available in the selected options`;
+    }
+  }
+
   const selection = inventorySelection(product, selectedSize, selectedColor);
   if (!selection.tracked || product.allowBackorder) return null;
 
