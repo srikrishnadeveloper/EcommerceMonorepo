@@ -1111,7 +1111,7 @@ const ProductDetailPage: React.FC = () => {
                         </div>
                         
                         {/* Discount Badge */}
-                        {product.originalPrice && product.price < product.originalPrice && (
+                        {product.price < (product.originalPrice ?? 0) && (
                           <div className="absolute top-3 left-3 bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
                             {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF
                           </div>
@@ -1127,7 +1127,7 @@ const ProductDetailPage: React.FC = () => {
                           <span className="text-lg font-bold text-black" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
                             ₹{product.price}
                           </span>
-                          {product.originalPrice && product.price < product.originalPrice && (
+                          {product.price < (product.originalPrice ?? 0) && (
                             <span className="text-sm text-gray-500 line-through">
                               ₹{product.originalPrice}
                             </span>
@@ -1198,7 +1198,7 @@ const ProductDetailPage: React.FC = () => {
                               loading="lazy"
                               decoding="async"
                             />
-                            {product.originalPrice && product.price < product.originalPrice && (
+                            {product.price < (product.originalPrice ?? 0) && (
                               <div className="absolute top-2 left-2 bg-gradient-to-r from-red-500 to-pink-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow-md">
                                 {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF
                               </div>
@@ -1210,7 +1210,7 @@ const ProductDetailPage: React.FC = () => {
                             </h3>
                             <div className="flex items-center gap-1.5">
                               <span className="text-sm font-bold text-black">₹{product.price}</span>
-                              {product.originalPrice && product.price < product.originalPrice && (
+                              {product.price < (product.originalPrice ?? 0) && (
                                 <span className="text-xs text-gray-500 line-through">₹{product.originalPrice}</span>
                               )}
                             </div>

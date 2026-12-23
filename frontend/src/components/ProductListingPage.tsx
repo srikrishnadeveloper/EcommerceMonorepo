@@ -471,7 +471,7 @@ const ProductListingPage: React.FC = () => {
                 {/* Price with discount */}
                 <div className="flex items-center gap-2">
                   <span className="text-lg sm:text-xl lg:text-2xl font-semibold text-black">₹{product.price}</span>
-                  {product.originalPrice && product.originalPrice > product.price && (
+                  {(product.originalPrice ?? 0) > product.price && (
                     <span className="text-sm lg:text-base text-gray-500 line-through">₹{product.originalPrice}</span>
                   )}
                 </div>
@@ -590,7 +590,7 @@ const ProductListingPage: React.FC = () => {
             </div>
             
             {/* Discount Badge */}
-            {product.originalPrice && product.price < product.originalPrice && (
+            {product.price < (product.originalPrice ?? 0) && (
               <div className="absolute top-3 left-3 bg-gradient-to-r from-red-500 to-pink-500 text-white text-xs font-bold px-3 py-1 rounded-full shadow-md">
                 {Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100)}% OFF
               </div>
@@ -606,7 +606,7 @@ const ProductListingPage: React.FC = () => {
               <span className="text-lg font-bold text-black" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
                 ₹{product.price}
               </span>
-              {product.originalPrice && product.price < product.originalPrice && (
+              {product.price < (product.originalPrice ?? 0) && (
                 <span className="text-sm text-gray-500 line-through">
                   ₹{product.originalPrice}
                 </span>
