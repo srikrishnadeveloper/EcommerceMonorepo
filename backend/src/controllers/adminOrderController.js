@@ -77,6 +77,21 @@ const getAllOrders = async (req, res) => {
       filter.paymentStatus = paymentStatus;
     }
 
+    // refundDue surfaces the store's money liabilities: cancelled orders the
+    // customer already paid for, where the refund has not been processed.
+    // The owner notification email is the alert path, but email silently
+    // no-ops when SendGrid is unconfigured — without this filter the owed
+    // money is invisible anywhere in the admin UI. NOTE the schema artifact:
+    // cancellation.refundStatus defaults to 'pending' even on never-cancelled
+    // orders, so the filter MUST pin status: cancelled explicitly or the
+    // queue fills with noise (33 of 46 'pending' rows in CI data were unpaid
+    // non-cancelled orders).
+    if (req.query.refundDue === 'true') {
+      filter.status = 'cancelled';
+      filter.paymentStatus = 'paid';
+      filter['cancellation.refundStatus'] = 'pending';
+    }
+
     if (dateFrom || dateTo) {
       filter.createdAt = {};
       // Day boundaries are the OWNER's calendar days, not the server's:

@@ -75,6 +75,10 @@ interface Order {
     required: boolean;
     reason?: string;
   };
+  cancellation?: {
+    refundStatus?: 'pending' | 'processed' | 'failed' | 'not_applicable';
+    canCancel?: boolean;
+  };
 }
 
 interface OrderSummary {
@@ -101,6 +105,7 @@ const OrderManagement: React.FC = () => {
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [paymentFilter, setPaymentFilter] = useState('');
+  const [refundDueOnly, setRefundDueOnly] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [pagination, setPagination] = useState<PaginationInfo>({
     currentPage: 1,
@@ -149,6 +154,7 @@ const OrderManagement: React.FC = () => {
       if (debouncedSearch) params.append('search', debouncedSearch);
       if (statusFilter) params.append('status', statusFilter);
       if (paymentFilter) params.append('paymentStatus', paymentFilter);
+      if (refundDueOnly) params.append('refundDue', 'true');
       if (dateFrom) params.append('dateFrom', dateFrom);
       if (dateTo) params.append('dateTo', dateTo);
 
@@ -185,7 +191,7 @@ const OrderManagement: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, debouncedSearch, statusFilter, paymentFilter, dateFrom, dateTo]);
+  }, [currentPage, debouncedSearch, statusFilter, paymentFilter, refundDueOnly, dateFrom, dateTo]);
 
   useEffect(() => {
     fetchOrders();
@@ -513,6 +519,7 @@ const OrderManagement: React.FC = () => {
     setDebouncedSearch('');
     setStatusFilter('');
     setPaymentFilter('');
+    setRefundDueOnly(false);
     setDateFrom('');
     setDateTo('');
     setCurrentPage(1);
@@ -639,6 +646,15 @@ const OrderManagement: React.FC = () => {
               <option value="unpaid">Unpaid</option>
               <option value="refunded">Refunded</option>
             </select>
+            <label className="flex items-center gap-2 px-3 py-2 text-sm text-foreground cursor-pointer select-none" title="Cancelled orders the customer already paid for — money the store owes">
+              <input
+                type="checkbox"
+                checked={refundDueOnly}
+                onChange={(e) => { setRefundDueOnly(e.target.checked); setCurrentPage(1); }}
+                className="accent-red-500"
+              />
+              Refunds due
+            </label>
           </div>
 
           {/* Date Range Filters */}
@@ -662,7 +678,7 @@ const OrderManagement: React.FC = () => {
               className="px-3 py-2 bg-background border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-foreground"
               placeholder="To"
             />
-            {(searchTerm || statusFilter || paymentFilter || dateFrom || dateTo) && (
+            {(searchTerm || statusFilter || paymentFilter || refundDueOnly || dateFrom || dateTo) && (
               <Button variant="ghost" size="sm" onClick={handleClearFilters}>
                 <X className="h-4 w-4 mr-1" />
                 Clear Filters
@@ -808,6 +824,14 @@ const OrderManagement: React.FC = () => {
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${getPaymentStatusColor(order.paymentStatus || 'unpaid')}`}>
                         <span className="capitalize">{order.paymentStatus || 'unpaid'}</span>
                       </span>
+                      {order.status === 'cancelled' && order.paymentStatus === 'paid' && order.cancellation?.refundStatus === 'pending' && (
+                        <span
+                          className="mt-1 flex w-fit items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300"
+                          title={`Cancelled after payment — a refund of up to ${formatPrice(order.total)} is owed to the customer`}
+                        >
+                          refund due {formatPrice(order.total)}
+                        </span>
+                      )}
                       {order.paymentReconciliation?.required && (
                         <span
                           className="mt-1 flex w-fit items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-800 border border-red-300"
