@@ -189,7 +189,10 @@ const SearchSidebar: React.FC<SearchSidebarProps> = ({ isOpen, onClose }) => {
     };
   }, [isOpen, onClose]);
 
-  // Debounced search via backend search API
+  // Debounced LOCAL fuzzy search over the client-loaded catalog (up to 1,000
+  // products — far beyond this catalog's realistic scale; beyond that the
+  // backend search endpoint must take over). Local-by-design: instant results,
+  // zero network cost per keystroke, and no stale-response races.
   useEffect(() => {
     if (!isOpen) return;
     const q = query.trim();
