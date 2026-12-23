@@ -755,7 +755,7 @@ const ProductDetailPage: React.FC = () => {
                     <button
                       key={size.name}
                       onClick={() => setSelectedSize(size)}
-                      className={`px-2.5 lg:px-3 py-1.5 lg:py-2 border text-xs sm:text-sm font-medium transition-all duration-200 ${
+                      className={`px-2.5 lg:px-3 py-1.5 lg:py-2 min-h-[44px] lg:min-h-0 border text-xs sm:text-sm font-medium transition-all duration-200 ${
                         selectedSize?.name === size.name
                           ? 'border-black bg-black text-white'
                           : 'border-gray-300 hover:border-gray-400 text-gray-700'
