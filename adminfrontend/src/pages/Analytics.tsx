@@ -451,7 +451,7 @@ const Analytics: React.FC = () => {
                 key={tf}
                 onClick={() => { setTimeframe(tf); setUseCustomDates(false); setLoading(true); }}
                 className={`px-3 py-1.5 text-sm rounded-md transition-colors ${
-                  timeframe === tf && !useCustomDates ? 'bg-blue-600 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'
+                  timeframe === tf && !useCustomDates ? 'bg-blue-700 text-white' : 'text-gray-400 hover:text-white hover:bg-gray-700'
                 }`}
               >
                 {tf}
@@ -484,7 +484,7 @@ const Analytics: React.FC = () => {
           <button 
             onClick={() => fetchMetrics()}
             disabled={loading}
-            className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
+            className="flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white px-4 py-2 rounded-lg transition-colors disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
             <span>Refresh</span>
@@ -548,7 +548,7 @@ const Analytics: React.FC = () => {
                   key={type}
                   onClick={() => setChartType(type)}
                   className={`px-3 py-1.5 text-xs rounded-md capitalize transition-colors ${
-                    chartType === type ? 'bg-blue-600 text-white' : 'bg-gray-700 text-gray-300 hover:text-white'
+                    chartType === type ? 'bg-blue-700 text-white' : 'bg-gray-700 text-gray-300 hover:text-white'
                   }`}
                 >
                   {type}

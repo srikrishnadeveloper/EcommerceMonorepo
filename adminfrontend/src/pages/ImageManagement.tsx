@@ -280,7 +280,7 @@ const ImageManagement: React.FC = () => {
           </Button>
           <Button
             onClick={() => fileInputRef.current?.click()}
-            className="bg-blue-600 hover:bg-blue-700 text-white"
+            className="bg-blue-700 hover:bg-blue-800 text-white"
           >
             <Upload className="h-4 w-4 mr-2" />
             Upload Images

@@ -731,7 +731,7 @@ const CustomerManagement: React.FC = () => {
                   <div className="flex items-center space-x-2">
                     <a
                       href={`mailto:${selectedInquiry.email}?subject=Re: Contact Inquiry&body=Hi ${selectedInquiry.name},%0D%0A%0D%0AThank you for reaching out to us.%0D%0A%0D%0A`}
-                      className="inline-flex items-center px-4 py-2 bg-blue-500 text-white rounded-sm hover:bg-blue-600 transition-colors"
+                      className="inline-flex items-center px-4 py-2 bg-blue-500 text-white rounded-sm hover:bg-blue-700 transition-colors"
                       onClick={() => updateInquiryStatus(selectedInquiry._id, 'replied')}
                     >
                       <Mail className="h-4 w-4 mr-2" />

@@ -443,7 +443,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
               onClick={() => setActiveTab(tab.key as 'basic' | 'advanced' | 'images' | 'json')}
               className={`px-6 py-3 rounded-t-lg flex items-center space-x-2 font-medium transition-colors ${
                 activeTab === tab.key
-                  ? 'bg-blue-600 text-white'
+                  ? 'bg-blue-700 text-white'
                   : 'bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600'
               }`}
             >
@@ -615,7 +615,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                       <h3 className="text-xl font-bold text-gray-800 dark:text-white">Color Variants</h3>
                       <p className="text-sm text-gray-400 mt-1">Click images to select/deselect • Drag selected images to reorder</p>
                     </div>
-                    <Button type="button" onClick={addColor} size="sm" className="bg-blue-600 hover:bg-blue-700 text-white">
+                    <Button type="button" onClick={addColor} size="sm" className="bg-blue-700 hover:bg-blue-800 text-white">
                       <Plus className="h-4 w-4 mr-1" />
                       Add Color
                     </Button>
@@ -712,7 +712,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                                       {imgIdx + 1}
                                     </div>
                                     {imgIdx === 0 && (
-                                      <div className="absolute bottom-0 left-0 right-0 bg-blue-600 text-white text-xs py-0.5 text-center font-medium">
+                                      <div className="absolute bottom-0 left-0 right-0 bg-blue-700 text-white text-xs py-0.5 text-center font-medium">
                                         Main
                                       </div>
                                     )}
@@ -760,7 +760,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                       </div>
                       <p className="text-gray-600 font-semibold text-lg">No color variants yet</p>
                       <p className="text-sm text-gray-400 mb-5">Add colors to let customers choose product variations</p>
-                      <Button type="button" onClick={addColor} className="bg-blue-600 hover:bg-blue-700 text-white">
+                      <Button type="button" onClick={addColor} className="bg-blue-700 hover:bg-blue-800 text-white">
                         <Plus className="h-4 w-4 mr-1" />
                         Add First Color
                       </Button>
@@ -775,7 +775,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                       <h3 className="text-lg font-bold text-gray-800 dark:text-white">Sizes & Prices</h3>
                       <p className="text-sm text-gray-400 mt-1">Add size options with their prices (e.g., 250g, 500g, 1kg)</p>
                     </div>
-                    <Button type="button" onClick={addSize} size="sm" className="bg-blue-600 hover:bg-blue-700 text-white">
+                    <Button type="button" onClick={addSize} size="sm" className="bg-blue-700 hover:bg-blue-800 text-white">
                       <Plus className="h-4 w-4 mr-1" />
                       Add Size
                     </Button>
@@ -1018,7 +1018,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
             <Button type="button" variant="outline" onClick={onClose} className="px-6">
               Cancel
             </Button>
-            <Button type="submit" disabled={activeTab === 'json' && !!jsonError} className="px-6 bg-blue-600 hover:bg-blue-700">
+            <Button type="submit" disabled={activeTab === 'json' && !!jsonError} className="px-6 bg-blue-700 hover:bg-blue-800">
               {product ? 'Update Product' : 'Create Product'}
             </Button>
           </div>
@@ -1073,7 +1073,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ isOpen, onClose, onSave, pr
                 type="button"
                 onClick={handleAddSpecificationSubmit}
                 disabled={!newSpecKey.trim()}
-                className="bg-blue-600 hover:bg-blue-700"
+                className="bg-blue-700 hover:bg-blue-800"
               >
                 Add
               </Button>
