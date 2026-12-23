@@ -110,13 +110,19 @@ const orderSchema = new mongoose.Schema(
       transactionId: String,
       method: {
         type: String,
-        enum: ['card', 'upi', 'net_banking', 'wallet', 'cod', 'razorpay', 'manual_upi'],
-        default: 'card'
+        enum: ['card', 'upi', 'net_banking', 'wallet', 'cod', 'razorpay', 'manual_upi']
+        // No default: this exact default ('card') already caused a production
+        // bug — orders paid by UPI/COD rendered as card payments in admin
+        // views and emails until the write path was fixed to set the method
+        // explicitly. Keeping the default re-arms the trap for any future
+        // writer that sets a partial paymentInfo.
       },
       status: {
         type: String,
-        enum: ['initiated', 'authorized', 'pending_cod', 'pending_verification', 'paid_inventory_review', 'paid_cancelled_review', 'completed', 'failed'],
-        default: 'initiated'
+        enum: ['initiated', 'authorized', 'pending_cod', 'pending_verification', 'paid_inventory_review', 'paid_cancelled_review', 'completed', 'failed']
+        // No default — same materialization-noise class. The write path sets
+        // 'initiated' explicitly, and cancel-flow consumers already tolerate
+        // absence via $exists:false guards.
       },
       amount: Number,
       initiatedAt: Date,
