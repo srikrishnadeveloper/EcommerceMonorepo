@@ -21,6 +21,7 @@ vi.mock('../../services/cartService', () => ({
     addToCart: vi.fn(),
     getCart: vi.fn().mockReturnValue([]),
     getCartIds: vi.fn().mockResolvedValue(new Set()),
+    hasCartLine: vi.fn().mockResolvedValue(false),
   },
 }));
 vi.mock('../../services/wishlistService', () => ({
