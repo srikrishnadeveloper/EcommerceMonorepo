@@ -796,7 +796,7 @@ const updateProduct = async (req, res) => {
         updateData.inStock = merged.variants.some((v) => v && v.inStock !== false &&
           Math.max(0, Number(v.stockQuantity || 0) - Number(v.reservedQuantity || 0)) > 0);
       } else {
-        updateData.inStock = Number(merged.stockQuantity || 0) > 0;
+        updateData.inStock = Math.max(0, Number(merged.stockQuantity || 0) - Number(merged.reservedQuantity || 0)) > 0;
       }
     }
 

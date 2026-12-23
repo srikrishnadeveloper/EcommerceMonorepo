@@ -267,7 +267,11 @@ function deriveInStock(doc) {
     return doc.variants.some((v) => v && v.inStock !== false &&
       Math.max(0, Number(v.stockQuantity || 0) - Number(v.reservedQuantity || 0)) > 0);
   }
-  return Number(doc.stockQuantity || 0) > 0;
+  // Reserved units are not sellable: a product with stock 5 and 5 reserved
+  // has zero purchasable units, and the purchase gate (which subtracts
+  // reserved everywhere) would refuse it. The derivation must mirror the
+  // gate exactly or listings promise availability checkout can't honor.
+  return Math.max(0, Number(doc.stockQuantity || 0) - Number(doc.reservedQuantity || 0)) > 0;
 }
 
 productSchema.pre('save', async function() {

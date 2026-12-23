@@ -429,14 +429,22 @@ const ProductListingPage: React.FC = () => {
     const handleAddToWishlist = async (e: React.MouseEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      // Optimistically update local state BEFORE the API call
-      setInWishlist(true);
+      // Toggle semantics — a filled heart must UN-wishlist, matching the
+      // detail page. Add-only hearts left no way to remove items from the
+      // grid and contradicted the detail page's toggle (wishlist sweep).
+      const pid = product._id || product.id;
+      const next = !inWishlist;
+      setInWishlist(next);
       try {
-        await wishlistService.addToWishlist(product._id || product.id);
+        if (next) {
+          await wishlistService.addToWishlist(pid);
+        } else {
+          await wishlistService.removeFromWishlist(pid);
+        }
         // wishlistService dispatches 'wishlist:changed' which will refresh the cache
       } catch (error) {
         // Revert optimistic update on failure
-        setInWishlist(false);
+        setInWishlist(!next);
       }
     };
 
@@ -516,7 +524,7 @@ const ProductListingPage: React.FC = () => {
                   onClick={handleAddToWishlist}
                   className={`p-2 rounded-full transition-colors ${inWishlist ? 'bg-red-100 text-red-600' : 'bg-gray-100 hover:bg-gray-200'}`}
                   title={inWishlist ? 'In Wishlist' : 'Add to Wishlist'}
-                  aria-label={inWishlist ? `${product.name} is in your wishlist` : `Add ${product.name} to wishlist`}
+                  aria-label={inWishlist ? `Remove ${product.name} from your wishlist` : `Add ${product.name} to wishlist`}
                 >
                   <svg className="w-4 h-4" fill={inWishlist ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
@@ -556,7 +564,7 @@ const ProductListingPage: React.FC = () => {
               <button
                 onClick={handleAddToWishlist}
                 title={inWishlist ? 'In Wishlist' : 'Add to Wishlist'}
-                aria-label={inWishlist ? `${product.name} is in your wishlist` : `Add ${product.name} to wishlist`}
+                aria-label={inWishlist ? `Remove ${product.name} from your wishlist` : `Add ${product.name} to wishlist`}
                 className={`w-10 h-10 rounded-full flex items-center justify-center shadow-lg backdrop-blur-sm transition-all ${
                   inWishlist 
                     ? 'bg-red-500 text-white' 

@@ -18,6 +18,51 @@ const writeGuestWishlist = (items) => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
 };
 
+// Guest wishlist snapshots go stale: a price change after wishlisting never
+// reflected, so the customer saw a price that no longer existed (verified in
+// the wishlist sweep — authenticated users were unaffected because the server
+// populates fresh documents). Revalidate each guest snapshot against the live
+// catalog on read: price/availability/imagery refresh, dead products are
+// flagged unavailable rather than dropped silently (the wishlist is the
+// user's data — deletion loses their record, a badge preserves it honestly).
+const revalidateGuestWishlist = async (items) => {
+  if (!Array.isArray(items) || items.length === 0) return items;
+  const refreshed = await Promise.all(items.map(async (item) => {
+    const pid = String(item._id || item.id || '');
+    if (!pid) return item;
+    try {
+      const res = await fetch(`/api/products/${pid}`);
+      if (!res.ok) {
+        return { ...item, inStock: false, unavailable: true };
+      }
+      const json = await res.json();
+      const live = json.data || json;
+      if (!live || !(live._id || live.id)) {
+        return { ...item, inStock: false, unavailable: true };
+      }
+      return {
+        ...item,
+        price: live.price,
+        compareAtPrice: live.compareAtPrice,
+        inStock: live.inStock,
+        images: live.images || item.images,
+        image: live.image || item.image,
+        name: live.name || item.name,
+        sizes: live.sizes || item.sizes,
+        variants: live.variants || item.variants,
+      };
+    } catch {
+      // Network failure: keep the snapshot rather than blank the wishlist —
+      // a stale price is a risk but an empty page is worse. The cart still
+      // revalidates authoritatively before any purchase.
+      return item;
+    }
+  }));
+  const changed = JSON.stringify(refreshed) !== JSON.stringify(items);
+  if (changed) writeGuestWishlist(refreshed);
+  return refreshed;
+};
+
 const getToken = () => {
   try {
     return localStorage.getItem('token');
@@ -158,7 +203,7 @@ class WishlistService {
         }
       }
     }
-    const items = readGuestWishlist();
+    const items = await revalidateGuestWishlist(readGuestWishlist());
     this.setIdsFromProducts(items);
     return { success: true, data: items, count: items.length };
   }
