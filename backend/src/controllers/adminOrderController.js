@@ -569,6 +569,17 @@ const updatePaymentStatus = async (req, res) => {
 
     let validatedRefundAmount = null;
     if (paymentStatus === 'refunded') {
+      // Ledger coherence: refunded means money went back out — impossible when
+      // none was ever collected. Without this gate an unpaid order can be
+      // marked refunded, and every refund total downstream counts money that
+      // never moved (verified 2026-12-24: accepted silently with full refund
+      // ledger entries).
+      if (oldPaymentStatus !== 'paid') {
+        return res.status(409).json({
+          success: false,
+          message: `Cannot refund an order that was never paid (current state: ${oldPaymentStatus}). Mark it paid first if the money was actually collected.`
+        });
+      }
       const parsedRefundAmount = refundAmount === undefined || refundAmount === null || refundAmount === ''
         ? order.total
         : Number(refundAmount);
