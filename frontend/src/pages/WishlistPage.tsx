@@ -58,7 +58,7 @@ const WishlistCard: React.FC<WishlistCardProps> = ({
           />
           {product.inStock === false && (
             <div className="absolute inset-0 bg-white/60 flex items-center justify-center">
-              <span className="bg-gray-900 text-white text-xs font-medium px-2.5 py-1 rounded-full">Out of stock</span>
+              <span className="bg-gray-900 text-white text-xs font-medium px-2.5 py-1 rounded-full">{(product as any).unavailable ? "No longer available" : "Out of stock"}</span>
             </div>
           )}
         </div>
@@ -105,7 +105,7 @@ const WishlistCard: React.FC<WishlistCardProps> = ({
               inCart || product.inStock === false ? 'bg-gray-200 text-gray-600 cursor-not-allowed' : 'bg-black text-white hover:bg-gray-800'
             }`}
           >
-            {inCart ? 'In Cart' : product.inStock === false ? 'Out of stock' : 'Add to Cart'}
+            {inCart ? 'In Cart' : product.inStock === false ? ((product as any).unavailable ? 'No longer available' : 'Out of stock') : 'Add to Cart'}
           </button>
           <button
             type="button"
