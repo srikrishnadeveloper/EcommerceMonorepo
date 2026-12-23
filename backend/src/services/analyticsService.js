@@ -445,7 +445,10 @@ class AnalyticsService {
       {
         $match: {
           createdAt: { $gte: startDate, $lte: endDate },
-          status: { $ne: 'cancelled' }
+          // Align with the revenue metrics: refunded orders are excluded
+          // everywhere else — a refunded region silently inflating geographic
+          // revenue would make the two dashboards disagree.
+          status: { $nin: ['cancelled', 'refunded'] }
         }
       },
       {
