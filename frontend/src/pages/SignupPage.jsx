@@ -119,8 +119,8 @@ const SignupPage = () => {
     <div className="nn-purchase-page nn-auth-page min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="text-center mb-2">
-          <Link to="/" className="inline-flex items-center gap-2 text-[#173326] no-underline" aria-label="NutriNuts home">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#173326] text-[#e8b84b] font-black text-lg">N</span>
+          <Link to="/" className="inline-flex items-center gap-2 text-[#173326] no-underline">
+            <span aria-hidden="true" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#173326] text-[#e8b84b] font-black text-lg">N</span>
             <span className="text-xl font-black tracking-tight">NutriNuts</span>
           </Link>
         </div>
