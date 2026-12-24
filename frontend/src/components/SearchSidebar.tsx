@@ -143,6 +143,22 @@ const SearchSidebar: React.FC<SearchSidebarProps> = ({ isOpen, onClose }) => {
     };
   }, [isOpen]);
 
+  // Focus return: capture the trigger that opened the drawer and restore it
+  // on close — without this, keyboard users land back on <body> and lose
+  // their place in the header tab order.
+  const triggerRef = useRef<Element | null>(null);
+  useEffect(() => {
+    if (isOpen) {
+      triggerRef.current = document.activeElement;
+      return;
+    }
+    const trigger = triggerRef.current;
+    triggerRef.current = null;
+    if (trigger instanceof HTMLElement && document.contains(trigger)) {
+      trigger.focus();
+    }
+  }, [isOpen]);
+
   // Listen to cart/wishlist change events to keep badges in sync
   useEffect(() => {
     const refreshIds = async () => {
