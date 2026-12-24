@@ -90,9 +90,15 @@ const LoginPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div className="nn-purchase-page nn-auth-page min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <h1 className="mt-6 text-center text-3xl font-extrabold text-gray-900">
+        <div className="text-center mb-2">
+          <Link to="/" className="inline-flex items-center gap-2 text-[#173326] no-underline" aria-label="NutriNuts home">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#173326] text-[#e8b84b] font-black text-lg">N</span>
+            <span className="text-xl font-black tracking-tight">NutriNuts</span>
+          </Link>
+        </div>
+        <h1 className="mt-4 text-center text-3xl font-black tracking-tight text-[#173326]">
           {showForgotPassword ? 'Reset Password' : 'Sign in to your account'}
         </h1>
         <p className="mt-2 text-center text-sm text-gray-600">
@@ -101,7 +107,7 @@ const LoginPage = () => {
           ) : (
             <>
               Or{' '}
-              <Link to="/signup" className="font-medium text-indigo-600 hover:text-indigo-500">
+              <Link to="/signup" className="font-medium text-[#8a5a2b] hover:text-[#6d4420]">
                 create a new account
               </Link>
             </>
@@ -110,7 +116,7 @@ const LoginPage = () => {
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+        <div className="nn-order-slip py-8 px-4 sm:rounded-lg sm:px-10">
           {sessionExpired && (
           <div className="mb-4 p-3 rounded bg-amber-50 border border-amber-200 text-amber-800 text-sm">
             Your session has expired. Please sign in again.
@@ -144,7 +150,7 @@ const LoginPage = () => {
                     required
                     value={formData.email}
                     onChange={handleChange}
-                    className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                    className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-[#173326] focus:border-[#173326]"
                   />
                 </div>
               </div>
@@ -162,7 +168,7 @@ const LoginPage = () => {
                     required
                     value={formData.password}
                     onChange={handleChange}
-                    className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                    className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-[#173326] focus:border-[#173326]"
                   />
                 </div>
               </div>
@@ -175,7 +181,7 @@ const LoginPage = () => {
                     type="checkbox"
                     checked={rememberMe}
                     onChange={(e) => setRememberMe(e.target.checked)}
-                    className="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded"
+                    className="h-4 w-4 text-[#173326] focus:ring-[#173326] border-gray-300 rounded"
                   />
                   <label htmlFor="remember-me" className="ml-2 block text-sm text-gray-900">
                     Remember me
@@ -185,7 +191,7 @@ const LoginPage = () => {
                   <button
                     type="button"
                     onClick={() => setShowForgotPassword(true)}
-                    className="font-medium text-indigo-600 hover:text-indigo-500"
+                    className="font-medium text-[#8a5a2b] hover:text-[#6d4420]"
                   >
                     Forgot your password?
                   </button>
@@ -196,7 +202,7 @@ const LoginPage = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-[#173326] hover:bg-[#234c36] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#173326] disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? 'Signing in...' : 'Sign in'}
                 </button>
@@ -218,7 +224,7 @@ const LoginPage = () => {
                     required
                     value={forgotEmail}
                     onChange={(e) => setForgotEmail(e.target.value)}
-                    className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                    className="appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-[#173326] focus:border-[#173326]"
                   />
                 </div>
               </div>
@@ -237,7 +243,7 @@ const LoginPage = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-[#173326] hover:bg-[#234c36] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#173326] disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {loading ? 'Sending...' : 'Send reset link'}
                 </button>

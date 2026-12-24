@@ -23,8 +23,8 @@ const SignupPage = () => {
     setError('');
   };
 
-  const inputClass = 'appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500';
-  const buttonClass = 'w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none disabled:opacity-50';
+  const inputClass = 'appearance-none block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-[#173326] focus:border-[#173326]';
+  const buttonClass = 'w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-[#173326] hover:bg-[#234c36] focus:outline-none disabled:opacity-50';
 
   const otpActionSubmittingRef = useRef(false);
 
@@ -116,22 +116,28 @@ const SignupPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+    <div className="nn-purchase-page nn-auth-page min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <h1 className="mt-6 text-center text-3xl font-extrabold text-gray-900">Create your account</h1>
+        <div className="text-center mb-2">
+          <Link to="/" className="inline-flex items-center gap-2 text-[#173326] no-underline" aria-label="NutriNuts home">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[#173326] text-[#e8b84b] font-black text-lg">N</span>
+            <span className="text-xl font-black tracking-tight">NutriNuts</span>
+          </Link>
+        </div>
+        <h1 className="mt-4 text-center text-3xl font-black tracking-tight text-[#173326]">Create your account</h1>
         <p className="mt-2 text-center text-sm text-gray-600">
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-500">Sign in</Link>
+          <Link to="/login" className="font-medium text-[#8a5a2b] hover:text-[#6d4420]">Sign in</Link>
         </p>
         <div className="mt-4 flex justify-center gap-2">
           {[1, 2, 3].map((n) => (
-            <span key={n} className={`h-1.5 w-10 rounded-full ${step >= n ? 'bg-indigo-600' : 'bg-gray-200'}`} />
+            <span key={n} className={`h-1.5 w-10 rounded-full ${step >= n ? 'bg-[#173326]' : 'bg-[#d8c9ad]'}`} />
           ))}
         </div>
       </div>
 
       <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-4 shadow sm:rounded-lg sm:px-10">
+        <div className="nn-order-slip py-8 px-4 sm:rounded-lg sm:px-10">
           {error && (
             <div role="alert" className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded">{error}</div>
           )}
@@ -190,7 +196,7 @@ const SignupPage = () => {
                 <button type="button" onClick={() => { setStep(1); setOtp(''); setError(''); }} className="text-gray-500 hover:text-gray-700">
                   Change email
                 </button>
-                <button type="button" onClick={resendCode} disabled={loading} className="text-indigo-600 hover:text-indigo-500 disabled:opacity-50">
+                <button type="button" onClick={resendCode} disabled={loading} className="text-[#8a5a2b] hover:text-[#6d4420] disabled:opacity-50">
                   Resend code
                 </button>
               </div>
