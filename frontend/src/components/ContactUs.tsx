@@ -102,7 +102,7 @@ const ContactUs: React.FC = () => {
   const pageTitle = contactUs.pageTitle || 'Contact Us';
   const sectionTitle = contactUs.sectionTitle || 'Visit Our Store';
   const formTitle = contactUs.formTitle || 'Get in Touch';
-  const formDescription = contactUs.formDescription || "If you've got great products your making or looking to work with us then drop us a line.";
+  const formDescription = contactUs.formDescription || "If you've got great products you're making, or you're looking to work with us, drop us a line.";
   // Honesty rule: never fabricate contact details. These fallbacks used to be
   // untouched EComposer template defaults (a New York address and an
   // EComposer mailbox on an Indian dry-fruits store) — a customer writing to
