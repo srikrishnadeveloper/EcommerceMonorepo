@@ -868,12 +868,16 @@ html, body {
   color: #d99b22 !important;
 }
 
-/* Invoice printing: only the invoice markup is visible to print media. */
+/* Invoice printing: only the invoice markup is visible to print media.
+   Gated on :has(.invoice-print) — the invoice markup exists only on the
+   order-tracking page with a loaded order. Without the gate every other
+   page printed as blank paper, because nothing was left visible. */
 @media print {
-  body * {
+  body:has(.invoice-print) * {
     visibility: hidden;
   }
-  .invoice-print, .invoice-print * {
+  body:has(.invoice-print) .invoice-print,
+  body:has(.invoice-print) .invoice-print * {
     visibility: visible;
   }
   .invoice-print {
