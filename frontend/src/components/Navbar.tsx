@@ -336,7 +336,7 @@ const Navbar: React.FC = () => {
             </svg>
             {/* Cart count badge */}
             {cartCount > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 bg-blue-500 text-white text-xs rounded-full h-3.5 w-3.5 sm:h-4 sm:w-4 flex items-center justify-center font-bold text-[9px] sm:text-[10px]">
+              <span className="absolute -top-0.5 -right-0.5 bg-[#e8b84b] text-[#173326] text-xs rounded-full h-3.5 w-3.5 sm:h-4 sm:w-4 flex items-center justify-center font-bold text-[9px] sm:text-[10px]">
                 {cartCount}
               </span>
             )}

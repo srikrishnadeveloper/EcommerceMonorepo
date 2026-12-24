@@ -481,7 +481,7 @@ const OrderTracking: React.FC = () => {
                   rows={3}
                   maxLength={2000}
                   placeholder="e.g. The almonds tasted stale and the seal was broken"
-                  className="w-full text-sm border border-gray-300 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-black resize-y"
+                  className="w-full text-sm border border-gray-300 rounded-lg p-2.5 focus:outline-none focus:ring-1 focus:ring-[#173326] resize-y"
                   disabled={returnState === 'submitting'}
                 />
                 <div className="flex gap-2 mt-2">

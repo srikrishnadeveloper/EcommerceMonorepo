@@ -111,12 +111,12 @@ const AnnouncementBar: React.FC = () => {
   }, []);
 
   const backgroundColor = useMemo(() =>
-    announcementData?.backgroundColor || '#2c3bc5',
+    announcementData?.backgroundColor || '#173326',
     [announcementData?.backgroundColor]
   );
 
   const textColor = useMemo(() =>
-    announcementData?.textColor || '#ffffff',
+    announcementData?.textColor || '#f8f0e3',
     [announcementData?.textColor]
   );
 

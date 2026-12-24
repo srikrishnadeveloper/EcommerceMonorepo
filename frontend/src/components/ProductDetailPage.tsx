@@ -1151,7 +1151,7 @@ const ProductDetailPage: React.FC = () => {
 
                       {/* Product Info */}
                       <div className="p-4">
-                        <h3 className="text-sm font-semibold text-gray-900 line-clamp-2 mb-2 min-h-[40px] group-hover:text-blue-600 transition-colors" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
+                        <h3 className="text-sm font-semibold text-gray-900 line-clamp-2 mb-2 min-h-[40px] group-hover:text-[#8a5a2b] transition-colors" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
                           {product.name}
                         </h3>
                         <div className="flex items-center gap-2 flex-wrap">

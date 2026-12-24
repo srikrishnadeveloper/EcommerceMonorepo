@@ -734,7 +734,7 @@ const AccountPage = () => {
                 <select id="f-address-label"
                   value={addressFormData.label}
                   onChange={(e) => setAddressFormData(prev => ({...prev, label: e.target.value as 'home' | 'work' | 'other'}))}
-                  className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 rounded"
+                  className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#173326] rounded"
                 >
                   <option value="home">Home</option>
                   <option value="work">Work</option>
@@ -748,7 +748,7 @@ const AccountPage = () => {
                   type="text"
                   value={addressFormData.fullName}
                   onChange={(e) => setAddressFormData(prev => ({...prev, fullName: e.target.value}))}
-                  className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 rounded"
+                  className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#173326] rounded"
                 />
                 {addressErrors.fullName && <p role="alert" className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.fullName}</p>}
               </div>
@@ -759,7 +759,7 @@ const AccountPage = () => {
                   type="tel"
                   value={addressFormData.phone}
                   onChange={(e) => setAddressFormData(prev => ({...prev, phone: e.target.value}))}
-                  className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 rounded"
+                  className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#173326] rounded"
                 />
                 {addressErrors.phone && <p role="alert" className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.phone}</p>}
               </div>
@@ -771,7 +771,7 @@ const AccountPage = () => {
                   type="text"
                   value={addressFormData.addressLine1}
                   onChange={(e) => setAddressFormData(prev => ({...prev, addressLine1: e.target.value}))}
-                  className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 rounded"
+                  className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#173326] rounded"
                 />
                 {addressErrors.addressLine1 && <p role="alert" className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.addressLine1}</p>}
               </div>
@@ -783,7 +783,7 @@ const AccountPage = () => {
                   type="text"
                   value={addressFormData.addressLine2}
                   onChange={(e) => setAddressFormData(prev => ({...prev, addressLine2: e.target.value}))}
-                  className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 rounded"
+                  className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#173326] rounded"
                 />
               </div>
               
@@ -794,7 +794,7 @@ const AccountPage = () => {
                     type="text"
                     value={addressFormData.city}
                     onChange={(e) => setAddressFormData(prev => ({...prev, city: e.target.value}))}
-                    className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 rounded"
+                    className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#173326] rounded"
                   />
                   {addressErrors.city && <p role="alert" className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.city}</p>}
                 </div>
@@ -804,7 +804,7 @@ const AccountPage = () => {
                     type="text"
                     value={addressFormData.state}
                     onChange={(e) => setAddressFormData(prev => ({...prev, state: e.target.value}))}
-                    className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 rounded"
+                    className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#173326] rounded"
                   />
                   {addressErrors.state && <p role="alert" className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.state}</p>}
                 </div>
@@ -817,7 +817,7 @@ const AccountPage = () => {
                     type="text"
                     value={addressFormData.postalCode}
                     onChange={(e) => setAddressFormData(prev => ({...prev, postalCode: e.target.value}))}
-                    className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 rounded"
+                    className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#173326] rounded"
                   />
                   {addressErrors.postalCode && <p role="alert" className="text-red-500 text-xs sm:text-sm mt-1">{addressErrors.postalCode}</p>}
                 </div>
@@ -827,7 +827,7 @@ const AccountPage = () => {
                     type="text"
                     value={addressFormData.country}
                     onChange={(e) => setAddressFormData(prev => ({...prev, country: e.target.value}))}
-                    className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 rounded"
+                    className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#173326] rounded"
                   />
                 </div>
               </div>
@@ -878,7 +878,7 @@ const AccountPage = () => {
               type="text"
               value={accountForm.firstName}
               onChange={(e) => setAccountForm({...accountForm, firstName: e.target.value})}
-              className="w-full border border-gray-300 px-3 lg:px-4 py-2 lg:py-3 text-sm sm:text-base lg:text-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent rounded lg:rounded-md"
+              className="w-full border border-gray-300 px-3 lg:px-4 py-2 lg:py-3 text-sm sm:text-base lg:text-lg focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent rounded lg:rounded-md"
             />
           </div>
           <div>
@@ -889,7 +889,7 @@ const AccountPage = () => {
               type="text"
               value={accountForm.lastName}
               onChange={(e) => setAccountForm({...accountForm, lastName: e.target.value})}
-              className="w-full border border-gray-300 px-3 lg:px-4 py-2 lg:py-3 text-sm sm:text-base lg:text-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent rounded lg:rounded-md"
+              className="w-full border border-gray-300 px-3 lg:px-4 py-2 lg:py-3 text-sm sm:text-base lg:text-lg focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent rounded lg:rounded-md"
             />
           </div>
         </div>
@@ -902,7 +902,7 @@ const AccountPage = () => {
             type="email"
             value={accountForm.email}
             onChange={(e) => setAccountForm({...accountForm, email: e.target.value})}
-            className="w-full border border-gray-300 px-3 lg:px-4 py-2 lg:py-3 text-sm sm:text-base lg:text-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent rounded lg:rounded-md"
+            className="w-full border border-gray-300 px-3 lg:px-4 py-2 lg:py-3 text-sm sm:text-base lg:text-lg focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent rounded lg:rounded-md"
           />
         </div>
 
@@ -916,7 +916,7 @@ const AccountPage = () => {
             type="password"
             value={accountForm.currentPassword}
             onChange={(e) => setAccountForm({...accountForm, currentPassword: e.target.value})}
-            className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent rounded"
+            className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent rounded"
           />
         </div>
 
@@ -928,7 +928,7 @@ const AccountPage = () => {
             type="password"
             value={accountForm.newPassword}
             onChange={(e) => setAccountForm({...accountForm, newPassword: e.target.value})}
-            className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent rounded"
+            className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent rounded"
           />
         </div>
 
@@ -940,7 +940,7 @@ const AccountPage = () => {
             type="password"
             value={accountForm.confirmPassword}
             onChange={(e) => setAccountForm({...accountForm, confirmPassword: e.target.value})}
-            className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent rounded"
+            className="w-full border border-gray-300 px-3 py-2 text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent rounded"
           />
         </div>
 
@@ -1138,7 +1138,7 @@ const AccountPage = () => {
                     onChange={(e) => setDeletePassword(e.target.value)}
                     placeholder="Confirm with your password"
                     autoComplete="current-password"
-                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                    className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent"
                   />
                   <button
                     onClick={handleDeleteAccount}

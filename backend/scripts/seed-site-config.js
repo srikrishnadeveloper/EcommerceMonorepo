@@ -38,7 +38,7 @@ const siteConfigs = [
       announcementbar: {
         enabled: true,
         text: 'Free shipping on all orders over ₹500!',
-        backgroundColor: '#2c3bc5',
+        backgroundColor: '#173326',
         textColor: '#ffffff',
       },
       hero: {

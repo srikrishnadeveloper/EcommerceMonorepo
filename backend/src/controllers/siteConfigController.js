@@ -71,8 +71,8 @@ const DEFAULT_SECTIONS = {
       'Freshly packed almonds, cashews, dates and pistachios',
       'Easy returns on eligible dry-fruit orders'
     ],
-    backgroundColor: '#2c3bc5',
-    textColor: '#ffffff'
+    backgroundColor: '#173326',
+    textColor: '#f8f0e3'
   },
   homepage: {
     heroEnabled: true,

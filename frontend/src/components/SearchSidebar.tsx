@@ -418,7 +418,7 @@ const SearchSidebar: React.FC<SearchSidebarProps> = ({ isOpen, onClose }) => {
               onChange={(e) => setQuery(e.target.value)}
               type="text"
               placeholder="Search products..."
-              className="w-full pl-9 pr-9 py-2.5 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-black text-sm"
+              className="w-full pl-9 pr-9 py-2.5 rounded-md border border-gray-300 focus:outline-none focus:ring-2 focus:ring-[#173326] text-sm"
               aria-label="Search products"
             />
             {query && (
@@ -458,7 +458,7 @@ const SearchSidebar: React.FC<SearchSidebarProps> = ({ isOpen, onClose }) => {
               <p className="text-sm text-red-500 mb-2">{error}</p>
               <button 
                 onClick={() => window.location.reload()} 
-                className="text-sm text-blue-600 hover:underline"
+                className="text-sm text-[#8a5a2b] hover:underline"
               >
                 Try again
               </button>
@@ -623,7 +623,7 @@ const SearchSidebar: React.FC<SearchSidebarProps> = ({ isOpen, onClose }) => {
                       <div className="mt-3">
                         <span className="text-gray-600">Did you mean: </span>
                         {suggestions.map((s, i) => (
-                          <button key={i} className="text-blue-600 hover:underline ml-1" onClick={() => setQuery(s.name)}>
+                          <button key={i} className="text-[#8a5a2b] hover:underline ml-1" onClick={() => setQuery(s.name)}>
                             {s.name}
                           </button>
                         ))}
