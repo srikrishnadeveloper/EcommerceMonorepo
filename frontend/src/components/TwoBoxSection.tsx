@@ -31,7 +31,7 @@ const TwoBoxSection: React.FC = () => {
               image: '/images/almond-1.png',
               buttonText: 'Shop Now',
               buttonLink: '/products',
-              gradient: 'from-blue-500 to-purple-600'
+              gradient: 'from-black/60 to-black/20'
             },
             {
               id: 2,
@@ -41,7 +41,7 @@ const TwoBoxSection: React.FC = () => {
               image: '/images/cashew-1.png',
               buttonText: 'Explore',
               buttonLink: '/products',
-              gradient: 'from-pink-500 to-red-600'
+              gradient: 'from-black/60 to-black/20'
             }
           ]
         });

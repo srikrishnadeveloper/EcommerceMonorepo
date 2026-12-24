@@ -291,7 +291,7 @@ const CartPage = () => {
                 <textarea
                   rows={3}
                   placeholder="How can we help you?"
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400 resize-none"
+                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent placeholder-gray-400 resize-none"
                 />
               </div>
             </div>

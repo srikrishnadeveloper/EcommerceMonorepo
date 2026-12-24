@@ -717,7 +717,7 @@ const CheckoutPage: React.FC = () => {
                       Use a saved address
                     </label>
                     <select id="f-use-a-saved-address"
-                      className="w-full h-11 px-3 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-black"
+                      className="w-full h-11 px-3 text-sm border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#173326]"
                       defaultValue=""
                       onChange={(e) => {
                         const addr = savedAddresses.find((a) => String(a._id) === e.target.value);
@@ -745,7 +745,7 @@ const CheckoutPage: React.FC = () => {
                       autoComplete="given-name"
                       value={billingDetails.firstName}
                       onChange={(e) => handleInputChange('firstName', e.target.value)}
-                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent placeholder-gray-400"
                     />
                   </div>
                   <div>
@@ -758,7 +758,7 @@ const CheckoutPage: React.FC = () => {
                       autoComplete="family-name"
                       value={billingDetails.lastName}
                       onChange={(e) => handleInputChange('lastName', e.target.value)}
-                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent placeholder-gray-400"
                     />
                   </div>
                 </div>
@@ -775,7 +775,7 @@ const CheckoutPage: React.FC = () => {
                       autoComplete="tel"
                       value={billingDetails.phone}
                       onChange={(e) => handleInputChange('phone', e.target.value)}
-                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent placeholder-gray-400"
                     />
                   </div>
                   <div>
@@ -788,7 +788,7 @@ const CheckoutPage: React.FC = () => {
                       autoComplete="email"
                       value={billingDetails.email}
                       onChange={(e) => handleInputChange('email', e.target.value)}
-                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent placeholder-gray-400"
                     />
                   </div>
                 </div>
@@ -804,7 +804,7 @@ const CheckoutPage: React.FC = () => {
                     autoComplete="street-address"
                     value={billingDetails.address}
                     onChange={(e) => handleInputChange('address', e.target.value)}
-                    className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                    className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent placeholder-gray-400"
                   />
                 </div>
 
@@ -820,7 +820,7 @@ const CheckoutPage: React.FC = () => {
                       autoComplete="address-level2"
                       value={billingDetails.city}
                       onChange={(e) => handleInputChange('city', e.target.value)}
-                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent placeholder-gray-400"
                     />
                   </div>
                   <div>
@@ -833,7 +833,7 @@ const CheckoutPage: React.FC = () => {
                       autoComplete="address-level1"
                       value={billingDetails.state}
                       onChange={(e) => handleInputChange('state', e.target.value)}
-                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent placeholder-gray-400"
                     />
                   </div>
                 </div>
@@ -851,7 +851,7 @@ const CheckoutPage: React.FC = () => {
                       autoComplete="postal-code"
                       value={billingDetails.postalCode}
                       onChange={(e) => handleInputChange('postalCode', e.target.value)}
-                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent placeholder-gray-400"
                     />
                   </div>
                   <div>
@@ -864,7 +864,7 @@ const CheckoutPage: React.FC = () => {
                       autoComplete="country-name"
                       value={billingDetails.country}
                       onChange={(e) => handleInputChange('country', e.target.value)}
-                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400"
+                      className="w-full h-11 px-3 lg:px-4 text-sm lg:text-base border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent placeholder-gray-400"
                     />
                   </div>
                 </div>
@@ -879,7 +879,7 @@ const CheckoutPage: React.FC = () => {
                     value={billingDetails.orderNotes}
                     onChange={(e) => handleInputChange('orderNotes', e.target.value)}
                     rows={3}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-black focus:border-transparent placeholder-gray-400 resize-none text-sm"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-transparent placeholder-gray-400 resize-none text-sm"
                   />
                 </div>
               </div>
@@ -1042,7 +1042,7 @@ const CheckoutPage: React.FC = () => {
                   id="agreeTerms"
                   checked={agreeTerms}
                   onChange={(e) => setAgreeTerms(e.target.checked)}
-                  className="w-4 h-4 lg:w-5 lg:h-5 mt-1 text-black border-gray-300 rounded focus:ring-black"
+                  className="w-4 h-4 lg:w-5 lg:h-5 mt-1 text-black border-gray-300 rounded focus:ring-[#173326]"
                 />
                 <label htmlFor="agreeTerms" className="text-sm lg:text-base text-gray-700">
                   I have read and agree to the website{' '}

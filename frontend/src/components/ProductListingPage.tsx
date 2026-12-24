@@ -131,7 +131,7 @@ const SortDropdown: React.FC<{
         aria-controls={dropdownId}
         onKeyDown={onButtonKeyDown}
         onClick={() => setOpen(o => !o)}
-        className="inline-flex items-center justify-between gap-2 border border-gray-300 rounded-md px-3 py-2 bg-white text-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-black w-full xs:w-auto min-w-[160px]"
+        className="inline-flex items-center justify-between gap-2 border border-gray-300 rounded-md px-3 py-2 bg-white text-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#173326] w-full xs:w-auto min-w-[160px]"
         title="Sort products"
       >
         <span className="truncate">{selected.label}</span>
@@ -621,7 +621,7 @@ const ProductListingPage: React.FC = () => {
 
           {/* Product Info */}
           <div className="p-4">
-            <h3 className="text-sm font-semibold text-gray-900 line-clamp-2 mb-2 min-h-[40px] group-hover:text-blue-600 transition-colors" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
+            <h3 className="text-sm font-semibold text-gray-900 line-clamp-2 mb-2 min-h-[40px] group-hover:text-[#8a5a2b] transition-colors" style={{ fontFamily: "'Albert Sans', sans-serif" }}>
               {product.name}
             </h3>
             <div className="flex items-center gap-2 flex-wrap">
@@ -725,7 +725,7 @@ const ProductListingPage: React.FC = () => {
                   setMinPriceInput(value);
                 }
               }}
-              className="w-full px-3 py-2 lg:px-4 lg:py-3 border border-gray-300 rounded-md text-sm lg:text-base focus:outline-none focus:ring-2 focus:ring-black"
+              className="w-full px-3 py-2 lg:px-4 lg:py-3 border border-gray-300 rounded-md text-sm lg:text-base focus:outline-none focus:ring-2 focus:ring-[#173326]"
             />
             <span className="text-gray-500">-</span>
             <input
@@ -741,7 +741,7 @@ const ProductListingPage: React.FC = () => {
                   setMaxPriceInput(value);
                 }
               }}
-              className="w-full px-3 py-2 lg:px-4 lg:py-3 border border-gray-300 rounded-md text-sm lg:text-base focus:outline-none focus:ring-2 focus:ring-black"
+              className="w-full px-3 py-2 lg:px-4 lg:py-3 border border-gray-300 rounded-md text-sm lg:text-base focus:outline-none focus:ring-2 focus:ring-[#173326]"
             />
           </div>
           <button
