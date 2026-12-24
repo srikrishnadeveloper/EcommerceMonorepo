@@ -84,9 +84,9 @@ const ResetPasswordPage: React.FC = () => {
   // Success state
   if (success) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4 sm:px-6">
+      <div className="nn-purchase-page min-h-screen flex items-center justify-center px-4 sm:px-6">
         <div className="w-full max-w-md">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 sm:p-8 text-center">
+          <div className="nn-order-slip rounded-xl p-6 sm:p-8 text-center">
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-5">
               <svg className="w-8 h-8 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
@@ -106,12 +106,12 @@ const ResetPasswordPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
+    <div className="nn-purchase-page min-h-screen flex items-center justify-center px-4 sm:px-6 py-8 sm:py-12">
       <div className="w-full max-w-md">
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 sm:p-8">
+        <div className="nn-order-slip rounded-xl p-6 sm:p-8">
           {/* Header */}
           <div className="text-center mb-6 sm:mb-8">
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900 mb-2">Reset Your Password</h1>
+            <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[#173326] mb-2">Reset Your Password</h1>
             <p className="text-sm sm:text-base text-gray-500">Enter your new password below</p>
           </div>
 
@@ -135,7 +135,7 @@ const ResetPasswordPage: React.FC = () => {
                   required
                   value={formData.password}
                   onChange={handleChange}
-                  className="w-full h-11 sm:h-12 px-3.5 sm:px-4 py-2.5 pr-11 border border-gray-300 rounded-lg text-sm sm:text-base placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition-colors"
+                  className="w-full h-11 sm:h-12 px-3.5 sm:px-4 py-2.5 pr-11 border border-gray-300 rounded-lg text-sm sm:text-base placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-[#173326] transition-colors"
                   placeholder="Enter new password"
                   minLength={8}
                 />
@@ -173,7 +173,7 @@ const ResetPasswordPage: React.FC = () => {
                   required
                   value={formData.passwordConfirm}
                   onChange={handleChange}
-                  className="w-full h-11 sm:h-12 px-3.5 sm:px-4 py-2.5 pr-11 border border-gray-300 rounded-lg text-sm sm:text-base placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-gray-900 transition-colors"
+                  className="w-full h-11 sm:h-12 px-3.5 sm:px-4 py-2.5 pr-11 border border-gray-300 rounded-lg text-sm sm:text-base placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#173326] focus:border-[#173326] transition-colors"
                   placeholder="Confirm new password"
                   minLength={8}
                 />
@@ -202,7 +202,7 @@ const ResetPasswordPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full h-11 sm:h-12 bg-black text-white text-sm sm:text-base font-semibold rounded-lg hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="w-full h-11 sm:h-12 bg-[#173326] text-white text-sm sm:text-base font-semibold rounded-lg hover:bg-[#234c36] focus:outline-none focus:ring-2 focus:ring-[#173326] focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 {loading ? 'Resetting...' : 'Reset Password'}
               </button>

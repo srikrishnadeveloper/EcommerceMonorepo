@@ -29,23 +29,23 @@ const LogoutPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
-      <div className="w-full max-w-md bg-white shadow rounded-lg p-8 text-center">
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Logout</h1>
+    <div className="nn-purchase-page min-h-screen flex items-center justify-center px-4">
+      <div className="w-full max-w-md nn-order-slip rounded-lg p-8 text-center">
+        <h1 className="text-2xl font-black tracking-tight text-[#173326] mb-2">Logout</h1>
         <p className="text-gray-600 mb-6">
           {isLoggedIn ? 'Click the button below to securely log out of your account.' : 'You are not currently logged in.'}
         </p>
         {isLoggedIn ? (
           <button
             onClick={handleLogoutClick}
-            className="w-full bg-black text-white py-3 rounded-md font-medium hover:bg-gray-800"
+            className="w-full bg-[#173326] text-white py-3 rounded-md font-medium hover:bg-[#234c36] transition-colors"
           >
             Log out
           </button>
         ) : (
           <button
             onClick={() => navigate('/login')}
-            className="inline-block bg-black text-white py-3 px-6 rounded-md font-medium hover:bg-gray-800"
+            className="inline-block bg-[#173326] text-white py-3 px-6 rounded-md font-medium hover:bg-[#234c36] transition-colors"
           >
             Sign in again
           </button>
